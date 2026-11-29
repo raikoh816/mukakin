@@ -250,6 +250,13 @@
       .fortune-stats .v { font-weight: 700; }
       .fortune-no { text-align: center; font-size: .78rem; color: #9a865e; margin: 12px 0 0; letter-spacing: .2em; }
       .fortune-rival { text-align: center; margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed #c9b078; font-size: .93rem; line-height: 1.6; }
+      .btn-copy {
+        display: block; margin: 16px auto 2px;
+        font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 700; font-size: .85rem;
+        color: #7a4b12; background: #fff8e6; border: 1.5px solid #c8ab63; border-radius: 999px;
+        padding: 8px 20px; cursor: pointer; transition: transform .1s ease;
+      }
+      .btn-copy:active { transform: scale(.96); }
 
       /* ---------- 潮汐 ---------- */
       .tide-card { padding: 24px 18px 26px; text-align: center; }
@@ -1047,15 +1054,43 @@
             save();
           }
         }
-        function rivalTextFor(f) {
+        function rivalPhraseFor(f) {
           var o = store.omikuji;
           if (!o || !o.rival) return "";
           var arr = rivalLines[rivalTier(f.rank)];
           var t = arr[(o.rp || 0) % arr.length];
-          return "🎣 釣り対決 ― " + t.replace("{name}", o.rival);
+          return t.replace("{name}", o.rival);
         }
 
-        function renderFortunePaper(f, no, msgText, rivalText) {
+        /* ギルチャ貼り付け用テキスト：上限 約147字／1行16字で整形 */
+        function wrapLine16(s) {
+          var out = [];
+          s = s.replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+          while (s.length > 16) { out.push(s.slice(0, 16)); s = s.slice(16); }
+          if (s) out.push(s);
+          return out;
+        }
+        function buildCopyText(f, no, msgText, rivalPhrase) {
+          var fish = "";
+          f.stats.forEach(function (s) { if (s[0] === "釣り運") fish = s[1]; });
+          var head = "【おみくじ】" + f.rank + "・第" + no + "番";
+          var lines = [head];
+          (msgText || f.msgs[0]).split(/<br\s*\/?>/).forEach(function (seg) {
+            lines = lines.concat(wrapLine16(seg));
+          });
+          if (fish) lines = lines.concat(wrapLine16("釣り運：" + fish));
+          if (rivalPhrase) lines = lines.concat(wrapLine16("対決：" + rivalPhrase));
+          var text = lines.join("\n");
+          if (text.length > 130) {
+            lines = [head];
+            if (fish) lines = lines.concat(wrapLine16("釣り運：" + fish));
+            if (rivalPhrase) lines = lines.concat(wrapLine16("対決：" + rivalPhrase));
+            text = lines.join("\n");
+          }
+          return text;
+        }
+
+        function renderFortunePaper(f, no, msgText, rivalPhrase) {
           var statsHtml = f.stats.map(function (s) {
             return "<li><span class=\"k\">" + s[0] + "</span><span class=\"v\">" + s[1] + "</span></li>";
           }).join("");
@@ -1064,10 +1099,31 @@
               "<div class=\"fortune-rank " + f.cls + "\">" + f.rank + "</div>" +
               "<p class=\"fortune-msg\">" + (msgText || f.msgs[0]) + "</p>" +
               "<ul class=\"fortune-stats\">" + statsHtml + "</ul>" +
-              (rivalText ? "<p class=\"fortune-rival\">" + rivalText + "</p>" : "") +
+              (rivalPhrase ? "<p class=\"fortune-rival\">🎣 釣り対決 ― " + rivalPhrase + "</p>" : "") +
               "<p class=\"fortune-no\">第 " + no + " 番</p>" +
+              "<button class=\"btn-copy\" id=\"btnCopyFortune\" type=\"button\">ギルチャ用にコピー</button>" +
             "</div>";
           fortuneEl.classList.add("show");
+          var btnCopy = document.getElementById("btnCopyFortune");
+          if (btnCopy) btnCopy.addEventListener("click", function () {
+            var text = buildCopyText(f, no, msgText, rivalPhrase);
+            function done() {
+              btnCopy.textContent = "コピーしました！";
+              setTimeout(function () { btnCopy.textContent = "ギルチャ用にコピー"; }, 2000);
+            }
+            function fallback() {
+              var ta = document.createElement("textarea");
+              ta.value = text;
+              ta.style.position = "fixed"; ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand("copy"); done(); } catch (e) {}
+              document.body.removeChild(ta);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done, fallback);
+            } else { fallback(); }
+          });
         }
 
         function renderCollection() {
@@ -1102,7 +1158,7 @@
               drawn = true;
               btnOmikuji.disabled = true;
               btnOmikuji.textContent = "今日のおみくじは引き終わりました";
-              renderFortunePaper(f, store.omikuji.no, f.msgs[store.omikuji.mi || 0] || f.msgs[0], rivalTextFor(f));
+              renderFortunePaper(f, store.omikuji.no, f.msgs[store.omikuji.mi || 0] || f.msgs[0], rivalPhraseFor(f));
             }
           }
           renderCollection();
@@ -1127,7 +1183,7 @@
             store.omikuji = { date: todayKey(), rank: f.rank, no: no, mi: mi, rival: rv.name, rp: rv.rp };
             store.collection[f.rank] = (store.collection[f.rank] || 0) + 1;
             save();
-            renderFortunePaper(f, no, f.msgs[mi], rivalTextFor(f));
+            renderFortunePaper(f, no, f.msgs[mi], rivalPhraseFor(f));
             renderCollection();
             btnOmikuji.textContent = "今日のおみくじは引き終わりました";
           }, 1100);
