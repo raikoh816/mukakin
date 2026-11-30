@@ -493,6 +493,11 @@
         background: #fffdf6; color: #3a2c14; min-width: 130px;
       }
       .finance-preview { margin: 10px 0 0; font-size: .95rem; font-weight: 700; color: #7a4b12; min-height: 1.2em; }
+      .finance-tiers { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 12px; font-size: .9rem; font-weight: 700; }
+      .finance-tiers label { display: flex; align-items: center; gap: 4px; font-weight: 400; }
+      .finance-tiers input { width: 1.1rem; height: 1.1rem; accent-color: #b8860b; }
+      .finance-tier-sum { color: #7a4b12; }
+      .finance-sub { font-size: .85rem; opacity: .75; }
       .finance-summary { padding: 12px 18px; margin-bottom: 14px; font-size: .95rem; text-align: center; }
       .finance-item { padding: 12px 18px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
       .finance-item-main { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
@@ -706,6 +711,14 @@
               <input type="number" id="finAfter" inputmode="numeric" min="0" placeholder="例：59321" />
             </label>
             <button class="btn-sub" id="btnFinAdd" type="button">記録する</button>
+          </div>
+          <div class="finance-tiers">
+            <span>投資した枠（複数選択可）</span>
+            <label><input type="checkbox" class="fin-tier" value="30" />30</label>
+            <label><input type="checkbox" class="fin-tier" value="300" />300</label>
+            <label><input type="checkbox" class="fin-tier" value="3000" />3,000</label>
+            <label><input type="checkbox" class="fin-tier" value="30000" />30,000</label>
+            <span class="finance-tier-sum" id="finTierSum"></span>
           </div>
           <p class="finance-preview" id="finPreview"></p>
         </div>
@@ -1512,7 +1525,23 @@
           if (r.before !== undefined) return r.before > 0 ? r.after / r.before : 0;
           return r.inv > 0 ? r.ret / r.inv : 0;
         }
+        function investedOf(r) {
+          if (!r.tiers || !r.tiers.length) return 0;
+          var s = 0; r.tiers.forEach(function (v) { s += v; }); return s;
+        }
+        function backOf(r) { return gainOf(r) + investedOf(r); }
+        function invRatioOf(r) { var i = investedOf(r); return i > 0 ? backOf(r) / i : 0; }
+        function selectedTiers() {
+          var out = [];
+          document.querySelectorAll(".fin-tier").forEach(function (el) { if (el.checked) out.push(parseInt(el.value, 10)); });
+          return out;
+        }
         function financeCopyText(r) {
+          if (investedOf(r) > 0) {
+            return ["【ワニナシ金融】" + r.d,
+              "投資 " + fmtNum(investedOf(r)) + " → 戻り " + fmtNum(backOf(r)),
+              "+" + fmtNum(gainOf(r)) + "（投資比" + invRatioOf(r).toFixed(2) + "倍）"].join("\n");
+          }
           if (r.before !== undefined) {
             return ["【ワニナシ金融】" + r.d,
               "ダイヤ " + fmtNum(r.before) + "→" + fmtNum(r.after),
@@ -1534,8 +1563,12 @@
           } else { finSummaryEl.innerHTML = ""; }
           finListEl.innerHTML = "";
           recs.forEach(function (r) {
-            var nums, rate;
-            if (r.before !== undefined) {
+            var nums, rate, sub = "";
+            if (investedOf(r) > 0) {
+              nums = "投資 " + fmtNum(investedOf(r)) + " → 戻り " + fmtNum(backOf(r));
+              rate = "+" + fmtNum(gainOf(r)) + " 増えた（投資比" + invRatioOf(r).toFixed(2) + "倍）";
+              if (r.before !== undefined) sub = "<span class=\"finance-sub\">総数 " + fmtNum(r.before) + " → " + fmtNum(r.after) + "</span>";
+            } else if (r.before !== undefined) {
               nums = "ダイヤ " + fmtNum(r.before) + " → " + fmtNum(r.after);
               rate = "+" + fmtNum(gainOf(r)) + "（前比" + ratioOf(r).toFixed(2) + "倍）";
             } else {
@@ -1547,7 +1580,7 @@
             card.innerHTML =
               "<div class=\"finance-item-main\"><span class=\"finance-date\">" + r.d + "</span>" +
               "<span>" + nums + "</span>" +
-              "<span class=\"finance-rate\">" + rate + "</span></div>" +
+              "<span class=\"finance-rate\">" + rate + "</span>" + sub + "</div>" +
               "<div class=\"finance-item-btns\">" +
               "<button class=\"btn-sub\" type=\"button\" data-copy=\"" + r.id + "\">コピー</button>" +
               "<button class=\"btn-sub\" type=\"button\" data-del=\"" + r.id + "\">削除</button></div>";
@@ -1582,26 +1615,37 @@
           }
         });
         function updateFinPreview() {
+          var t = selectedTiers();
+          var inv = 0; t.forEach(function (v) { inv += v; });
+          document.getElementById("finTierSum").textContent = inv > 0 ? "投資合計 " + fmtNum(inv) : "";
           var before = parseInt(finBeforeEl.value, 10);
           var after = parseInt(finAfterEl.value, 10);
           if (!isNaN(before) && !isNaN(after) && before >= 0 && after >= 0) {
             var g = after - before;
-            var ratio = before > 0 ? (after / before).toFixed(2) : "—";
-            finPreviewEl.textContent = "→ " + (g >= 0 ? "+" : "") + fmtNum(g) + "（前比" + ratio + "倍）";
+            if (inv > 0) {
+              var back = g + inv;
+              finPreviewEl.textContent = "→ 投資" + fmtNum(inv) + " → 戻り" + fmtNum(back) + "（+" + fmtNum(g) + "・投資比" + (back / inv).toFixed(2) + "倍）";
+            } else {
+              var ratio = before > 0 ? (after / before).toFixed(2) : "—";
+              finPreviewEl.textContent = "→ " + (g >= 0 ? "+" : "") + fmtNum(g) + "（前比" + ratio + "倍）";
+            }
           } else finPreviewEl.textContent = "";
         }
         finBeforeEl.addEventListener("input", updateFinPreview);
         finAfterEl.addEventListener("input", updateFinPreview);
+        document.querySelectorAll(".fin-tier").forEach(function (el) { el.addEventListener("change", updateFinPreview); });
         document.getElementById("btnFinAdd").addEventListener("click", function () {
           var before = parseInt(finBeforeEl.value, 10);
           var after = parseInt(finAfterEl.value, 10);
           if (isNaN(before) || isNaN(after) || before < 0 || after < 0) { finPreviewEl.textContent = "投資前と投資後のダイヤを入れてください。"; return; }
           var now = new Date();
-          var recNew = { id: nextId("f"), d: (now.getMonth() + 1) + "/" + now.getDate(), ts: now.getTime(), before: before, after: after };
+          var recNew = { id: nextId("f"), d: (now.getMonth() + 1) + "/" + now.getDate(), ts: now.getTime(), before: before, after: after, tiers: selectedTiers() };
           store.finance.push(recNew);
           fillSendText(financeCopyText(recNew));
           save();
           finBeforeEl.value = ""; finAfterEl.value = ""; finPreviewEl.textContent = "";
+          document.querySelectorAll(".fin-tier").forEach(function (el) { el.checked = false; });
+          document.getElementById("finTierSum").textContent = "";
           renderFinance();
         });
         updateFinanceStatus();
@@ -1693,7 +1737,7 @@
           }).join("");
           finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>" + title + "</h3>" +
             (list.length
-              ? "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">増加</th><th class=\"rate\">前比</th></tr>" + trs + "</table>"
+              ? "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">増加</th><th class=\"rate\">倍率</th></tr>" + trs + "</table>"
               : "<p class=\"finance-desc\">この回の集計できる投稿はまだありません。</p>") +
             "</div>";
         }
