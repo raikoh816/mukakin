@@ -500,6 +500,7 @@
       .finance-rate { font-weight: 700; color: #7a4b12; }
       .finance-item-btns { display: flex; gap: 8px; }
       .finance-send { padding: 16px 18px; margin-top: 14px; }
+      .finance-field select.invalid { border-color: #c62f3b; box-shadow: 0 0 0 3px rgba(198, 47, 59, .28); }
       .finance-send-h { margin: 0 0 12px; font-size: 1rem; }
       .finance-send textarea {
         width: 100%; box-sizing: border-box; margin-top: 12px;
@@ -1623,13 +1624,23 @@
           finNameEl.appendChild(opt);
         });
         if (store.finName && finNameEl.querySelector("option[value='" + store.finName + "']")) finNameEl.value = store.finName;
-        finNameEl.addEventListener("change", function () { store.finName = finNameEl.value; save(); });
+        finNameEl.addEventListener("change", function () {
+          store.finName = finNameEl.value; save();
+          finNameEl.classList.remove("invalid");
+          if (finNameEl.value) finSendMsgEl.textContent = "";
+        });
         function fillSendText(text) { finSendTextEl.value = text; }
 
         document.getElementById("btnFinSend").addEventListener("click", function () {
           var name = finNameEl.value;
           var text = finSendTextEl.value.replace(/^\s+|\s+$/g, "");
-          if (!name) { finSendMsgEl.textContent = "名前を選んでください。"; return; }
+          if (!name) {
+            finSendMsgEl.textContent = "名前を選択してください。";
+            finNameEl.classList.add("invalid");
+            finNameEl.scrollIntoView({ block: "center", behavior: "smooth" });
+            finNameEl.focus();
+            return;
+          }
           if (!text) { finSendMsgEl.textContent = "文章が空です。記録の「コピー」を押すか、ここに貼り付けてください。"; return; }
           var btn = this;
           btn.disabled = true;
