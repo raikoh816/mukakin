@@ -681,16 +681,11 @@
         </div>
         <div class="card finance-form">
           <div class="finance-row">
-            <label class="finance-field">投資額
-              <select id="finInvest">
-                <option value="30">30</option>
-                <option value="300">300</option>
-                <option value="3000">3,000</option>
-                <option value="30000" selected>30,000</option>
-              </select>
+            <label class="finance-field">投資前のダイヤ
+              <input type="number" id="finBefore" inputmode="numeric" min="0" placeholder="例：35000" />
             </label>
-            <label class="finance-field">返ってきた額
-              <input type="number" id="finReturn" inputmode="numeric" min="0" placeholder="例：54321" />
+            <label class="finance-field">投資後のダイヤ
+              <input type="number" id="finAfter" inputmode="numeric" min="0" placeholder="例：59321" />
             </label>
             <button class="btn-sub" id="btnFinAdd" type="button">記録する</button>
           </div>
@@ -1431,8 +1426,8 @@
         /* ---------- ワニナシ金融 ---------- */
         if (!store.finance) { store.finance = []; save(); }
         var finNextEl = document.getElementById("financeNext");
-        var finInvestEl = document.getElementById("finInvest");
-        var finReturnEl = document.getElementById("finReturn");
+        var finBeforeEl = document.getElementById("finBefore");
+        var finAfterEl = document.getElementById("finAfter");
         var finPreviewEl = document.getElementById("finPreview");
         var finListEl = document.getElementById("financeList");
         var finSummaryEl = document.getElementById("financeSummary");
@@ -1480,31 +1475,47 @@
             finNextEl.innerHTML = "🐊 次回は <b>" + fmtDT(st.start) + "</b> から　あと <b>" + fmtLeftMs(st.start - new Date()) + "</b>";
           }
         }
-        function rateOf(r) { return r.inv > 0 ? r.ret / r.inv : 0; }
+        function gainOf(r) { return (r.before !== undefined) ? (r.after - r.before) : (r.ret - r.inv); }
+        function ratioOf(r) {
+          if (r.before !== undefined) return r.before > 0 ? r.after / r.before : 0;
+          return r.inv > 0 ? r.ret / r.inv : 0;
+        }
         function financeCopyText(r) {
+          if (r.before !== undefined) {
+            return ["【ワニナシ金融】" + r.d,
+              "ダイヤ " + fmtNum(r.before) + "→" + fmtNum(r.after),
+              "+" + fmtNum(gainOf(r)) + "（前比" + ratioOf(r).toFixed(2) + "倍）"].join("\n");
+          }
           return ["【ワニナシ金融】" + r.d,
             "投資" + fmtNum(r.inv) + "→返還" + fmtNum(r.ret),
-            rateOf(r).toFixed(2) + "倍（+" + fmtNum(r.ret - r.inv) + "💎）"].join("\n");
+            ratioOf(r).toFixed(2) + "倍（+" + fmtNum(gainOf(r)) + "💎）"].join("\n");
         }
         function renderFinance() {
           var recs = store.finance.slice().sort(function (a, b) { return b.ts - a.ts; });
           if (recs.length) {
-            var bestRate = 0, bestGain = 0, totalGain = 0;
+            var bestGain = -Infinity, totalGain = 0;
             recs.forEach(function (r) {
-              var g = r.ret - r.inv; totalGain += g;
-              if (rateOf(r) > bestRate) bestRate = rateOf(r);
+              var g = gainOf(r); totalGain += g;
               if (g > bestGain) bestGain = g;
             });
-            finSummaryEl.innerHTML = "<div class=\"card finance-summary\">最高倍率 <b>" + bestRate.toFixed(2) + "倍</b>／最大増加 <b>+" + fmtNum(bestGain) + "</b>／通算増加 <b>+" + fmtNum(totalGain) + "</b>（" + recs.length + "回）</div>";
+            finSummaryEl.innerHTML = "<div class=\"card finance-summary\">最大増加 <b>+" + fmtNum(bestGain) + "</b>／通算増加 <b>+" + fmtNum(totalGain) + "</b>（" + recs.length + "回）</div>";
           } else { finSummaryEl.innerHTML = ""; }
           finListEl.innerHTML = "";
           recs.forEach(function (r) {
+            var nums, rate;
+            if (r.before !== undefined) {
+              nums = "ダイヤ " + fmtNum(r.before) + " → " + fmtNum(r.after);
+              rate = "+" + fmtNum(gainOf(r)) + "（前比" + ratioOf(r).toFixed(2) + "倍）";
+            } else {
+              nums = "投資 " + fmtNum(r.inv) + " → 返還 " + fmtNum(r.ret);
+              rate = ratioOf(r).toFixed(2) + "倍（+" + fmtNum(gainOf(r)) + "）";
+            }
             var card = document.createElement("div");
             card.className = "card finance-item";
             card.innerHTML =
               "<div class=\"finance-item-main\"><span class=\"finance-date\">" + r.d + "</span>" +
-              "<span>投資 " + fmtNum(r.inv) + " → 返還 " + fmtNum(r.ret) + "</span>" +
-              "<span class=\"finance-rate\">" + rateOf(r).toFixed(2) + "倍（+" + fmtNum(r.ret - r.inv) + "）</span></div>" +
+              "<span>" + nums + "</span>" +
+              "<span class=\"finance-rate\">" + rate + "</span></div>" +
               "<div class=\"finance-item-btns\">" +
               "<button class=\"btn-sub\" type=\"button\" data-copy=\"" + r.id + "\">コピー</button>" +
               "<button class=\"btn-sub\" type=\"button\" data-del=\"" + r.id + "\">削除</button></div>";
@@ -1538,21 +1549,24 @@
           }
         });
         function updateFinPreview() {
-          var inv = parseInt(finInvestEl.value, 10);
-          var ret = parseInt(finReturnEl.value, 10);
-          if (!isNaN(ret) && ret >= 0 && inv > 0) finPreviewEl.textContent = "→ " + (ret / inv).toFixed(2) + "倍（+" + fmtNum(ret - inv) + "）";
-          else finPreviewEl.textContent = "";
+          var before = parseInt(finBeforeEl.value, 10);
+          var after = parseInt(finAfterEl.value, 10);
+          if (!isNaN(before) && !isNaN(after) && before >= 0 && after >= 0) {
+            var g = after - before;
+            var ratio = before > 0 ? (after / before).toFixed(2) : "—";
+            finPreviewEl.textContent = "→ " + (g >= 0 ? "+" : "") + fmtNum(g) + "（前比" + ratio + "倍）";
+          } else finPreviewEl.textContent = "";
         }
-        finReturnEl.addEventListener("input", updateFinPreview);
-        finInvestEl.addEventListener("change", updateFinPreview);
+        finBeforeEl.addEventListener("input", updateFinPreview);
+        finAfterEl.addEventListener("input", updateFinPreview);
         document.getElementById("btnFinAdd").addEventListener("click", function () {
-          var inv = parseInt(finInvestEl.value, 10);
-          var ret = parseInt(finReturnEl.value, 10);
-          if (isNaN(ret) || ret < 0) { finPreviewEl.textContent = "返ってきた額を入れてください。"; return; }
+          var before = parseInt(finBeforeEl.value, 10);
+          var after = parseInt(finAfterEl.value, 10);
+          if (isNaN(before) || isNaN(after) || before < 0 || after < 0) { finPreviewEl.textContent = "投資前と投資後のダイヤを入れてください。"; return; }
           var now = new Date();
-          store.finance.push({ id: nextId("f"), d: (now.getMonth() + 1) + "/" + now.getDate(), ts: now.getTime(), inv: inv, ret: ret });
+          store.finance.push({ id: nextId("f"), d: (now.getMonth() + 1) + "/" + now.getDate(), ts: now.getTime(), before: before, after: after });
           save();
-          finReturnEl.value = ""; finPreviewEl.textContent = "";
+          finBeforeEl.value = ""; finAfterEl.value = ""; finPreviewEl.textContent = "";
           renderFinance();
         });
         updateFinanceStatus();
