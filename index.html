@@ -1675,12 +1675,11 @@
           var trs = list.map(function (r, i) {
             return "<tr><td>" + (medals[i] || (i + 1)) + "</td><td>" + escHtml(r.name) + "</td>" +
               "<td class=\"gain\">+" + fmtNum(r.gain) + "</td>" +
-              "<td class=\"rate\">" + (typeof r.rate === "number" ? r.rate.toFixed(2) + "倍" : "—") + "</td>" +
-              "<td>" + fmtNum(r.inv) + "→" + fmtNum(r.ret) + "</td></tr>";
+              "<td class=\"rate\">" + (typeof r.rate === "number" ? r.rate.toFixed(2) + "倍" : "—") + "</td></tr>";
           }).join("");
           finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>" + title + "</h3>" +
             (list.length
-              ? "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">増加</th><th class=\"rate\">前比</th><th>前→後</th></tr>" + trs + "</table>"
+              ? "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">増加</th><th class=\"rate\">前比</th></tr>" + trs + "</table>"
               : "<p class=\"finance-desc\">この回の集計できる投稿はまだありません。</p>") +
             "</div>";
         }
