@@ -499,6 +499,23 @@
       .finance-date { font-weight: 700; }
       .finance-rate { font-weight: 700; color: #7a4b12; }
       .finance-item-btns { display: flex; gap: 8px; }
+      .finance-send { padding: 16px 18px; margin-top: 14px; }
+      .finance-send-h { margin: 0 0 12px; font-size: 1rem; }
+      .finance-send textarea {
+        width: 100%; box-sizing: border-box; margin-top: 12px;
+        font-size: .95rem; line-height: 1.6; padding: 10px 12px;
+        border: 1.5px solid #c8ab63; border-radius: 10px; background: #fffdf6; color: #3a2c14;
+        font-family: inherit; resize: vertical;
+      }
+      .finance-send-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+      .finance-send-msg { font-size: .9rem; font-weight: 700; color: #7a4b12; }
+      .finance-rank { padding: 16px 18px; margin-top: 14px; }
+      .finance-rank h3 { margin: 0 0 10px; font-size: 1rem; }
+      .rank-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+      .rank-table th, .rank-table td { padding: 7px 6px; border-bottom: 1px solid #e5d9bd; text-align: left; }
+      .rank-table th { font-size: .78rem; opacity: .75; }
+      .rank-table td.gain, .rank-table th.gain { text-align: right; font-weight: 700; color: #7a4b12; }
+      .rank-table td.rate, .rank-table th.rate { text-align: right; }
       .gacha-add-label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: 8px; }
       .gacha-add-row { display: flex; gap: 8px; }
       .gacha-add-row input {
@@ -693,6 +710,20 @@
         </div>
         <div id="financeSummary"></div>
         <div id="financeList"></div>
+        <div class="card finance-send">
+          <h3 class="finance-send-h">ギルドランキングに送る</h3>
+          <div class="finance-row">
+            <label class="finance-field">名前
+              <select id="finName"></select>
+            </label>
+          </div>
+          <textarea id="finSendText" rows="4" placeholder="記録の「コピー」を押すと、ここにも文章が入ります。直接貼り付けてもOKです。"></textarea>
+          <div class="finance-send-row">
+            <button class="btn-sub" id="btnFinSend" type="button">送信する</button>
+            <span class="finance-send-msg" id="finSendMsg"></span>
+          </div>
+        </div>
+        <div id="financeRanking"></div>
       </section>
 
       <!-- 名簿 -->
@@ -1532,6 +1563,7 @@
             store.finance.forEach(function (r) { if (r.id === copyId) rec = r; });
             if (!rec) return;
             var text = financeCopyText(rec);
+            fillSendText(text);
             function done() { t.textContent = "コピーしました！"; setTimeout(function () { t.textContent = "コピー"; }, 2000); }
             function fallback() {
               var ta = document.createElement("textarea");
@@ -1564,7 +1596,9 @@
           var after = parseInt(finAfterEl.value, 10);
           if (isNaN(before) || isNaN(after) || before < 0 || after < 0) { finPreviewEl.textContent = "投資前と投資後のダイヤを入れてください。"; return; }
           var now = new Date();
-          store.finance.push({ id: nextId("f"), d: (now.getMonth() + 1) + "/" + now.getDate(), ts: now.getTime(), before: before, after: after });
+          var recNew = { id: nextId("f"), d: (now.getMonth() + 1) + "/" + now.getDate(), ts: now.getTime(), before: before, after: after };
+          store.finance.push(recNew);
+          fillSendText(financeCopyText(recNew));
           save();
           finBeforeEl.value = ""; finAfterEl.value = ""; finPreviewEl.textContent = "";
           renderFinance();
@@ -1572,6 +1606,96 @@
         updateFinanceStatus();
         setInterval(updateFinanceStatus, 30000);
         renderFinance();
+
+        /* ----- ギルド投稿（GAS経由でスプシへ登録）＋ランキング ----- */
+        var FIN_GAS_URL = "https://script.google.com/macros/s/AKfycbwJmb_GPEqUGLCr9jinyr3GNDWSQ1RLrw-3d26K8lv-LiRp0TFuyiWjQ_pAWaswd2FOrA/exec";
+        var FIN_TOKEN = "mukakin-waninashi-2026";
+        var finNameEl = document.getElementById("finName");
+        var finSendTextEl = document.getElementById("finSendText");
+        var finSendMsgEl = document.getElementById("finSendMsg");
+        var finRankingEl = document.getElementById("financeRanking");
+        ["湖柳"].concat(members).forEach(function (n) {
+          var opt = document.createElement("option");
+          opt.value = n; opt.textContent = n;
+          finNameEl.appendChild(opt);
+        });
+        if (store.finName && finNameEl.querySelector("option[value='" + store.finName + "']")) finNameEl.value = store.finName;
+        finNameEl.addEventListener("change", function () { store.finName = finNameEl.value; save(); });
+        function fillSendText(text) { finSendTextEl.value = text; }
+
+        document.getElementById("btnFinSend").addEventListener("click", function () {
+          var name = finNameEl.value;
+          var text = finSendTextEl.value.replace(/^\s+|\s+$/g, "");
+          if (!name) { finSendMsgEl.textContent = "名前を選んでください。"; return; }
+          if (!text) { finSendMsgEl.textContent = "文章が空です。記録の「コピー」を押すか、ここに貼り付けてください。"; return; }
+          var btn = this;
+          btn.disabled = true;
+          finSendMsgEl.textContent = "送信中…";
+          fetch(FIN_GAS_URL, {
+            method: "POST", mode: "no-cors",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify({ token: FIN_TOKEN, name: name, text: text })
+          }).then(function () {
+            finSendMsgEl.textContent = "送信しました！ ランキングの反映を確認しています…";
+            btn.disabled = false;
+            setTimeout(loadRanking, 4000);
+          }, function () {
+            finSendMsgEl.textContent = "送信できませんでした。電波の良いところでもう一度どうぞ。";
+            btn.disabled = false;
+          });
+        });
+
+        function roundKeyOf(r) {
+          var s = String(r.round || "");
+          if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+          var d = new Date(s);
+          if (!isNaN(d.getTime())) return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+          return s;
+        }
+        function escHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+        function renderRanking(rows) {
+          if (!rows || !rows.length) {
+            finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>ギルドランキング</h3><p class=\"finance-desc\">まだ投稿がありません。一番乗りをどうぞ。</p></div>";
+            return;
+          }
+          var keys = {};
+          rows.forEach(function (r) { keys[roundKeyOf(r)] = true; });
+          var latest = Object.keys(keys).sort().pop();
+          var byName = {};
+          rows.forEach(function (r) {
+            if (roundKeyOf(r) !== latest) return;
+            if (typeof r.gain !== "number") return;
+            if (!byName[r.name] || (r.t || 0) > (byName[r.name].t || 0)) byName[r.name] = r;
+          });
+          var list = Object.keys(byName).map(function (k) { return byName[k]; });
+          list.sort(function (a, b) { return (b.gain - a.gain) || ((b.rate || 0) - (a.rate || 0)); });
+          var parts = latest.split("-");
+          var title = "ギルドランキング（" + Number(parts[1]) + "/" + Number(parts[2]) + "の回）";
+          var medals = ["🥇", "🥈", "🥉"];
+          var trs = list.map(function (r, i) {
+            return "<tr><td>" + (medals[i] || (i + 1)) + "</td><td>" + escHtml(r.name) + "</td>" +
+              "<td class=\"gain\">+" + fmtNum(r.gain) + "</td>" +
+              "<td class=\"rate\">" + (typeof r.rate === "number" ? r.rate.toFixed(2) + "倍" : "—") + "</td>" +
+              "<td>" + fmtNum(r.inv) + "→" + fmtNum(r.ret) + "</td></tr>";
+          }).join("");
+          finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>" + title + "</h3>" +
+            (list.length
+              ? "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">増加</th><th class=\"rate\">前比</th><th>前→後</th></tr>" + trs + "</table>"
+              : "<p class=\"finance-desc\">この回の集計できる投稿はまだありません。</p>") +
+            "</div>";
+        }
+        function loadRanking() {
+          var cb = "waninashiCb" + new Date().getTime();
+          window[cb] = function (data) {
+            try { renderRanking(data && data.rows ? data.rows : []); } catch (e) {}
+            delete window[cb];
+          };
+          var sc = document.createElement("script");
+          sc.src = FIN_GAS_URL + "?callback=" + cb;
+          sc.onerror = function () { delete window[cb]; };
+          document.body.appendChild(sc);
+        }
+        loadRanking();
 
         /* ---------- 潮汐・爆釣タイム（tide736.net API） ---------- */
         var tideBtn = document.getElementById("btnTide");
