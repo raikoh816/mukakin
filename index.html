@@ -482,6 +482,23 @@
       }
       .gacha-direct span { font-size: .85rem; color: var(--ink-soft); }
       .gacha-add { padding: 16px 18px; }
+      .finance-status { padding: 16px 18px; margin-bottom: 14px; }
+      .finance-next { margin: 0 0 8px; font-size: 1.02rem; }
+      .finance-desc { margin: 0; font-size: .85rem; line-height: 1.7; opacity: .85; }
+      .finance-form { padding: 16px 18px; margin-bottom: 14px; }
+      .finance-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+      .finance-field { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; font-weight: 700; }
+      .finance-field select, .finance-field input {
+        font-size: 1rem; padding: 8px 10px; border: 1.5px solid #c8ab63; border-radius: 10px;
+        background: #fffdf6; color: #3a2c14; min-width: 130px;
+      }
+      .finance-preview { margin: 10px 0 0; font-size: .95rem; font-weight: 700; color: #7a4b12; min-height: 1.2em; }
+      .finance-summary { padding: 12px 18px; margin-bottom: 14px; font-size: .95rem; text-align: center; }
+      .finance-item { padding: 12px 18px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .finance-item-main { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+      .finance-date { font-weight: 700; }
+      .finance-rate { font-weight: 700; color: #7a4b12; }
+      .finance-item-btns { display: flex; gap: 8px; }
       .gacha-add-label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: 8px; }
       .gacha-add-row { display: flex; gap: 8px; }
       .gacha-add-row input {
@@ -649,6 +666,38 @@
             <li><b>「天井まで あと◯連」</b>の表示とバーで、天井までの近さが分かります。</li>
           </ul>
         </div>
+      </section>
+
+      <!-- ワニナシ金融 -->
+      <section aria-labelledby="finance-h">
+        <div class="sec-head">
+          <h2 id="finance-h">ワニナシ金融 記録</h2>
+          <div class="rule"></div>
+          <span class="note">月2回開催</span>
+        </div>
+        <div class="card finance-status">
+          <p class="finance-next" id="financeNext">読み込み中…</p>
+          <p class="finance-desc">ダイヤを預けると1.2〜2倍で返ってくるイベント。開催は毎月1日0時〜と、15日に一番近い金曜12時〜（各5日間）。記録はこの端末に保存されます。</p>
+        </div>
+        <div class="card finance-form">
+          <div class="finance-row">
+            <label class="finance-field">投資額
+              <select id="finInvest">
+                <option value="30">30</option>
+                <option value="300">300</option>
+                <option value="3000">3,000</option>
+                <option value="30000" selected>30,000</option>
+              </select>
+            </label>
+            <label class="finance-field">返ってきた額
+              <input type="number" id="finReturn" inputmode="numeric" min="0" placeholder="例：54321" />
+            </label>
+            <button class="btn-sub" id="btnFinAdd" type="button">記録する</button>
+          </div>
+          <p class="finance-preview" id="finPreview"></p>
+        </div>
+        <div id="financeSummary"></div>
+        <div id="financeList"></div>
       </section>
 
       <!-- 名簿 -->
@@ -1378,6 +1427,137 @@
           if (ev.key === "Enter") btnAddBanner.click();
         });
         renderGacha();
+
+        /* ---------- ワニナシ金融 ---------- */
+        if (!store.finance) { store.finance = []; save(); }
+        var finNextEl = document.getElementById("financeNext");
+        var finInvestEl = document.getElementById("finInvest");
+        var finReturnEl = document.getElementById("finReturn");
+        var finPreviewEl = document.getElementById("finPreview");
+        var finListEl = document.getElementById("financeList");
+        var finSummaryEl = document.getElementById("financeSummary");
+        var FIN_DUR = 5 * 24 * 3600 * 1000;
+
+        function financeStarts(year, month) {
+          var starts = [new Date(year, month, 1, 0, 0, 0)];
+          var best = null, bestDiff = 99;
+          for (var d = 8; d <= 22; d++) {
+            var dt = new Date(year, month, d, 12, 0, 0);
+            if (dt.getDay() === 5) { var diff = Math.abs(d - 15); if (diff < bestDiff) { bestDiff = diff; best = dt; } }
+          }
+          if (best) starts.push(best);
+          return starts;
+        }
+        function financeStatus(now) {
+          var cands = [];
+          for (var i = -1; i <= 2; i++) {
+            var base = new Date(now.getFullYear(), now.getMonth() + i, 1);
+            financeStarts(base.getFullYear(), base.getMonth()).forEach(function (s) { cands.push(s); });
+          }
+          cands.sort(function (a, b) { return a - b; });
+          for (var j = 0; j < cands.length; j++) {
+            var s = cands[j], e = new Date(s.getTime() + FIN_DUR);
+            if (now >= s && now < e) return { mode: "open", start: s, end: e };
+            if (now < s) return { mode: "next", start: s, end: e };
+          }
+          return null;
+        }
+        function fmtDT(dt) { return (dt.getMonth() + 1) + "/" + dt.getDate() + "（" + "日月火水木金土".charAt(dt.getDay()) + "）" + dt.getHours() + "時"; }
+        function fmtNum(n) { return Number(n).toLocaleString("ja-JP"); }
+        function fmtLeftMs(ms) {
+          var min = Math.floor(ms / 60000);
+          var dd = Math.floor(min / 1440), hh = Math.floor((min % 1440) / 60), mm = min % 60;
+          if (dd > 0) return dd + "日" + hh + "時間";
+          if (hh > 0) return hh + "時間" + mm + "分";
+          return mm + "分";
+        }
+        function updateFinanceStatus() {
+          var st = financeStatus(new Date());
+          if (!st) { finNextEl.textContent = ""; return; }
+          if (st.mode === "open") {
+            finNextEl.innerHTML = "🐊 <b>開催中</b>（" + fmtDT(st.start) + "〜" + fmtDT(st.end) + "）　終了まで あと <b>" + fmtLeftMs(st.end - new Date()) + "</b>";
+          } else {
+            finNextEl.innerHTML = "🐊 次回は <b>" + fmtDT(st.start) + "</b> から　あと <b>" + fmtLeftMs(st.start - new Date()) + "</b>";
+          }
+        }
+        function rateOf(r) { return r.inv > 0 ? r.ret / r.inv : 0; }
+        function financeCopyText(r) {
+          return ["【ワニナシ金融】" + r.d,
+            "投資" + fmtNum(r.inv) + "→返還" + fmtNum(r.ret),
+            rateOf(r).toFixed(2) + "倍（+" + fmtNum(r.ret - r.inv) + "💎）"].join("\n");
+        }
+        function renderFinance() {
+          var recs = store.finance.slice().sort(function (a, b) { return b.ts - a.ts; });
+          if (recs.length) {
+            var bestRate = 0, bestGain = 0, totalGain = 0;
+            recs.forEach(function (r) {
+              var g = r.ret - r.inv; totalGain += g;
+              if (rateOf(r) > bestRate) bestRate = rateOf(r);
+              if (g > bestGain) bestGain = g;
+            });
+            finSummaryEl.innerHTML = "<div class=\"card finance-summary\">最高倍率 <b>" + bestRate.toFixed(2) + "倍</b>／最大増加 <b>+" + fmtNum(bestGain) + "</b>／通算増加 <b>+" + fmtNum(totalGain) + "</b>（" + recs.length + "回）</div>";
+          } else { finSummaryEl.innerHTML = ""; }
+          finListEl.innerHTML = "";
+          recs.forEach(function (r) {
+            var card = document.createElement("div");
+            card.className = "card finance-item";
+            card.innerHTML =
+              "<div class=\"finance-item-main\"><span class=\"finance-date\">" + r.d + "</span>" +
+              "<span>投資 " + fmtNum(r.inv) + " → 返還 " + fmtNum(r.ret) + "</span>" +
+              "<span class=\"finance-rate\">" + rateOf(r).toFixed(2) + "倍（+" + fmtNum(r.ret - r.inv) + "）</span></div>" +
+              "<div class=\"finance-item-btns\">" +
+              "<button class=\"btn-sub\" type=\"button\" data-copy=\"" + r.id + "\">コピー</button>" +
+              "<button class=\"btn-sub\" type=\"button\" data-del=\"" + r.id + "\">削除</button></div>";
+            finListEl.appendChild(card);
+          });
+        }
+        finListEl.addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (!t || !t.getAttribute) return;
+          var copyId = t.getAttribute("data-copy");
+          var delId = t.getAttribute("data-del");
+          if (copyId) {
+            var rec = null;
+            store.finance.forEach(function (r) { if (r.id === copyId) rec = r; });
+            if (!rec) return;
+            var text = financeCopyText(rec);
+            function done() { t.textContent = "コピーしました！"; setTimeout(function () { t.textContent = "コピー"; }, 2000); }
+            function fallback() {
+              var ta = document.createElement("textarea");
+              ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+              document.body.appendChild(ta); ta.select();
+              try { document.execCommand("copy"); done(); } catch (e) {}
+              document.body.removeChild(ta);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+            else fallback();
+          }
+          if (delId) {
+            store.finance = store.finance.filter(function (r) { return r.id !== delId; });
+            save(); renderFinance();
+          }
+        });
+        function updateFinPreview() {
+          var inv = parseInt(finInvestEl.value, 10);
+          var ret = parseInt(finReturnEl.value, 10);
+          if (!isNaN(ret) && ret >= 0 && inv > 0) finPreviewEl.textContent = "→ " + (ret / inv).toFixed(2) + "倍（+" + fmtNum(ret - inv) + "）";
+          else finPreviewEl.textContent = "";
+        }
+        finReturnEl.addEventListener("input", updateFinPreview);
+        finInvestEl.addEventListener("change", updateFinPreview);
+        document.getElementById("btnFinAdd").addEventListener("click", function () {
+          var inv = parseInt(finInvestEl.value, 10);
+          var ret = parseInt(finReturnEl.value, 10);
+          if (isNaN(ret) || ret < 0) { finPreviewEl.textContent = "返ってきた額を入れてください。"; return; }
+          var now = new Date();
+          store.finance.push({ id: nextId("f"), d: (now.getMonth() + 1) + "/" + now.getDate(), ts: now.getTime(), inv: inv, ret: ret });
+          save();
+          finReturnEl.value = ""; finPreviewEl.textContent = "";
+          renderFinance();
+        });
+        updateFinanceStatus();
+        setInterval(updateFinanceStatus, 30000);
+        renderFinance();
 
         /* ---------- 潮汐・爆釣タイム（tide736.net API） ---------- */
         var tideBtn = document.getElementById("btnTide");
