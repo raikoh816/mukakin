@@ -656,7 +656,7 @@
         <div class="sec-head">
           <h2 id="roster-h">奉納・ギルド員名簿</h2>
           <div class="rule"></div>
-          <span class="note">全42名</span>
+          <span class="note">全43名</span>
         </div>
         <div class="featured">
           <div class="ema-feature">
@@ -721,7 +721,7 @@
         function dateKey(d) { return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate()); }
         function todayKey() { return dateKey(jstNow()); }
 
-        /* ---------- 名簿（42名） ---------- */
+        /* ---------- 名簿（43名） ---------- */
         var members = [
           "RAIKOH", "マル", "NOIR", "優蒼", "トウカ", "ちょす", "kajin1116", "河田陽菜",
           "鶴鴿眼の刹那", "アノリュー", "無一郎", "738", "ocean822839", "茉莉花",
@@ -729,7 +729,7 @@
           "りょうせい", "sim", "シーサー", "ここあ", "レガーレ", "かなた",
           "ケン", "たにちゃん", "ナツトラ", "た", "みふぁ", "なまけもの",
           "太鼓人", "奥菜 晴", "やのこう", "B2スピリット", "シンディ",
-          "ぱくぱく", "サブイボ"
+          "ぱくぱく", "サブイボ", "藤次郎"
         ];
         var tags = { "みふぁ": "無課金" };
 
@@ -741,7 +741,9 @@
           "優蒼": "anime-green",
           "ちょす": "anime-blackred",
           "茉莉花": "blob",
-          "ナツトラ": "cat"
+          "ナツトラ": "cat",
+          "藤次郎": "blackcat",
+          "RAIKOH": "blackcat"
         };
         function iconFor(name) { return iconTypes[name] || "default"; }
 
@@ -779,6 +781,20 @@
               '<ellipse cx="18" cy="27" rx="2.2" ry="3.2" fill="#ffd94d"/>' +
               '<ellipse cx="30" cy="27" rx="2.2" ry="3.2" fill="#ffd94d"/>' +
               '<path d="M20 35 Q24 33.4 28 35" stroke="#ffd94d" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+          } else if (type === "blackcat") {
+            inner =
+              '<rect width="48" height="48" fill="#26355e"/>' +
+              '<circle cx="9" cy="9" r="1.2" fill="#cfe0ff"/>' +
+              '<circle cx="39" cy="7" r="1" fill="#cfe0ff"/>' +
+              '<circle cx="43" cy="17" r="1.2" fill="#cfe0ff"/>' +
+              '<path d="M13 18 L10 5 L22 12 Z" fill="#1d1d26"/>' +
+              '<path d="M35 18 L38 5 L26 12 Z" fill="#1d1d26"/>' +
+              '<ellipse cx="24" cy="27" rx="14.5" ry="12.5" fill="#1d1d26"/>' +
+              '<ellipse cx="18" cy="25" rx="2.4" ry="3.1" fill="#ffcf3f"/>' +
+              '<ellipse cx="30" cy="25" rx="2.4" ry="3.1" fill="#ffcf3f"/>' +
+              '<circle cx="18" cy="25" r="1" fill="#7a4b12"/>' +
+              '<circle cx="30" cy="25" r="1" fill="#7a4b12"/>' +
+              '<path d="M14.5 32.5 Q24 39.5 33.5 32.5 L31.8 36 Q24 40.5 16.2 36 Z" fill="#ffb52e"/>';
           } else if (type === "cat") {
             inner =
               '<rect width="48" height="48" fill="#e9c9a8"/>' +
