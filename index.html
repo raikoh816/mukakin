@@ -1614,6 +1614,9 @@
         var finSendTextEl = document.getElementById("finSendText");
         var finSendMsgEl = document.getElementById("finSendMsg");
         var finRankingEl = document.getElementById("financeRanking");
+        var opt0 = document.createElement("option");
+        opt0.value = ""; opt0.textContent = "選択してください";
+        finNameEl.appendChild(opt0);
         ["湖柳"].concat(members).forEach(function (n) {
           var opt = document.createElement("option");
           opt.value = n; opt.textContent = n;
