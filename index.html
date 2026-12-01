@@ -761,7 +761,7 @@
         <div id="financeSummary"></div>
         <div id="financeList"></div>
         <div class="card finance-send">
-          <h3 class="finance-send-h">ギルドランキングに送る</h3>
+          <h3 class="finance-send-h">ワニナシ金融 ランキングに送る</h3>
           <div class="finance-row">
             <label class="finance-field">名前
               <select id="finName"></select>
@@ -1749,7 +1749,7 @@
         function escHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
         function renderRanking(rows) {
           if (!rows || !rows.length) {
-            finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>ギルドランキング</h3><p class=\"finance-desc\">まだ投稿がありません。一番乗りをどうぞ。</p></div>";
+            finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>ワニナシ金融 ランキング</h3><p class=\"finance-desc\">まだ投稿がありません。一番乗りをどうぞ。</p></div>";
             return;
           }
           var keys = {};
@@ -1764,7 +1764,7 @@
           var list = Object.keys(byName).map(function (k) { return byName[k]; });
           list.sort(function (a, b) { return (b.gain - a.gain) || ((b.rate || 0) - (a.rate || 0)); });
           var parts = latest.split("-");
-          var title = "ギルドランキング（" + Number(parts[1]) + "/" + Number(parts[2]) + "の回）";
+          var title = "ワニナシ金融 ランキング（" + Number(parts[1]) + "/" + Number(parts[2]) + "の回）";
           var medals = ["🥇", "🥈", "🥉"];
           var trs = list.map(function (r, i) {
             return "<tr><td>" + (medals[i] || (i + 1)) + "</td><td>" + escHtml(r.name) + "</td>" +
