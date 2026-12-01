@@ -1233,14 +1233,14 @@
 
         function renderFortunePaper(f, no, msgText, rivalPhrase) {
           var statsHtml = f.stats.map(function (s) {
-            return "<li><span class=\"k\">" + s[0] + "</span><span class=\"v\">" + s[1] + "</span></li>";
+            var v = (s[0] === "ギルメン対決") ? (rivalPhrase || "—") : s[1];
+            return "<li><span class=\"k\">" + s[0] + "</span><span class=\"v\">" + v + "</span></li>";
           }).join("");
           fortuneEl.innerHTML =
             "<div class=\"fortune-paper\">" +
               "<div class=\"fortune-rank " + f.cls + "\">" + f.rank + "</div>" +
               "<p class=\"fortune-msg\">" + (msgText || f.msgs[0]) + "</p>" +
               "<ul class=\"fortune-stats\">" + statsHtml + "</ul>" +
-              (rivalPhrase ? "<p class=\"fortune-rival\">🎣 釣り対決 ― " + rivalPhrase + "</p>" : "") +
               "<p class=\"fortune-no\">第 " + no + " 番</p>" +
               "<button class=\"btn-copy\" id=\"btnCopyFortune\" type=\"button\">ギルチャ用にコピー</button>" +
             "</div>";
