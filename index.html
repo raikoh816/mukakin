@@ -548,6 +548,28 @@
       footer .f-guild { font-family: "Shippori Mincho", serif; font-weight: 700; color: var(--ink); font-size: .98rem; }
       footer p { margin: 4px 0; }
 
+      .menu-btn {
+        position: fixed; top: 12px; right: 12px; z-index: 1000;
+        width: 48px; height: 48px; border-radius: 50%;
+        border: 2px solid var(--gold); background: var(--card); color: var(--ink);
+        font-size: 1.3rem; line-height: 1; cursor: pointer;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+      }
+      .menu-panel {
+        position: fixed; top: 68px; right: 12px; z-index: 1000;
+        background: var(--card); border: 2px solid var(--gold); border-radius: 14px;
+        padding: 8px; min-width: 210px; box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+        display: none;
+      }
+      .menu-panel.open { display: block; }
+      .menu-panel button {
+        display: block; width: 100%; text-align: left; padding: 11px 12px;
+        background: transparent; border: none; border-radius: 8px;
+        font: inherit; font-weight: 700; color: var(--ink); cursor: pointer;
+      }
+      .menu-panel button:hover, .menu-panel button:active { background: rgba(200, 171, 99, .18); }
+      section h2 { scroll-margin-top: 14px; }
+
       @media (prefers-reduced-motion: reduce) {
         .lit .particle, .shaking .omikuji-box, .swinging .bell-rope, .fortune.show { animation: none; }
         html { scroll-behavior: auto; }
@@ -556,6 +578,20 @@
   </head>
   <body>
     <div class="wrap">
+
+      <!-- 固定メニュー -->
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="メニューを開く" aria-expanded="false">≡</button>
+      <nav class="menu-panel" id="menuPanel" aria-label="ページメニュー">
+        <button type="button" data-goto="top">🏠 トップ</button>
+        <button type="button" data-goto="visit-h">⛩ 参拝</button>
+        <button type="button" data-goto="omikuji-h">🔮 おみくじ</button>
+        <button type="button" data-goto="tide-h">🎣 潮汐と爆釣タイム</button>
+        <button type="button" data-goto="raid-h">⚔ レイド</button>
+        <button type="button" data-goto="gacha-h">🎰 ガチャ天井カウンター</button>
+        <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
+        <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
+        <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
+      </nav>
 
       <!-- 看板 -->
       <header class="signboard">
@@ -1753,6 +1789,33 @@
           document.body.appendChild(sc);
         }
         loadRanking();
+
+        /* ---------- 固定メニュー ---------- */
+        var menuBtn = document.getElementById("menuBtn");
+        var menuPanel = document.getElementById("menuPanel");
+        function closeMenu() {
+          menuPanel.classList.remove("open");
+          menuBtn.textContent = "≡";
+          menuBtn.setAttribute("aria-expanded", "false");
+        }
+        menuBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          var open = menuPanel.classList.toggle("open");
+          menuBtn.textContent = open ? "✕" : "≡";
+          menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        document.addEventListener("click", function (ev) {
+          if (menuPanel.classList.contains("open") && !menuPanel.contains(ev.target)) closeMenu();
+        });
+        menuPanel.addEventListener("click", function (ev) {
+          var b = ev.target && ev.target.closest ? ev.target.closest("button[data-goto]") : null;
+          if (!b) return;
+          var id = b.getAttribute("data-goto");
+          closeMenu();
+          if (id === "top") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+          var el = document.getElementById(id);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
 
         /* ---------- 潮汐・爆釣タイム（tide736.net API） ---------- */
         var tideBtn = document.getElementById("btnTide");
