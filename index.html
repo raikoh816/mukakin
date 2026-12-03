@@ -533,6 +533,8 @@
       .modal-actions { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
       .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; }
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .scout-guild-btn { font: inherit; font-size: .95rem; background: none; border: 1.5px solid #c8ab63; color: #7a5c14; border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+      .scout-guild-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; font-weight: 700; }
       a.btn-link { display: inline-block; text-decoration: none; }
       .finance-rank { padding: 16px 18px; margin-top: 14px; }
       .finance-rank h3 { margin: 0 0 10px; font-size: 1rem; }
@@ -1919,6 +1921,7 @@
           var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
           return m ? (Number(m[2]) + "/" + Number(m[3])) : "";
         }
+        var scoutGroups = null, scoutOrder = [], scoutSelKey = null;
         function renderScout(rows) {
           rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length; });
           if (!rows.length) {
@@ -1944,32 +1947,48 @@
             return "<option value=\"" + escHtml(g) + "\">" + escHtml(g) + "</option>";
           }).join("");
           if (curGuild && guildNames.indexOf(curGuild) >= 0) upGuildSel.value = curGuild;
-          scoutGuildsEl.innerHTML = "<p class=\"finance-desc\" style=\"margin-bottom:4px\">登録済みギルド</p>" + order.map(function (key) {
-            var g = groups[key];
+          scoutGroups = groups; scoutOrder = order;
+          if (!scoutSelKey || !groups[scoutSelKey]) scoutSelKey = order[0];
+          renderScoutGuilds();
+          renderScoutCard();
+        }
+        function renderScoutGuilds() {
+          scoutGuildsEl.innerHTML = "<p class=\"finance-desc\" style=\"margin-bottom:4px\">登録済みギルド（タップで表示切替）</p>" + scoutOrder.map(function (key) {
+            var g = scoutGroups[key];
             var upd = g.updated ? new Date(g.updated) : null;
             var updLabel = upd ? (upd.getMonth() + 1) + "/" + upd.getDate() : "—";
-            return "<div class=\"scout-line\">" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）… 最終更新 " + updLabel + "</div>";
+            var cls = key === scoutSelKey ? "scout-guild-btn active" : "scout-guild-btn";
+            return "<div class=\"scout-line\"><button type=\"button\" class=\"" + cls + "\" data-gkey=\"" + escHtml(key) + "\">" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）</button> <span class=\"finance-desc\">最終更新 " + updLabel + "</span></div>";
           }).join("");
-          scoutEl.innerHTML = "";
-          order.forEach(function (key) {
-            var g = groups[key];
-            var lines = g.rows.slice().sort(function (a, b) {
-              function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
-              return top(b) - top(a);
-            }).map(scoutLine);
-            var msgs = packScoutMessages(g.guild, lines);
-            var card = document.createElement("div");
-            card.className = "card finance-rank";
-            var html = "<h3>" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）</h3>";
-            html += lines.map(function (ln) { return "<div class=\"scout-line\">" + escHtml(ln) + "</div>"; }).join("");
-            html += "<div class=\"scout-copy-row\">" + msgs.map(function (m, i) {
-              return "<button class=\"btn-sub\" type=\"button\" data-scout-copy=\"" + i + "\">" + (i + 1) + "通目をコピー</button>";
-            }).join("") + "</div>";
-            card.innerHTML = html;
-            card._msgs = msgs;
-            scoutEl.appendChild(card);
-          });
         }
+        function renderScoutCard() {
+          scoutEl.innerHTML = "";
+          var g = scoutGroups[scoutSelKey];
+          if (!g) return;
+          var lines = g.rows.slice().sort(function (a, b) {
+            function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
+            return top(b) - top(a);
+          }).map(scoutLine);
+          var msgs = packScoutMessages(g.guild, lines);
+          var card = document.createElement("div");
+          card.className = "card finance-rank";
+          var html = "<h3>" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）</h3>";
+          html += lines.map(function (ln) { return "<div class=\"scout-line\">" + escHtml(ln) + "</div>"; }).join("");
+          html += "<div class=\"scout-copy-row\">" + msgs.map(function (m, i) {
+            return "<button class=\"btn-sub\" type=\"button\" data-scout-copy=\"" + i + "\">" + (i + 1) + "通目をコピー</button>";
+          }).join("") + "</div>";
+          card.innerHTML = html;
+          card._msgs = msgs;
+          scoutEl.appendChild(card);
+        }
+        scoutGuildsEl.addEventListener("click", function (ev) {
+          var b = ev.target;
+          while (b && b !== scoutGuildsEl && !(b.getAttribute && b.getAttribute("data-gkey"))) b = b.parentNode;
+          if (!b || b === scoutGuildsEl) return;
+          scoutSelKey = b.getAttribute("data-gkey");
+          renderScoutGuilds();
+          renderScoutCard();
+        });
         scoutEl.addEventListener("click", function (ev) {
           var t = ev.target;
           if (!t || !t.getAttribute) return;
