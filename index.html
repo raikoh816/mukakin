@@ -123,6 +123,9 @@
       }
       .sec-head .rule { flex: 1; height: 2px; background: linear-gradient(90deg, var(--vermillion), transparent); border-radius: 2px; }
       .sec-head .note { font-size: .8rem; color: var(--ink-soft); white-space: nowrap; }
+      section.accordion .sec-head { cursor: pointer; }
+      section.accordion.closed > *:not(.sec-head) { display: none; }
+      .acc-mark { font-size: .9rem; color: var(--ink-soft); white-space: nowrap; }
       .card {
         background: var(--card);
         border: 1px solid var(--card-edge);
@@ -746,7 +749,7 @@
       </section>
 
       <!-- ガチャ天井カウンター -->
-      <section aria-labelledby="gacha-h">
+      <section class="accordion" aria-labelledby="gacha-h">
         <div class="sec-head">
           <h2 id="gacha-h">ガチャ天井カウンター</h2>
           <div class="rule"></div>
@@ -773,7 +776,7 @@
       </section>
 
       <!-- ワニナシ金融 -->
-      <section aria-labelledby="finance-h">
+      <section class="accordion" aria-labelledby="finance-h">
         <div class="sec-head">
           <h2 id="finance-h">ワニナシ金融 記録</h2>
           <div class="rule"></div>
@@ -863,7 +866,7 @@
       </section>
 
       <!-- 潮汐・爆釣タイム -->
-      <section aria-labelledby="tide-h">
+      <section class="accordion" aria-labelledby="tide-h">
         <div class="sec-head">
           <h2 id="tide-h">潮汐と爆釣タイム</h2>
           <div class="rule"></div>
@@ -2072,6 +2075,30 @@
           });
         });
 
+        /* ---------- アコーディオン（ガチャ天井／ワニナシ金融／潮汐） ---------- */
+        document.querySelectorAll("section.accordion").forEach(function (sec) {
+          var head = sec.querySelector(".sec-head");
+          if (!head) return;
+          var hid = sec.getAttribute("aria-labelledby");
+          var mark = document.createElement("span");
+          mark.className = "acc-mark";
+          head.appendChild(mark);
+          var open = !!(store.accOpen && store.accOpen[hid]);
+          function apply() {
+            sec.classList.toggle("closed", !open);
+            mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
+          }
+          apply();
+          head.addEventListener("click", function () {
+            open = !open;
+            if (!store.accOpen) store.accOpen = {};
+            store.accOpen[hid] = open;
+            save();
+            apply();
+          });
+          sec._setAcc = function (v) { open = v; apply(); };
+        });
+
         /* ---------- 固定メニュー ---------- */
         var menuBtn = document.getElementById("menuBtn");
         var menuPanel = document.getElementById("menuPanel");
@@ -2096,7 +2123,11 @@
           closeMenu();
           if (id === "top") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
           var el = document.getElementById(id);
-          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          if (el) {
+            var sec = el.closest ? el.closest("section.accordion") : null;
+            if (sec && sec._setAcc && sec.classList.contains("closed")) sec._setAcc(true);
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
         });
 
         /* ---------- 潮汐・爆釣タイム（tide736.net API） ---------- */
