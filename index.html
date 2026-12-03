@@ -1854,7 +1854,8 @@
           return m ? (Number(m[2]) + "/" + Number(m[3])) : "";
         }
         function renderScout(rows) {
-          if (!rows || !rows.length) {
+          rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length; });
+          if (!rows.length) {
             scoutEl.innerHTML = "<div class=\"card finance-rank\"><p class=\"finance-desc\">まだデータがありません。</p></div>";
             scoutGuildsEl.innerHTML = "<p class=\"finance-desc\">登録済みギルド：まだありません</p>";
             return;
