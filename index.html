@@ -524,6 +524,13 @@
       }
       .finance-send-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
       .finance-send-msg { font-size: .9rem; font-weight: 700; color: #7a4b12; }
+      .modal-overlay { position: fixed; inset: 0; background: rgba(20, 12, 4, .55); display: none; align-items: center; justify-content: center; z-index: 80; padding: 16px; box-sizing: border-box; }
+      .modal-overlay.open { display: flex; }
+      .modal-card { background: #fffdf6; color: #3a2c14; border: 1.5px solid #c8ab63; border-radius: 14px; padding: 20px; width: 430px; max-width: 94vw; max-height: 88vh; overflow-y: auto; box-sizing: border-box; }
+      .modal-card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+      .modal-card label { display: block; margin: 13px 0 5px; font-size: .85rem; font-weight: 700; }
+      .modal-card select, .modal-card input[type=text] { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #c8ab63; background: #fff; color: #3a2c14; font-size: 1rem; font-family: inherit; }
+      .modal-actions { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
       .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; }
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
       a.btn-link { display: inline-block; text-decoration: none; }
@@ -799,8 +806,25 @@
         <div class="card">
           <p class="finance-desc">野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
           <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、こちらからアップロードしてください。確認後に反映されます。</p>
-          <p><a class="btn-sub btn-link" id="scoutUploadLink" href="#" target="_blank" rel="noopener">🔭 スクショをアップロード</a></p>
+          <p><button class="btn-sub" id="scoutUploadBtn" type="button">🔭 スクショをアップロード</button></p>
           <div id="scoutGuilds"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
+        </div>
+        <div class="modal-overlay" id="scoutModal" aria-hidden="true">
+          <div class="modal-card">
+            <h3>🔭 偵察スクショ アップロード</h3>
+            <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。</p>
+            <label for="upGuildSel">対戦相手のギルド名（登録済みは選択）</label>
+            <select id="upGuildSel"><option value="">選択してください</option></select>
+            <label for="upGuildText">新しいギルド名はこちら</label>
+            <input type="text" id="upGuildText" placeholder="例：朝パン" />
+            <label for="upFiles">スクショ画像（複数選択可）</label>
+            <input type="file" id="upFiles" accept="image/*" multiple />
+            <div class="modal-actions">
+              <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
+              <button class="btn-sub" id="btnUpClose" type="button">閉じる</button>
+              <span class="finance-send-msg" id="upMsg"></span>
+            </div>
+          </div>
         </div>
         <div id="scoutList"><div class="card finance-rank"><p class="finance-desc">読み込み中…</p></div></div>
       </section>
@@ -1831,7 +1855,49 @@
         /* ---------- 対戦相手データ（GAS経由でスプシから取得） ---------- */
         var scoutEl = document.getElementById("scoutList");
         var scoutGuildsEl = document.getElementById("scoutGuilds");
-        document.getElementById("scoutUploadLink").href = FIN_GAS_URL + "?page=upload";
+        var scoutModal = document.getElementById("scoutModal");
+        var upGuildSel = document.getElementById("upGuildSel");
+        var upGuildText = document.getElementById("upGuildText");
+        var upFilesEl = document.getElementById("upFiles");
+        var upMsgEl = document.getElementById("upMsg");
+        document.getElementById("scoutUploadBtn").addEventListener("click", function () {
+          scoutModal.classList.add("open");
+          scoutModal.setAttribute("aria-hidden", "false");
+        });
+        function closeScoutModal() {
+          scoutModal.classList.remove("open");
+          scoutModal.setAttribute("aria-hidden", "true");
+        }
+        document.getElementById("btnUpClose").addEventListener("click", closeScoutModal);
+        scoutModal.addEventListener("click", function (ev) { if (ev.target === scoutModal) closeScoutModal(); });
+        document.getElementById("btnUpSend").addEventListener("click", function () {
+          var guild = upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value;
+          var fs = upFilesEl.files;
+          if (!guild) { upMsgEl.textContent = "ギルド名を選択するか、新しいギルド名を書いてください。"; return; }
+          if (!fs || !fs.length) { upMsgEl.textContent = "画像を選んでください。"; return; }
+          var btn = this;
+          btn.disabled = true;
+          var done = 0, fail = 0, total = fs.length;
+          function fin() {
+            if (done + fail < total) { upMsgEl.textContent = "送信中…（" + (done + fail) + "/" + total + "）"; return; }
+            upMsgEl.textContent = fail ? ("送信完了：" + done + "件／失敗：" + fail + "件") : ("送信しました！" + done + "件。確認後に反映されます。");
+            btn.disabled = false;
+            if (!fail) { upFilesEl.value = ""; }
+          }
+          upMsgEl.textContent = "送信中…（0/" + total + "）";
+          Array.prototype.forEach.call(fs, function (f) {
+            var r = new FileReader();
+            r.onload = function () {
+              fetch(FIN_GAS_URL, {
+                method: "POST", mode: "no-cors",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, filename: f.name, mime: f.type || "image/jpeg", data: String(r.result).split(",")[1] })
+              }).then(function () { done++; fin(); }, function () { fail++; fin(); });
+            };
+            r.onerror = function () { fail++; fin(); };
+            r.readAsDataURL(f);
+          });
+        });
         function scoutLine(r) {
           var name = r.short || r.member;
           var parts = r.squads.map(function (s) { return fmtNum(s.t) + "(" + s.a + fmtNum(s.p) + ")"; });
@@ -1871,6 +1937,13 @@
             if (groups[a].start !== groups[b].start) return groups[a].start < groups[b].start ? 1 : -1;
             return groups[a].guild < groups[b].guild ? -1 : 1;
           });
+          var curGuild = upGuildSel.value;
+          var guildNames = [];
+          order.forEach(function (key) { if (guildNames.indexOf(groups[key].guild) < 0) guildNames.push(groups[key].guild); });
+          upGuildSel.innerHTML = "<option value=\"\">選択してください</option>" + guildNames.map(function (g) {
+            return "<option value=\"" + escHtml(g) + "\">" + escHtml(g) + "</option>";
+          }).join("");
+          if (curGuild && guildNames.indexOf(curGuild) >= 0) upGuildSel.value = curGuild;
           scoutGuildsEl.innerHTML = "<p class=\"finance-desc\" style=\"margin-bottom:4px\">登録済みギルド</p>" + order.map(function (key) {
             var g = groups[key];
             var upd = g.updated ? new Date(g.updated) : null;
