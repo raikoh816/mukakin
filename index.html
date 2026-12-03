@@ -1881,7 +1881,8 @@
           order.forEach(function (key) {
             var g = groups[key];
             var lines = g.rows.slice().sort(function (a, b) {
-              return ((b.squads[0] && b.squads[0].t) || 0) - ((a.squads[0] && a.squads[0].t) || 0);
+              function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
+              return top(b) - top(a);
             }).map(scoutLine);
             var msgs = packScoutMessages(g.guild, lines);
             var card = document.createElement("div");
