@@ -534,6 +534,8 @@
       .modal-card label { display: block; margin: 13px 0 5px; font-size: .85rem; font-weight: 700; }
       .modal-card select, .modal-card input[type=text] { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #c8ab63; background: #fff; color: #3a2c14; font-size: 1rem; font-family: inherit; }
       .modal-actions { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
+      .up-events { margin: 2px 0 4px; }
+      .modal-card .up-ev { display: inline-flex; align-items: center; gap: 5px; margin: 0 16px 0 0; font-weight: 400; font-size: .95rem; cursor: pointer; }
       .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; }
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
       .scout-intro { padding: 16px 18px; }
@@ -718,6 +720,11 @@
             <select id="upGuildSel"><option value="">選択してください</option></select>
             <label for="upGuildText">新しいギルド名はこちら</label>
             <input type="text" id="upGuildText" placeholder="例：朝パン" />
+            <label>イベント</label>
+            <div class="up-events">
+              <label class="up-ev"><input type="radio" name="upEvent" value="統一" checked /> 統一</label>
+              <label class="up-ev"><input type="radio" name="upEvent" value="野望" /> 野望</label>
+            </div>
             <label for="upFiles">スクショ画像（複数選択可）</label>
             <input type="file" id="upFiles" accept="image/*" multiple />
             <div class="modal-actions">
@@ -1883,6 +1890,8 @@
         scoutModal.addEventListener("click", function (ev) { if (ev.target === scoutModal) closeScoutModal(); });
         document.getElementById("btnUpSend").addEventListener("click", function () {
           var guild = upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value;
+          var evSel = document.querySelector('input[name="upEvent"]:checked');
+          var evName = evSel ? evSel.value : "統一";
           var fs = upFilesEl.files;
           if (!guild) { upMsgEl.textContent = "ギルド名を選択するか、新しいギルド名を書いてください。"; return; }
           if (!fs || !fs.length) { upMsgEl.textContent = "画像を選んでください。"; return; }
@@ -1902,7 +1911,7 @@
               fetch(FIN_GAS_URL, {
                 method: "POST", mode: "no-cors",
                 headers: { "Content-Type": "text/plain" },
-                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, filename: f.name, mime: f.type || "image/jpeg", data: String(r.result).split(",")[1] })
+                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, event: evName, filename: f.name, mime: f.type || "image/jpeg", data: String(r.result).split(",")[1] })
               }).then(function () { done++; fin(); }, function () { fail++; fin(); });
             };
             r.onerror = function () { fail++; fin(); };
