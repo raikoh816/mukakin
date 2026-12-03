@@ -524,6 +524,9 @@
       }
       .finance-send-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
       .finance-send-msg { font-size: .9rem; font-weight: 700; color: #7a4b12; }
+      .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; }
+      .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      a.btn-link { display: inline-block; text-decoration: none; }
       .finance-rank { padding: 16px 18px; margin-top: 14px; }
       .finance-rank h3 { margin: 0 0 10px; font-size: 1rem; }
       .rank-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
@@ -598,6 +601,7 @@
         <button type="button" data-goto="raid-h">⚔ レイド</button>
         <button type="button" data-goto="gacha-h">🎰 ガチャ天井カウンター</button>
         <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
+        <button type="button" data-goto="scout-h">🔭 対戦相手データ</button>
         <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
         <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
       </nav>
@@ -783,6 +787,22 @@
           </div>
         </div>
         <div id="financeRanking"></div>
+      </section>
+
+      <!-- 対戦相手データ -->
+      <section aria-labelledby="scout-h">
+        <div class="sec-head">
+          <h2 id="scout-h">対戦相手データ</h2>
+          <div class="rule"></div>
+          <span class="note">偵察</span>
+        </div>
+        <div class="card">
+          <p class="finance-desc">野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
+          <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、こちらからアップロードしてください。確認後に反映されます。</p>
+          <p><a class="btn-sub btn-link" id="scoutUploadLink" href="#" target="_blank" rel="noopener">🔭 スクショをアップロード</a></p>
+          <div id="scoutGuilds"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
+        </div>
+        <div id="scoutList"><div class="card finance-rank"><p class="finance-desc">読み込み中…</p></div></div>
       </section>
 
       <!-- 名簿 -->
@@ -1807,6 +1827,107 @@
           document.body.appendChild(sc);
         }
         loadRanking();
+
+        /* ---------- 対戦相手データ（GAS経由でスプシから取得） ---------- */
+        var scoutEl = document.getElementById("scoutList");
+        var scoutGuildsEl = document.getElementById("scoutGuilds");
+        document.getElementById("scoutUploadLink").href = FIN_GAS_URL + "?page=upload";
+        function scoutLine(r) {
+          var name = r.short || r.member;
+          var parts = r.squads.map(function (s) { return fmtNum(s.t) + "(" + s.a + fmtNum(s.p) + ")"; });
+          return name + " " + parts.join("/");
+        }
+        function packScoutMessages(guild, lines) {
+          var msgs = [];
+          var cur = guild;
+          lines.forEach(function (ln) {
+            var cand = cur + "\n" + ln;
+            if (cand.length <= 150) { cur = cand; } else { msgs.push(cur); cur = ln; }
+          });
+          var last = cur + "\n※単位は万";
+          if (last.length <= 150) { cur = last; } else { msgs.push(cur); cur = "※単位は万"; }
+          msgs.push(cur);
+          return msgs;
+        }
+        function scoutDateLabel(iso) {
+          var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+          return m ? (Number(m[2]) + "/" + Number(m[3])) : "";
+        }
+        function renderScout(rows) {
+          if (!rows || !rows.length) {
+            scoutEl.innerHTML = "<div class=\"card finance-rank\"><p class=\"finance-desc\">まだデータがありません。</p></div>";
+            scoutGuildsEl.innerHTML = "<p class=\"finance-desc\">登録済みギルド：まだありません</p>";
+            return;
+          }
+          var groups = {}, order = [];
+          rows.forEach(function (r) {
+            var key = r.event + "|" + r.start + "|" + r.guild;
+            if (!groups[key]) { groups[key] = { event: r.event, start: r.start, guild: r.guild, rows: [], updated: 0 }; order.push(key); }
+            groups[key].rows.push(r);
+            if ((r.updated || 0) > groups[key].updated) groups[key].updated = r.updated || 0;
+          });
+          order.sort(function (a, b) {
+            if (groups[a].start !== groups[b].start) return groups[a].start < groups[b].start ? 1 : -1;
+            return groups[a].guild < groups[b].guild ? -1 : 1;
+          });
+          scoutGuildsEl.innerHTML = "<p class=\"finance-desc\" style=\"margin-bottom:4px\">登録済みギルド</p>" + order.map(function (key) {
+            var g = groups[key];
+            var upd = g.updated ? new Date(g.updated) : null;
+            var updLabel = upd ? (upd.getMonth() + 1) + "/" + upd.getDate() : "—";
+            return "<div class=\"scout-line\">" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）… 最終更新 " + updLabel + "</div>";
+          }).join("");
+          scoutEl.innerHTML = "";
+          order.forEach(function (key) {
+            var g = groups[key];
+            var lines = g.rows.slice().sort(function (a, b) {
+              return ((b.squads[0] && b.squads[0].t) || 0) - ((a.squads[0] && a.squads[0].t) || 0);
+            }).map(scoutLine);
+            var msgs = packScoutMessages(g.guild, lines);
+            var card = document.createElement("div");
+            card.className = "card finance-rank";
+            var html = "<h3>" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）</h3>";
+            html += lines.map(function (ln) { return "<div class=\"scout-line\">" + escHtml(ln) + "</div>"; }).join("");
+            html += "<div class=\"scout-copy-row\">" + msgs.map(function (m, i) {
+              return "<button class=\"btn-sub\" type=\"button\" data-scout-copy=\"" + i + "\">" + (i + 1) + "通目をコピー</button>";
+            }).join("") + "</div>";
+            card.innerHTML = html;
+            card._msgs = msgs;
+            scoutEl.appendChild(card);
+          });
+        }
+        scoutEl.addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (!t || !t.getAttribute) return;
+          var k = t.getAttribute("data-scout-copy");
+          if (k === null) return;
+          var card = t.closest ? t.closest(".card") : null;
+          if (!card || !card._msgs) return;
+          var idx = Number(k);
+          var text = card._msgs[idx];
+          var label = (idx + 1) + "通目をコピー";
+          function done() { t.textContent = "コピーしました！"; setTimeout(function () { t.textContent = label; }, 2000); }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); done(); } catch (e) {}
+            document.body.removeChild(ta);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+          else fallback();
+        });
+        function loadScout() {
+          var cb = "scoutCb" + new Date().getTime();
+          window[cb] = function (data) {
+            try { renderScout(data && data.rows ? data.rows : []); } catch (e) {}
+            delete window[cb];
+          };
+          var sc = document.createElement("script");
+          sc.src = FIN_GAS_URL + "?type=scout&callback=" + cb;
+          sc.onerror = function () { delete window[cb]; };
+          document.body.appendChild(sc);
+        }
+        loadScout();
 
         /* ---------- ネタ・要望ポスト（GAS経由でスプシへ） ---------- */
         var postNameEl = document.getElementById("postName");
