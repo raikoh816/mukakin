@@ -612,13 +612,13 @@
         <button type="button" data-goto="top">🏠 トップ</button>
         <button type="button" data-goto="visit-h">⛩ 参拝</button>
         <button type="button" data-goto="omikuji-h">🔮 おみくじ</button>
-        <button type="button" data-goto="tide-h">🎣 潮汐と爆釣タイム</button>
+        <button type="button" data-goto="scout-h">🔭 野望・統一対戦相手データ</button>
         <button type="button" data-goto="raid-h">⚔ レイド</button>
         <button type="button" data-goto="gacha-h">🎰 ガチャ天井カウンター</button>
         <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
-        <button type="button" data-goto="scout-h">🔭 野望・統一対戦相手データ</button>
         <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
         <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
+        <button type="button" data-goto="tide-h">🎣 潮汐と爆釣タイム</button>
       </nav>
 
       <!-- 看板 -->
@@ -694,20 +694,37 @@
         </div>
       </section>
 
-      <!-- 潮汐・爆釣タイム -->
-      <section aria-labelledby="tide-h">
+      <!-- 野望・統一対戦相手データ -->
+      <section aria-labelledby="scout-h">
         <div class="sec-head">
-          <h2 id="tide-h">潮汐と爆釣タイム</h2>
+          <h2 id="scout-h">野望・統一対戦相手データ</h2>
           <div class="rule"></div>
-          <span class="note">ガチ勢向け</span>
+          <span class="note">偵察</span>
         </div>
-        <div class="card tide-card">
-          <p class="tide-lead">最寄りの港の本物の潮汐表から、<br />今日の満潮・干潮と爆釣タイムを占います。</p>
-          <button class="btn-tide" id="btnTide" type="button">現在地の潮汐を見る</button>
-          <p class="tide-status" id="tideStatus"></p>
-          <div class="tide-result" id="tideResult"></div>
-          <p class="tide-note">※ 爆釣タイムは占いの延長です。リアルとゲームの釣果は違います。<br />信じて釣れなくても、神社では責任を負いかねます。<br />位置情報は最寄りの港を選ぶためだけに使い、外部へは送信しません。<br />潮汐データ提供：tide736.net（日本沿岸736港の潮汐表）</p>
+        <div class="card scout-intro">
+          <p class="finance-desc">野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
+          <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、こちらからアップロードしてください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
+          <p><button class="btn-sub" id="scoutUploadBtn" type="button">🔭 スクショをアップロード</button></p>
+          <div id="scoutGuilds"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
         </div>
+        <div class="modal-overlay" id="scoutModal" aria-hidden="true">
+          <div class="modal-card">
+            <h3>🔭 偵察スクショ アップロード</h3>
+            <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。</p>
+            <label for="upGuildSel">対戦相手のギルド名（登録済みは選択）</label>
+            <select id="upGuildSel"><option value="">選択してください</option></select>
+            <label for="upGuildText">新しいギルド名はこちら</label>
+            <input type="text" id="upGuildText" placeholder="例：朝パン" />
+            <label for="upFiles">スクショ画像（複数選択可）</label>
+            <input type="file" id="upFiles" accept="image/*" multiple />
+            <div class="modal-actions">
+              <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
+              <button class="btn-sub" id="btnUpClose" type="button">閉じる</button>
+              <span class="finance-send-msg" id="upMsg"></span>
+            </div>
+          </div>
+        </div>
+        <div id="scoutList"><div class="card finance-rank"><p class="finance-desc">読み込み中…</p></div></div>
       </section>
 
       <!-- レイド -->
@@ -804,39 +821,6 @@
         <div id="financeRanking"></div>
       </section>
 
-      <!-- 野望・統一対戦相手データ -->
-      <section aria-labelledby="scout-h">
-        <div class="sec-head">
-          <h2 id="scout-h">野望・統一対戦相手データ</h2>
-          <div class="rule"></div>
-          <span class="note">偵察</span>
-        </div>
-        <div class="card scout-intro">
-          <p class="finance-desc">野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
-          <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、こちらからアップロードしてください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
-          <p><button class="btn-sub" id="scoutUploadBtn" type="button">🔭 スクショをアップロード</button></p>
-          <div id="scoutGuilds"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
-        </div>
-        <div class="modal-overlay" id="scoutModal" aria-hidden="true">
-          <div class="modal-card">
-            <h3>🔭 偵察スクショ アップロード</h3>
-            <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。</p>
-            <label for="upGuildSel">対戦相手のギルド名（登録済みは選択）</label>
-            <select id="upGuildSel"><option value="">選択してください</option></select>
-            <label for="upGuildText">新しいギルド名はこちら</label>
-            <input type="text" id="upGuildText" placeholder="例：朝パン" />
-            <label for="upFiles">スクショ画像（複数選択可）</label>
-            <input type="file" id="upFiles" accept="image/*" multiple />
-            <div class="modal-actions">
-              <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
-              <button class="btn-sub" id="btnUpClose" type="button">閉じる</button>
-              <span class="finance-send-msg" id="upMsg"></span>
-            </div>
-          </div>
-        </div>
-        <div id="scoutList"><div class="card finance-rank"><p class="finance-desc">読み込み中…</p></div></div>
-      </section>
-
       <!-- 名簿 -->
       <section aria-labelledby="roster-h">
         <div class="sec-head">
@@ -875,6 +859,22 @@
             </div>
           </div>
           <p class="post-note">投稿は確認後に反映されます。他ギルドのネタは採用されません。名前は「匿名」でも送れます。</p>
+        </div>
+      </section>
+
+      <!-- 潮汐・爆釣タイム -->
+      <section aria-labelledby="tide-h">
+        <div class="sec-head">
+          <h2 id="tide-h">潮汐と爆釣タイム</h2>
+          <div class="rule"></div>
+          <span class="note">ガチ勢向け</span>
+        </div>
+        <div class="card tide-card">
+          <p class="tide-lead">最寄りの港の本物の潮汐表から、<br />今日の満潮・干潮と爆釣タイムを占います。</p>
+          <button class="btn-tide" id="btnTide" type="button">現在地の潮汐を見る</button>
+          <p class="tide-status" id="tideStatus"></p>
+          <div class="tide-result" id="tideResult"></div>
+          <p class="tide-note">※ 爆釣タイムは占いの延長です。リアルとゲームの釣果は違います。<br />信じて釣れなくても、神社では責任を負いかねます。<br />位置情報は最寄りの港を選ぶためだけに使い、外部へは送信しません。<br />潮汐データ提供：tide736.net（日本沿岸736港の潮汐表）</p>
         </div>
       </section>
 
