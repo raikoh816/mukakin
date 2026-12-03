@@ -534,8 +534,13 @@
       .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; }
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
       .scout-intro { padding: 16px 18px; }
-      .scout-guild-btn { font: inherit; font-size: .95rem; background: none; border: 1.5px solid #c8ab63; color: #7a5c14; border-radius: 999px; padding: 3px 12px; cursor: pointer; }
-      .scout-guild-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; font-weight: 700; }
+      .scout-guild-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+      .scout-guild-btn { font: inherit; background: #fffdf6; border: 1.5px solid #c8ab63; color: #7a5c14; border-radius: 12px; padding: 6px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
+      .scout-guild-btn .sg-name { font-weight: 700; font-size: .98rem; }
+      .scout-guild-btn .sg-sub { font-size: .82rem; }
+      .scout-guild-btn .sg-upd { font-size: .72rem; opacity: .75; }
+      .scout-guild-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
+      .scout-more-btn { font: inherit; font-size: .85rem; background: none; border: 1.5px dashed #c8ab63; color: #7a5c14; border-radius: 12px; padding: 6px 12px; cursor: pointer; align-self: center; }
       a.btn-link { display: inline-block; text-decoration: none; }
       .finance-rank { padding: 16px 18px; margin-top: 14px; }
       .finance-rank h3 { margin: 0 0 10px; font-size: 1rem; }
@@ -1922,7 +1927,7 @@
           var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
           return m ? (Number(m[2]) + "/" + Number(m[3])) : "";
         }
-        var scoutGroups = null, scoutOrder = [], scoutSelKey = null;
+        var scoutGroups = null, scoutOrder = [], scoutSelKey = null, scoutShowAll = false;
         function renderScout(rows) {
           rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length; });
           if (!rows.length) {
@@ -1939,7 +1944,7 @@
           });
           order.sort(function (a, b) {
             if (groups[a].start !== groups[b].start) return groups[a].start < groups[b].start ? 1 : -1;
-            return groups[a].guild < groups[b].guild ? -1 : 1;
+            return (groups[b].updated || 0) - (groups[a].updated || 0);
           });
           var curGuild = upGuildSel.value;
           var guildNames = [];
@@ -1954,13 +1959,16 @@
           renderScoutCard();
         }
         function renderScoutGuilds() {
-          scoutGuildsEl.innerHTML = "<p class=\"finance-desc\" style=\"margin-bottom:4px\">登録済みギルド（タップで表示切替）</p>" + scoutOrder.map(function (key) {
+          var keys = scoutShowAll ? scoutOrder : scoutOrder.slice(0, 7);
+          var html = "<p class=\"finance-desc\" style=\"margin-bottom:4px\">登録済みギルド（タップで表示切替）</p><div class=\"scout-guild-grid\">" + keys.map(function (key) {
             var g = scoutGroups[key];
             var upd = g.updated ? new Date(g.updated) : null;
             var updLabel = upd ? (upd.getMonth() + 1) + "/" + upd.getDate() : "—";
             var cls = key === scoutSelKey ? "scout-guild-btn active" : "scout-guild-btn";
-            return "<div class=\"scout-line\"><button type=\"button\" class=\"" + cls + "\" data-gkey=\"" + escHtml(key) + "\">" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）</button> <span class=\"finance-desc\">最終更新 " + updLabel + "</span></div>";
+            return "<button type=\"button\" class=\"" + cls + "\" data-gkey=\"" + escHtml(key) + "\"><span class=\"sg-name\">" + escHtml(g.guild) + "</span><span class=\"sg-sub\">" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "</span><span class=\"sg-upd\">最終更新 " + updLabel + "</span></button>";
           }).join("");
+          if (scoutOrder.length > 7) html += "<button type=\"button\" class=\"scout-more-btn\" data-more=\"1\">" + (scoutShowAll ? "閉じる" : "もっと見る（残り" + (scoutOrder.length - 7) + "件）") + "</button>";
+          scoutGuildsEl.innerHTML = html + "</div>";
         }
         function renderScoutCard() {
           scoutEl.innerHTML = "";
@@ -1983,10 +1991,11 @@
           scoutEl.appendChild(card);
         }
         scoutGuildsEl.addEventListener("click", function (ev) {
-          var b = ev.target;
-          while (b && b !== scoutGuildsEl && !(b.getAttribute && b.getAttribute("data-gkey"))) b = b.parentNode;
-          if (!b || b === scoutGuildsEl) return;
-          scoutSelKey = b.getAttribute("data-gkey");
+          var t = ev.target;
+          while (t && t !== scoutGuildsEl && !(t.getAttribute && (t.getAttribute("data-gkey") || t.getAttribute("data-more")))) t = t.parentNode;
+          if (!t || t === scoutGuildsEl) return;
+          if (t.getAttribute("data-more")) { scoutShowAll = !scoutShowAll; renderScoutGuilds(); return; }
+          scoutSelKey = t.getAttribute("data-gkey");
           renderScoutGuilds();
           renderScoutCard();
         });
