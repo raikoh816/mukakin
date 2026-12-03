@@ -533,6 +533,7 @@
       .modal-actions { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
       .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; }
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .scout-intro { padding: 16px 18px; }
       .scout-guild-btn { font: inherit; font-size: .95rem; background: none; border: 1.5px solid #c8ab63; color: #7a5c14; border-radius: 999px; padding: 3px 12px; cursor: pointer; }
       .scout-guild-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; font-weight: 700; }
       a.btn-link { display: inline-block; text-decoration: none; }
@@ -610,7 +611,7 @@
         <button type="button" data-goto="raid-h">⚔ レイド</button>
         <button type="button" data-goto="gacha-h">🎰 ガチャ天井カウンター</button>
         <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
-        <button type="button" data-goto="scout-h">🔭 対戦相手データ</button>
+        <button type="button" data-goto="scout-h">🔭 野望・統一対戦相手データ</button>
         <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
         <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
       </nav>
@@ -798,14 +799,14 @@
         <div id="financeRanking"></div>
       </section>
 
-      <!-- 対戦相手データ -->
+      <!-- 野望・統一対戦相手データ -->
       <section aria-labelledby="scout-h">
         <div class="sec-head">
-          <h2 id="scout-h">対戦相手データ</h2>
+          <h2 id="scout-h">野望・統一対戦相手データ</h2>
           <div class="rule"></div>
           <span class="note">偵察</span>
         </div>
-        <div class="card">
+        <div class="card scout-intro">
           <p class="finance-desc">野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
           <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、こちらからアップロードしてください。確認後に反映されます。</p>
           <p><button class="btn-sub" id="scoutUploadBtn" type="button">🔭 スクショをアップロード</button></p>
