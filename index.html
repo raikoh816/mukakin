@@ -1950,9 +1950,15 @@
           var groups = {}, order = [];
           rows.forEach(function (r) {
             var key = r.event + "|" + r.start + "|" + r.guild;
-            if (!groups[key]) { groups[key] = { event: r.event, start: r.start, guild: r.guild, rows: [], updated: 0 }; order.push(key); }
-            groups[key].rows.push(r);
-            if ((r.updated || 0) > groups[key].updated) groups[key].updated = r.updated || 0;
+            if (!groups[key]) { groups[key] = { event: r.event, start: r.start, guild: r.guild, rows: [], updated: 0, byMember: {} }; order.push(key); }
+            var g = groups[key];
+            var prev = g.byMember[r.member];
+            if (!prev || (r.updated || 0) >= (prev.updated || 0)) {
+              if (prev) g.rows.splice(g.rows.indexOf(prev), 1);
+              g.byMember[r.member] = r;
+              g.rows.push(r);
+            }
+            if ((r.updated || 0) > g.updated) g.updated = r.updated || 0;
           });
           order.sort(function (a, b) {
             if (groups[a].start !== groups[b].start) return groups[a].start < groups[b].start ? 1 : -1;
