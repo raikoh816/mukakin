@@ -1960,6 +1960,12 @@
             }
             if ((r.updated || 0) > g.updated) g.updated = r.updated || 0;
           });
+          // 再登録は置き換え：各グループは最新の登録バッチ（最新行から30分以内）の行だけを表示する。
+          // 改名・移籍したメンバーが前回データに残っていても出さないため。
+          order.forEach(function (k) {
+            var g = groups[k];
+            g.rows = g.rows.filter(function (r) { return (g.updated - (r.updated || 0)) <= 30 * 60 * 1000; });
+          });
           order.sort(function (a, b) {
             if (groups[a].start !== groups[b].start) return groups[a].start < groups[b].start ? 1 : -1;
             return (groups[b].updated || 0) - (groups[a].updated || 0);
