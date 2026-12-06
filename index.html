@@ -2273,18 +2273,22 @@
           var oldH = panel.offsetHeight;
           inner.innerHTML = html;
           panel._msgs = msgs;
-          if (dir) {
+          if (dir && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             panel.style.height = "auto";
             var newH = panel.offsetHeight;
             panel.style.height = oldH + "px";
-            inner.classList.add(dir > 0 ? "from-right" : "from-left");
             void panel.offsetHeight;
-            requestAnimationFrame(function () {
-              panel.style.height = newH + "px";
-              inner.classList.remove("from-right");
-              inner.classList.remove("from-left");
-            });
-            setTimeout(function () { panel.style.height = ""; }, 430);
+            var dx = dir > 0 ? 38 : -38;
+            inner.animate([
+              { transform: "translateX(" + dx + "px)", opacity: 0 },
+              { transform: "translateX(0)", opacity: 1 }
+            ], { duration: 380, easing: "cubic-bezier(.22, .9, .3, 1)" });
+            var hAnim = panel.animate([
+              { height: oldH + "px" },
+              { height: newH + "px" }
+            ], { duration: 380, easing: "ease" });
+            hAnim.onfinish = function () { panel.style.height = ""; };
+            setTimeout(function () { panel.style.height = ""; }, 500);
           }
         }
         scoutGuildsEl.addEventListener("click", function (ev) {
