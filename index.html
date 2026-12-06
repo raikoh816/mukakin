@@ -629,6 +629,12 @@
       .up-events { margin: 2px 0 4px; }
       .modal-card .up-ev { display: inline-flex; align-items: center; gap: 5px; margin: 0 16px 0 0; font-weight: 400; font-size: .95rem; cursor: pointer; }
       .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; }
+      .scout-line.has-img { cursor: pointer; }
+      .scout-line.has-img:active { background: rgba(200, 171, 99, .18); }
+      .scout-line .img-mark { float: right; opacity: .65; font-size: .85rem; }
+      .scout-img-card { max-width: min(94vw, 560px); }
+      .scout-img-card img { width: 100%; height: auto; border-radius: 10px; display: block; }
+      .scout-img-loading { text-align: center; padding: 34px 0; opacity: .8; }
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
       .scout-intro { padding: 16px 18px; }
       .scout-guild-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
@@ -838,6 +844,15 @@
               <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
               <button class="btn-sub" id="btnUpClose" type="button">閉じる</button>
               <span class="finance-send-msg" id="upMsg"></span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-overlay" id="scoutImgModal" aria-hidden="true">
+          <div class="modal-card scout-img-card">
+            <h3 id="scoutImgTitle">スクショ</h3>
+            <div id="scoutImgBody"><p class="scout-img-loading">読み込み中…</p></div>
+            <div class="modal-actions">
+              <button class="btn-sub" id="btnScoutImgClose" type="button">閉じる</button>
             </div>
           </div>
         </div>
@@ -2187,7 +2202,7 @@
             grid += "</div>";
           }
           scoutGuildsEl.innerHTML = "<p class=\"scout-head-big\">登録済みギルド</p>"
-            + "<p class=\"scout-head-note\">タップでデータ表示／もう一度タップで閉じる</p>"
+            + "<p class=\"scout-head-note\">タップでデータ表示／もう一度タップで閉じる（📷の行はタップで元のスクショ）</p>"
             + "<div class=\"scout-tabs\">" + tabBtn("野望", "同鯖内対戦") + tabBtn("統一", "他鯖含む対戦") + "</div>"
             + grid;
         }
@@ -2203,10 +2218,11 @@
             }
             return;
           }
-          var lines = g.rows.slice().sort(function (a, b) {
+          var sortedRows = g.rows.slice().sort(function (a, b) {
             function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
             return top(b) - top(a);
-          }).map(scoutLine);
+          });
+          var lines = sortedRows.map(scoutLine);
           var msgs = packScoutMessages(g.guild, lines);
           var wasOpen = !!(wrap && wrap.classList.contains("open"));
           scoutEl.innerHTML = "";
@@ -2215,7 +2231,10 @@
           var card = document.createElement("div");
           card.className = "card finance-rank";
           var html = "<h3>" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）</h3>";
-          html += lines.map(function (ln) { return "<div class=\"scout-line\">" + escHtml(ln) + "</div>"; }).join("");
+          html += sortedRows.map(function (r, i) {
+            if (r.img) return "<div class=\"scout-line has-img\" data-scout-img=\"" + escHtml(r.img) + "\" data-scout-member=\"" + escHtml(r.member || r.short || "") + "\">" + escHtml(lines[i]) + "<span class=\"img-mark\">📷</span></div>";
+            return "<div class=\"scout-line\">" + escHtml(lines[i]) + "</div>";
+          }).join("");
           html += "<div class=\"scout-copy-row\">" + msgs.map(function (m, i) {
             return "<button class=\"btn-sub\" type=\"button\" data-scout-copy=\"" + i + "\">" + (i + 1) + "通目をコピー</button>";
           }).join("") + "</div>";
@@ -2254,9 +2273,47 @@
           renderScoutGuilds();
           renderScoutCard();
         });
+        var scoutImgModal = document.getElementById("scoutImgModal");
+        var scoutImgTitle = document.getElementById("scoutImgTitle");
+        var scoutImgBody = document.getElementById("scoutImgBody");
+        function closeScoutImg() { scoutImgModal.classList.remove("open"); scoutImgModal.setAttribute("aria-hidden", "true"); }
+        document.getElementById("btnScoutImgClose").addEventListener("click", closeScoutImg);
+        scoutImgModal.addEventListener("click", function (ev) { if (ev.target === scoutImgModal) closeScoutImg(); });
+        function openScoutImg(fileId, member) {
+          scoutImgTitle.textContent = "📷 " + (member || "スクショ");
+          scoutImgBody.innerHTML = "<p class=\"scout-img-loading\">読み込み中…</p>";
+          scoutImgModal.classList.add("open");
+          scoutImgModal.setAttribute("aria-hidden", "false");
+          var cbName = "scoutImgCb" + Date.now();
+          var script = document.createElement("script");
+          var done = false;
+          window[cbName] = function (data) {
+            done = true;
+            delete window[cbName];
+            script.remove();
+            if (data && data.ok && data.data) {
+              scoutImgBody.innerHTML = "";
+              var img = document.createElement("img");
+              img.alt = (member || "") + " の部隊スクショ";
+              img.src = "data:" + (data.mime || "image/png") + ";base64," + data.data;
+              scoutImgBody.appendChild(img);
+            } else {
+              scoutImgBody.innerHTML = "<p class=\"scout-img-loading\">画像を読み込めませんでした。</p>";
+            }
+          };
+          script.onerror = function () {
+            if (done) return;
+            delete window[cbName];
+            scoutImgBody.innerHTML = "<p class=\"scout-img-loading\">画像を読み込めませんでした。</p>";
+          };
+          script.src = FIN_GAS_URL + "?type=scout-img&id=" + encodeURIComponent(fileId) + "&callback=" + cbName;
+          document.body.appendChild(script);
+        }
         scoutEl.addEventListener("click", function (ev) {
           var t = ev.target;
           if (!t || !t.getAttribute) return;
+          var imgLine = t.closest ? t.closest("[data-scout-img]") : null;
+          if (imgLine) { openScoutImg(imgLine.getAttribute("data-scout-img"), imgLine.getAttribute("data-scout-member")); return; }
           var k = t.getAttribute("data-scout-copy");
           if (k === null) return;
           var card = t.closest ? t.closest(".card") : null;
@@ -2564,6 +2621,8 @@
           if (sm && sm.classList.contains("open")) return;
           var gm = document.getElementById("growthModal");
           if (gm && gm.classList.contains("open")) return;
+          var im = document.getElementById("scoutImgModal");
+          if (im && im.classList.contains("open")) return;
           forceReload();
         }
         document.addEventListener("visibilitychange", function () {
