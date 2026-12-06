@@ -293,7 +293,10 @@
       }
       .btn-omikuji:hover { transform: translateY(-2px); }
       .btn-omikuji:disabled { opacity: .5; cursor: default; transform: none; }
-      .fortune { display: none; margin: 24px auto 0; max-width: 430px; text-align: left; }
+      .fortune { display: none; margin: 24px auto 0; max-width: 430px; text-align: left; position: relative; }
+      .fortune-roll { position: absolute; left: -7px; right: -7px; height: 20px; border-radius: 10px; pointer-events: none; z-index: 2;
+        background: linear-gradient(180deg, #f3e5bb 0%, #d9bc7a 35%, #a37f3d 72%, #e8d9ae 100%);
+        box-shadow: 0 6px 12px rgba(90, 64, 16, .35), inset 0 1px 0 rgba(255, 255, 255, .6); }
       .fortune.show { display: block; animation: fortuneIn .7s cubic-bezier(.2, .9, .3, 1.2); }
       @keyframes fortuneIn { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
       .fortune-paper {
@@ -1510,6 +1513,26 @@
               "<button class=\"btn-copy\" id=\"btnCopyFortune\" type=\"button\">ギルチャ用にコピー</button>" +
             "</div>";
           fortuneEl.classList.add("show");
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            var paper = fortuneEl.querySelector(".fortune-paper");
+            if (paper && paper.animate) {
+              var roll = document.createElement("div");
+              roll.className = "fortune-roll";
+              fortuneEl.appendChild(roll);
+              var ph = paper.offsetHeight;
+              paper.animate([
+                { clipPath: "inset(0 0 100% 0)" },
+                { clipPath: "inset(0 0 0% 0)" }
+              ], { duration: 950, easing: "cubic-bezier(.3, .7, .3, 1)" });
+              var rollAnim = roll.animate([
+                { top: "-6px", opacity: 1 },
+                { top: (ph - 14) + "px", opacity: 1, offset: 0.92 },
+                { top: (ph - 10) + "px", opacity: 0 }
+              ], { duration: 950, easing: "cubic-bezier(.3, .7, .3, 1)" });
+              rollAnim.onfinish = function () { roll.remove(); };
+              setTimeout(function () { if (roll.parentNode) roll.remove(); }, 1200);
+            }
+          }
           var btnCopy = document.getElementById("btnCopyFortune");
           if (btnCopy) btnCopy.addEventListener("click", function () {
             var text = buildCopyText(f, no, msgText, rivalPhrase);
@@ -1563,7 +1586,7 @@
               ensureRival();
               drawn = true;
               btnOmikuji.disabled = true;
-              btnOmikuji.textContent = "今日のおみくじは引き終わりました";
+              btnOmikuji.innerHTML = "今日のおみくじは<br>引き終わりました";
               renderFortunePaper(f, store.omikuji.no, f.msgs[store.omikuji.mi || 0] || f.msgs[0], rivalPhraseFor(f));
             }
           }
@@ -1591,7 +1614,7 @@
             save();
             renderFortunePaper(f, no, f.msgs[mi], rivalPhraseFor(f));
             renderCollection();
-            btnOmikuji.textContent = "今日のおみくじは引き終わりました";
+            btnOmikuji.innerHTML = "今日のおみくじは<br>引き終わりました";
           }, 1100);
         });
 
