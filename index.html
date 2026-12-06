@@ -645,10 +645,11 @@
       .scout-tab { flex: 1; font: inherit; font-weight: 700; font-size: 1rem; padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63; background: #fffdf6; color: #7a5c14; cursor: pointer; }
       .scout-tab .ev-note { display: block; font-weight: 400; font-size: .72rem; opacity: .8; margin-top: 1px; }
       .scout-tab.active { background: #b3543f; border-color: #b3543f; color: #fff; }
-      .scout-card-wrap { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s ease, opacity .35s ease; }
-      .scout-card-wrap.open { grid-template-rows: 1fr; opacity: 1; }
-      .scout-card-wrap > .card { overflow: hidden; min-height: 0; }
-      @media (prefers-reduced-motion: reduce) { .scout-card-wrap { transition: none; } }
+      .scout-panel { margin-top: 10px; background: rgba(200, 171, 99, .10); border: 1px solid rgba(200, 171, 99, .45); border-radius: 12px; padding: 12px 14px; overflow: hidden; transition: height .38s ease; }
+      .scout-panel-inner { transition: transform .38s cubic-bezier(.22, .9, .3, 1), opacity .3s ease; will-change: transform, opacity; }
+      .scout-panel-inner.from-right { transform: translateX(38px); opacity: 0; }
+      .scout-panel-inner.from-left { transform: translateX(-38px); opacity: 0; }
+      @media (prefers-reduced-motion: reduce) { .scout-panel, .scout-panel-inner { transition: none; } }
       .scout-guild-btn .sg-name { font-weight: 700; font-size: .98rem; }
       .scout-guild-btn .sg-sub { font-size: .82rem; }
       .scout-guild-btn .sg-upd { font-size: .72rem; opacity: .75; }
@@ -823,6 +824,7 @@
           <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、こちらからアップロードしてください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
           <p><button class="btn-sub" id="scoutUploadBtn" type="button">🔭 スクショをアップロード</button></p>
           <div id="scoutGuilds"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
+          <div id="scoutList"></div>
         </div>
         <div class="modal-overlay" id="scoutModal" aria-hidden="true">
           <div class="modal-card">
@@ -856,7 +858,6 @@
             </div>
           </div>
         </div>
-        <div id="scoutList"><div class="card finance-rank"><p class="finance-desc">読み込み中…</p></div></div>
       </section>
 
       <!-- レイド -->
@@ -2200,8 +2201,21 @@
             });
             scoutTab = latest["統一"] > latest["野望"] ? "統一" : "野望";
           }
+          scoutEnsureSel();
           renderScoutGuilds();
-          renderScoutCard();
+          renderScoutCard(0);
+        }
+        function scoutTabKeys() {
+          return scoutOrder.filter(function (key) {
+            var e = scoutGroups[key].event;
+            return e === scoutTab || e === "野望＆統一";
+          });
+        }
+        function scoutEnsureSel() {
+          var keys = scoutTabKeys();
+          if (!keys.length) { scoutSelKey = null; return; }
+          if (!scoutSelKey || keys.indexOf(scoutSelKey) < 0) scoutSelKey = keys[0];
+          if (keys.indexOf(scoutSelKey) >= 3) scoutShowAllEv[scoutTab] = true;
         }
         function renderScoutGuilds() {
           function tabBtn(evName, note) {
@@ -2229,55 +2243,48 @@
             grid += "</div>";
           }
           scoutGuildsEl.innerHTML = "<p class=\"scout-head-big\">登録済みギルド</p>"
-            + "<p class=\"scout-head-note\">タップでデータ表示／もう一度タップで閉じる（📷の行はタップで元のスクショ）</p>"
+            + "<p class=\"scout-head-note\">ギルドを選ぶとデータ表示（📷の行はタップで元のスクショ）</p>"
             + "<div class=\"scout-tabs\">" + tabBtn("野望", "同鯖内対戦") + tabBtn("統一", "他鯖含む対戦") + "</div>"
             + grid;
         }
-        function renderScoutCard() {
+        function renderScoutCard(dir) {
           var g = scoutGroups[scoutSelKey];
-          var wrap = scoutEl.querySelector(".scout-card-wrap");
-          if (!g) {
-            if (wrap && wrap.classList.contains("open")) {
-              wrap.classList.remove("open");
-              setTimeout(function () { if (!scoutSelKey) scoutEl.innerHTML = ""; }, 480);
-            } else if (!wrap) {
-              scoutEl.innerHTML = "";
-            }
-            return;
-          }
+          if (!g) { scoutEl.innerHTML = ""; return; }
           var sortedRows = g.rows.slice().sort(function (a, b) {
             function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
             return top(b) - top(a);
           });
           var lines = sortedRows.map(scoutLine);
           var msgs = packScoutMessages(g.guild, lines);
-          var wasOpen = !!(wrap && wrap.classList.contains("open"));
-          scoutEl.innerHTML = "";
-          wrap = document.createElement("div");
-          wrap.className = "scout-card-wrap" + (wasOpen ? " open" : "");
-          var card = document.createElement("div");
-          card.className = "card finance-rank";
-          var html = "<h3>" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）</h3>";
-          html += sortedRows.map(function (r, i) {
+          var html = sortedRows.map(function (r, i) {
             if (r.img) return "<div class=\"scout-line has-img\" data-scout-img=\"" + escHtml(r.img) + "\" data-scout-member=\"" + escHtml(r.member || r.short || "") + "\">" + escHtml(lines[i]) + "<span class=\"img-mark\">📷</span></div>";
             return "<div class=\"scout-line\">" + escHtml(lines[i]) + "</div>";
           }).join("");
           html += "<div class=\"scout-copy-row\">" + msgs.map(function (m, i) {
             return "<button class=\"btn-sub\" type=\"button\" data-scout-copy=\"" + i + "\">" + (i + 1) + "通目をコピー</button>";
           }).join("") + "</div>";
-          card.innerHTML = html;
-          card._msgs = msgs;
-          wrap.appendChild(card);
-          scoutEl.appendChild(wrap);
-          if (!wasOpen) {
+          var panel = scoutEl.querySelector(".scout-panel");
+          if (!panel) {
+            scoutEl.innerHTML = "<div class=\"scout-panel\"><div class=\"scout-panel-inner\"></div></div>";
+            panel = scoutEl.querySelector(".scout-panel");
+            dir = 0;
+          }
+          var inner = panel.querySelector(".scout-panel-inner");
+          var oldH = panel.offsetHeight;
+          inner.innerHTML = html;
+          panel._msgs = msgs;
+          if (dir) {
+            panel.style.height = "auto";
+            var newH = panel.offsetHeight;
+            panel.style.height = oldH + "px";
+            inner.classList.add(dir > 0 ? "from-right" : "from-left");
+            void panel.offsetHeight;
             requestAnimationFrame(function () {
-              requestAnimationFrame(function () {
-                wrap.classList.add("open");
-                setTimeout(function () {
-                  if (wrap.scrollIntoView) wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
-                }, 120);
-              });
+              panel.style.height = newH + "px";
+              inner.classList.remove("from-right");
+              inner.classList.remove("from-left");
             });
+            setTimeout(function () { panel.style.height = ""; }, 430);
           }
         }
         scoutGuildsEl.addEventListener("click", function (ev) {
@@ -2286,19 +2293,23 @@
           if (!t || t === scoutGuildsEl) return;
           var tabEv = t.getAttribute("data-tab");
           if (tabEv) {
+            if (tabEv === scoutTab) return;
+            var dirT = tabEv === "統一" ? 1 : -1;
             scoutTab = tabEv;
-            var sel = scoutSelKey ? scoutGroups[scoutSelKey] : null;
-            if (sel && sel.event !== scoutTab && sel.event !== "野望＆統一") scoutSelKey = null;
+            scoutEnsureSel();
             renderScoutGuilds();
-            renderScoutCard();
+            renderScoutCard(dirT);
             return;
           }
           var moreEv = t.getAttribute("data-more");
           if (moreEv) { scoutShowAllEv[moreEv] = !scoutShowAllEv[moreEv]; renderScoutGuilds(); return; }
           var gk = t.getAttribute("data-gkey");
-          scoutSelKey = (scoutSelKey === gk) ? null : gk;
+          if (!gk || gk === scoutSelKey) return;
+          var keys = scoutTabKeys();
+          var dirG = keys.indexOf(gk) > keys.indexOf(scoutSelKey) ? 1 : -1;
+          scoutSelKey = gk;
           renderScoutGuilds();
-          renderScoutCard();
+          renderScoutCard(dirG);
         });
         var scoutImgModal = document.getElementById("scoutImgModal");
         var scoutImgTitle = document.getElementById("scoutImgTitle");
@@ -2343,7 +2354,7 @@
           if (imgLine) { openScoutImg(imgLine.getAttribute("data-scout-img"), imgLine.getAttribute("data-scout-member")); return; }
           var k = t.getAttribute("data-scout-copy");
           if (k === null) return;
-          var card = t.closest ? t.closest(".card") : null;
+          var card = t.closest ? t.closest(".scout-panel") : null;
           if (!card || !card._msgs) return;
           var idx = Number(k);
           var text = card._msgs[idx];
