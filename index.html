@@ -133,6 +133,9 @@
         text-shadow: 0 1px 2px rgba(0,0,0,.7);
       }
       .signboard .sub b { color: #ffd968; font-weight: 700; }
+      .signboard .sub { text-align: center; }
+      .signboard .sub .tag-line { display: block; opacity: 0; transform: translateY(4px); transition: opacity 1.3s ease, transform 1.3s ease; }
+      .signboard .sub .tag-line.show { opacity: 1; transform: none; }
       .signboard .rope {
         position: relative;
         width: min(230px, 62vw); height: 13px; margin: 2px auto 30px;
@@ -173,6 +176,7 @@
       @media (prefers-reduced-motion: reduce) {
         .signboard, .signboard h1 .guild-name, .signboard .shide, .signboard .firefly { animation: none; }
         .reveal { opacity: 1; transform: none; }
+        .signboard .sub .tag-line { opacity: 1; transform: none; transition: none; }
         .reveal.in { transition: none; }
       }
 
@@ -2528,7 +2532,21 @@
             "我ら無課金。ただしガチャの天井は、無理のない範囲で見上げる。"
           ];
           var el = document.getElementById("guildTagline");
-          if (el) el.textContent = lines[Math.floor(Math.random() * lines.length)];
+          if (!el) return;
+          var text = lines[Math.floor(Math.random() * lines.length)];
+          var sentences = text.match(/[^。]+。?/g) || [text];
+          sentences.forEach(function (s, i) {
+            var span = document.createElement("span");
+            span.className = "tag-line";
+            span.textContent = s;
+            span.style.transitionDelay = (0.55 + i * 0.95) + "s";
+            el.appendChild(span);
+          });
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              el.querySelectorAll(".tag-line").forEach(function (sp) { sp.classList.add("show"); });
+            });
+          });
         })();
 
         /* ---------- 看板の蛍＋スクロール表示 ---------- */
