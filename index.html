@@ -76,35 +76,54 @@
         position: relative;
         margin-top: 8px;
         text-align: center;
+        overflow: hidden;
         background:
-          repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 46px),
-          linear-gradient(180deg, #7d5a36, #5f4225);
-        border: 4px solid var(--gold);
-        outline: 2px solid rgba(0,0,0,.35);
-        border-radius: 10px;
-        padding: 30px 18px 26px;
-        box-shadow: var(--shadow), inset 0 0 0 3px rgba(240, 223, 174, .25);
+          radial-gradient(120% 90% at 50% -10%, rgba(255, 205, 110, .28), rgba(255, 205, 110, 0) 55%),
+          repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px 52px),
+          linear-gradient(180deg, #5a3d1e 0%, #46300f 55%, #2e1f08 100%);
+        border: 3px solid #c8a24a;
+        border-radius: 14px;
+        padding: 34px 18px 30px;
+        box-shadow: var(--shadow), inset 0 0 0 2px rgba(20, 12, 2, .8), inset 0 0 0 4px rgba(232, 197, 110, .55), inset 0 0 60px rgba(0,0,0,.45);
         color: #fdf3d8;
+        animation: signIn .9s ease both;
       }
-      @media (prefers-color-scheme: dark) {
-        .signboard { background: repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 2px, transparent 2px 46px), linear-gradient(180deg, #4c361d, #33240f); }
-      }
+      @keyframes signIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
       .signboard .guild-label {
+        display: flex; align-items: center; justify-content: center; gap: 14px;
         font-family: "Shippori Mincho", serif;
-        font-size: .95rem;
-        letter-spacing: .35em;
-        color: var(--gold-pale);
-        margin: 0 0 6px;
+        font-size: 1rem; font-weight: 700;
+        letter-spacing: .45em; text-indent: .45em;
+        color: #f0d48a;
+        text-shadow: 0 1px 2px rgba(0,0,0,.7), 0 0 14px rgba(255, 205, 110, .35);
+        margin: 4px 0 10px;
       }
+      .signboard .guild-label::before, .signboard .guild-label::after {
+        content: ""; height: 1px; width: 44px;
+        background: linear-gradient(90deg, transparent, #c8a24a);
+      }
+      .signboard .guild-label::after { background: linear-gradient(90deg, #c8a24a, transparent); }
       .signboard h1 {
+        position: relative; z-index: 1;
         font-family: "Shippori Mincho", serif;
         font-weight: 800;
-        font-size: clamp(1.7rem, 6.4vw, 2.9rem);
-        line-height: 1.3;
+        font-size: clamp(1.85rem, 7vw, 3.1rem);
+        line-height: 1.35;
         margin: 0;
-        text-shadow: 0 2px 0 rgba(0,0,0,.35);
+        color: #fff7e0;
+        text-shadow: 0 2px 0 rgba(0,0,0,.45), 0 6px 22px rgba(0,0,0,.5);
       }
-      .signboard h1 .guild-name { color: #ffd968; white-space: nowrap; }
+      .signboard h1 .guild-name {
+        white-space: nowrap;
+        color: #ffd968;
+        background: linear-gradient(100deg, #b8860b 0%, #ffd968 35%, #fff3c4 50%, #ffd968 65%, #b8860b 100%);
+        background-size: 220% 100%;
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 2px 0 rgba(0,0,0,.45)) drop-shadow(0 0 16px rgba(255, 205, 80, .35));
+        animation: goldShine 5.5s ease-in-out infinite;
+      }
+      @keyframes goldShine { 0%, 100% { background-position: 110% 0; } 50% { background-position: -10% 0; } }
       .signboard .sub {
         margin: 12px 0 0;
         font-size: .92rem;
@@ -112,10 +131,46 @@
       }
       .signboard .sub b { color: #ffd968; font-weight: 700; }
       .signboard .rope {
-        width: 120px; height: 10px; margin: 0 auto 14px;
-        border-radius: 6px;
-        background: repeating-linear-gradient(45deg, #c8b280 0 8px, #a68d55 8px 16px);
-        box-shadow: 0 2px 4px rgba(0,0,0,.3);
+        position: relative;
+        width: min(230px, 62vw); height: 13px; margin: 2px auto 30px;
+        border-radius: 7px;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 45%, rgba(0,0,0,.35)),
+          repeating-linear-gradient(55deg, #d9c08a 0 9px, #a98a52 9px 18px);
+        box-shadow: 0 3px 6px rgba(0,0,0,.45);
+      }
+      .signboard .shide {
+        position: absolute; top: 11px; width: 17px; height: 34px;
+        background: linear-gradient(180deg, #fffdf4, #e9e0c8);
+        clip-path: polygon(38% 0, 62% 0, 62% 26%, 100% 26%, 38% 52%, 100% 52%, 38% 78%, 62% 100%, 38% 100%, 38% 78%, 0 78%, 62% 52%, 0 52%, 62% 26%, 38% 26%);
+        filter: drop-shadow(0 2px 2px rgba(0,0,0,.4));
+        transform-origin: 50% 0;
+        animation: shideSway 4.6s ease-in-out infinite;
+      }
+      .signboard .shide.s1 { left: 24%; }
+      .signboard .shide.s2 { right: 24%; animation-delay: -2.3s; }
+      @keyframes shideSway { 0%, 100% { transform: rotate(2.4deg); } 50% { transform: rotate(-2.4deg); } }
+      .signboard .firefly {
+        position: absolute; width: 5px; height: 5px; border-radius: 50%;
+        background: radial-gradient(circle, #fff6c8 0%, rgba(255, 220, 110, .9) 40%, rgba(255, 220, 110, 0) 75%);
+        box-shadow: 0 0 10px 3px rgba(255, 215, 110, .55);
+        pointer-events: none; opacity: 0;
+        animation: fireflyFloat linear infinite;
+      }
+      @keyframes fireflyFloat {
+        0% { opacity: 0; transform: translate(0, 6px); }
+        18% { opacity: .95; }
+        55% { opacity: .5; transform: translate(10px, -14px); }
+        82% { opacity: .9; }
+        100% { opacity: 0; transform: translate(-6px, -26px); }
+      }
+      /* スクロールでふわっと表示 */
+      .reveal { opacity: 0; transform: translateY(16px); }
+      .reveal.in { opacity: 1; transform: none; transition: opacity .55s ease, transform .55s ease; }
+      @media (prefers-reduced-motion: reduce) {
+        .signboard, .signboard h1 .guild-name, .signboard .shide, .signboard .firefly { animation: none; }
+        .reveal { opacity: 1; transform: none; }
+        .reveal.in { transition: none; }
       }
 
       /* ---------- セクション共通 ---------- */
@@ -662,7 +717,7 @@
 
       <!-- 看板 -->
       <header class="signboard">
-        <div class="rope" aria-hidden="true"></div>
+        <div class="rope" aria-hidden="true"><span class="shide s1"></span><span class="shide s2"></span></div>
         <p class="guild-label">パラノイズ神社</p>
         <h1>ギルド<span class="guild-name">《無課金の逆襲》</span><br />祈願所</h1>
       </header>
@@ -2435,6 +2490,30 @@
           if (document.visibilityState === "visible") maybeAutoReload();
         });
         window.addEventListener("pageshow", function (ev) { if (ev.persisted) maybeAutoReload(); });
+
+        /* ---------- 看板の蛍＋スクロール表示 ---------- */
+        (function () {
+          var board = document.querySelector(".signboard");
+          if (board) {
+            for (var i = 0; i < 11; i++) {
+              var f = document.createElement("span");
+              f.className = "firefly";
+              f.style.left = (4 + Math.random() * 92) + "%";
+              f.style.top = (12 + Math.random() * 76) + "%";
+              f.style.animationDuration = (5.5 + Math.random() * 5) + "s";
+              f.style.animationDelay = (-Math.random() * 8) + "s";
+              board.appendChild(f);
+            }
+          }
+          if (!("IntersectionObserver" in window)) return;
+          var targets = document.querySelectorAll(".sec-head, .card, .whale-wrap");
+          var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+              if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+            });
+          }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+          targets.forEach(function (el) { el.classList.add("reveal"); io.observe(el); });
+        })();
 
         /* ---------- 潮汐・爆釣タイム（tide736.net API） ---------- */
         var tideBtn = document.getElementById("btnTide");
