@@ -311,6 +311,11 @@
       .chie-item:first-child { border-top: none; padding-top: 2px; }
       .chie-item h3 { margin: 0 0 5px; font-size: 1rem; }
       .chie-item p { margin: 0; font-size: .92rem; line-height: 1.75; white-space: pre-line; }
+      .growth-card { padding: 18px; text-align: center; }
+      .rank-table td.delta, .rank-table th.delta { text-align: right; font-weight: 700; }
+      .delta-up { color: #1d7a3a; }
+      .delta-down { color: #b3352c; }
+      .rank-table td.date, .rank-table th.date { text-align: right; opacity: .8; font-size: .82rem; }
 
       /* ---------- 投稿ポスト ---------- */
       .post-card { padding: 24px 18px 26px; text-align: center; }
@@ -648,6 +653,7 @@
         <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
         <button type="button" data-goto="chie-h">💡 NOIRママのちえ袋</button>
         <button type="button" data-goto="whale-h">🐋 クジラ殿堂</button>
+        <button type="button" data-goto="growth-h">📈 成長記録ランキング</button>
         <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
         <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
         <button type="button" data-goto="tide-h">🎣 潮汐と爆釣タイム</button>
@@ -890,6 +896,35 @@
         </div>
         <div class="whale-more" id="whaleMore"></div>
         <p class="whale-note">クジラを釣り上げたら、この盾に日付と名前が刻まれます。</p>
+      </section>
+
+      <!-- 成長記録ランキング -->
+      <section aria-labelledby="growth-h">
+        <div class="sec-head">
+          <h2 id="growth-h">成長記録ランキング</h2>
+          <div class="rule"></div>
+          <span class="note">みんなの伸び記録</span>
+        </div>
+        <div class="card growth-card">
+          <p class="finance-desc">自分の総戦力が分かる画面（プロフィールなど）のスクショを送ると、ギルド内ランキングに載ります。前回の記録と比べて「どれだけ伸びたか」も出ます。記録はサーバーに残るので、クッキーや端末のデータが消えても大丈夫です。</p>
+          <button class="btn-tide" id="growthUploadBtn" type="button">📸 総戦力を登録する</button>
+        </div>
+        <div class="modal-overlay" id="growthModal" aria-hidden="true">
+          <div class="modal-card">
+            <h3>📈 総戦力の登録</h3>
+            <p class="finance-desc">自分の名前を選んで、総戦力が分かる画面のスクショを送ってください。読み取り後にランキングへ反映されます。</p>
+            <label for="grName">自分の名前</label>
+            <select id="grName"><option value="">選択してください</option></select>
+            <label for="grFiles">スクショ画像</label>
+            <input type="file" id="grFiles" accept="image/*" />
+            <div class="modal-actions">
+              <button class="btn-sub" id="btnGrSend" type="button">送信する</button>
+              <button class="btn-sub" id="btnGrClose" type="button">閉じる</button>
+              <span class="finance-send-msg" id="grMsg"></span>
+            </div>
+          </div>
+        </div>
+        <div id="growthList"><div class="card finance-rank"><p class="finance-desc">読み込み中…</p></div></div>
       </section>
 
       <!-- 名簿 -->
@@ -2189,6 +2224,102 @@
           renderChie();
         })();
 
+        /* ---------- 成長記録ランキング（GAS経由でスプシに保存） ---------- */
+        var growthEl = document.getElementById("growthList");
+        var growthModal = document.getElementById("growthModal");
+        var grNameEl = document.getElementById("grName");
+        var grFilesEl = document.getElementById("grFiles");
+        var grMsgEl = document.getElementById("grMsg");
+        ["湖柳"].concat(members).forEach(function (n) {
+          var opt = document.createElement("option");
+          opt.value = n; opt.textContent = n;
+          grNameEl.appendChild(opt);
+        });
+        if (store.growthName && grNameEl.querySelector("option[value='" + store.growthName + "']")) grNameEl.value = store.growthName;
+        grNameEl.addEventListener("change", function () { store.growthName = grNameEl.value; save(); });
+        document.getElementById("growthUploadBtn").addEventListener("click", function () {
+          growthModal.classList.add("open");
+          growthModal.setAttribute("aria-hidden", "false");
+        });
+        function closeGrowthModal() {
+          growthModal.classList.remove("open");
+          growthModal.setAttribute("aria-hidden", "true");
+        }
+        document.getElementById("btnGrClose").addEventListener("click", closeGrowthModal);
+        growthModal.addEventListener("click", function (ev) { if (ev.target === growthModal) closeGrowthModal(); });
+        document.getElementById("btnGrSend").addEventListener("click", function () {
+          var name = grNameEl.value;
+          var fs = grFilesEl.files;
+          if (!name) { grMsgEl.textContent = "名前を選択してください。"; grNameEl.classList.add("invalid"); return; }
+          grNameEl.classList.remove("invalid");
+          if (!fs || !fs.length) { grMsgEl.textContent = "画像を選んでください。"; return; }
+          var f = fs[0];
+          var btn = this;
+          btn.disabled = true;
+          grMsgEl.textContent = "送信中…";
+          var r = new FileReader();
+          r.onload = function () {
+            fetch(FIN_GAS_URL, {
+              method: "POST", mode: "no-cors",
+              headers: { "Content-Type": "text/plain" },
+              body: JSON.stringify({ token: FIN_TOKEN, type: "growth-image", name: name, filename: f.name, mime: f.type || "image/jpeg", data: String(r.result).split(",")[1] })
+            }).then(function () {
+              grMsgEl.textContent = "送信しました！読み取り後にランキングへ反映されます。";
+              btn.disabled = false;
+              grFilesEl.value = "";
+            }, function () {
+              grMsgEl.textContent = "送信に失敗しました。もう一度お試しください。";
+              btn.disabled = false;
+            });
+          };
+          r.onerror = function () { grMsgEl.textContent = "画像の読み込みに失敗しました。"; btn.disabled = false; };
+          r.readAsDataURL(f);
+        });
+        function renderGrowth(rows) {
+          if (!rows || !rows.length) {
+            growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>ギルド内ランキング</h3><p class=\"finance-desc\">まだ記録がありません。最初の登録をお待ちしています。</p></div>";
+            return;
+          }
+          var byName = {};
+          rows.forEach(function (r) {
+            if (!byName[r.name]) byName[r.name] = [];
+            byName[r.name].push(r);
+          });
+          var list = Object.keys(byName).map(function (name) {
+            var arr = byName[name].slice().sort(function (a, b) { return a.t - b.t; });
+            var latest = arr[arr.length - 1];
+            var prev = arr.length > 1 ? arr[arr.length - 2] : null;
+            return { name: name, power: latest.power, t: latest.t, delta: prev ? latest.power - prev.power : null };
+          });
+          list.sort(function (a, b) { return b.power - a.power; });
+          var medals = ["🥇", "🥈", "🥉"];
+          var trs = list.map(function (m, i) {
+            var rank = medals[i] || String(i + 1);
+            var d = new Date(m.t);
+            var ds = (d.getMonth() + 1) + "/" + d.getDate();
+            var delta;
+            if (m.delta === null) delta = "<span style=\"opacity:.65\">初記録</span>";
+            else if (m.delta > 0) delta = "<span class=\"delta-up\">+" + fmtNum(m.delta) + "</span>";
+            else if (m.delta < 0) delta = "<span class=\"delta-down\">" + fmtNum(m.delta) + "</span>";
+            else delta = "<span style=\"opacity:.65\">±0</span>";
+            return "<tr><td>" + rank + "</td><td>" + escHtml(m.name) + "</td><td class=\"gain\">" + fmtNum(m.power) + "</td><td class=\"delta\">" + delta + "</td><td class=\"date\">" + ds + "</td></tr>";
+          }).join("");
+          growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>ギルド内ランキング（" + list.length + "名）</h3>" +
+            "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">総戦力</th><th class=\"delta\">前回比</th><th class=\"date\">記録日</th></tr>" + trs + "</table></div>";
+        }
+        function loadGrowth() {
+          var cb = "growthCb" + new Date().getTime();
+          window[cb] = function (data) {
+            try { renderGrowth(data && data.rows ? data.rows : []); } catch (e) {}
+            delete window[cb];
+          };
+          var sc = document.createElement("script");
+          sc.src = FIN_GAS_URL + "?type=growth&callback=" + cb;
+          sc.onerror = function () { delete window[cb]; };
+          document.body.appendChild(sc);
+        }
+        loadGrowth();
+
         /* ---------- ネタ・要望ポスト（GAS経由でスプシへ） ---------- */
         var postNameEl = document.getElementById("postName");
         var postTextEl = document.getElementById("postText");
@@ -2296,6 +2427,8 @@
           if (pt && pt.value) return;
           var sm = document.getElementById("scoutModal");
           if (sm && sm.classList.contains("open")) return;
+          var gm = document.getElementById("growthModal");
+          if (gm && gm.classList.contains("open")) return;
           forceReload();
         }
         document.addEventListener("visibilitychange", function () {
