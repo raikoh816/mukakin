@@ -651,6 +651,7 @@
         <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
         <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
         <button type="button" data-goto="tide-h">🎣 潮汐と爆釣タイム</button>
+        <button type="button" id="menuReload">🔄 更新する</button>
       </nav>
 
       <!-- 看板 -->
@@ -2281,6 +2282,26 @@
             el.scrollIntoView({ behavior: "smooth", block: "start" });
           }
         });
+
+        /* ---------- 更新（ホーム画面アプリ対策） ---------- */
+        function forceReload() {
+          location.replace(location.pathname + "?v=" + new Date().getTime());
+        }
+        var menuReload = document.getElementById("menuReload");
+        if (menuReload) menuReload.addEventListener("click", function () { closeMenu(); forceReload(); });
+        var pageLoadedAt = new Date().getTime();
+        function maybeAutoReload() {
+          if (new Date().getTime() - pageLoadedAt < 5 * 60 * 1000) return;
+          var pt = document.getElementById("postText");
+          if (pt && pt.value) return;
+          var sm = document.getElementById("scoutModal");
+          if (sm && sm.classList.contains("open")) return;
+          forceReload();
+        }
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") maybeAutoReload();
+        });
+        window.addEventListener("pageshow", function (ev) { if (ev.persisted) maybeAutoReload(); });
 
         /* ---------- 潮汐・爆釣タイム（tide736.net API） ---------- */
         var tideBtn = document.getElementById("btnTide");
