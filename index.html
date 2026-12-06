@@ -638,6 +638,9 @@
       .scout-img-card { max-width: min(94vw, 560px); }
       .scout-img-card img { width: 100%; height: auto; border-radius: 10px; display: block; }
       .scout-img-loading { text-align: center; padding: 34px 0; opacity: .8; }
+      .scout-img-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+      .scout-img-nav .btn-sub { min-width: 84px; }
+      .scout-img-count { font-size: .85rem; opacity: .75; }
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
       .scout-intro { padding: 16px 18px; }
       .scout-guild-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
@@ -856,6 +859,11 @@
           <div class="modal-card scout-img-card">
             <h3 id="scoutImgTitle">スクショ</h3>
             <div id="scoutImgBody"><p class="scout-img-loading">読み込み中…</p></div>
+            <div class="scout-img-nav">
+              <button class="btn-sub" id="btnScoutImgPrev" type="button">‹ 前へ</button>
+              <span class="scout-img-count" id="scoutImgCount"></span>
+              <button class="btn-sub" id="btnScoutImgNext" type="button">次へ ›</button>
+            </div>
             <div class="modal-actions">
               <button class="btn-sub" id="btnScoutImgClose" type="button">閉じる</button>
             </div>
@@ -2344,36 +2352,85 @@
         function closeScoutImg() { scoutImgModal.classList.remove("open"); scoutImgModal.setAttribute("aria-hidden", "true"); }
         document.getElementById("btnScoutImgClose").addEventListener("click", closeScoutImg);
         scoutImgModal.addEventListener("click", function (ev) { if (ev.target === scoutImgModal) closeScoutImg(); });
-        function openScoutImg(fileId, member) {
-          scoutImgTitle.textContent = "📷 " + (member || "スクショ");
-          scoutImgBody.innerHTML = "<p class=\"scout-img-loading\">読み込み中…</p>";
-          scoutImgModal.classList.add("open");
-          scoutImgModal.setAttribute("aria-hidden", "false");
-          var cbName = "scoutImgCb" + Date.now();
+        var scoutImgList = [], scoutImgIdx = 0, scoutImgCache = {};
+        function fetchScoutImg(fileId, cb) {
+          if (scoutImgCache[fileId]) { cb(scoutImgCache[fileId]); return; }
+          var cbName = "scoutImgCb" + Date.now() + Math.floor(Math.random() * 100000);
           var script = document.createElement("script");
-          var done = false;
           window[cbName] = function (data) {
-            done = true;
             delete window[cbName];
             script.remove();
             if (data && data.ok && data.data) {
-              scoutImgBody.innerHTML = "";
-              var img = document.createElement("img");
-              img.alt = (member || "") + " の部隊スクショ";
-              img.src = "data:" + (data.mime || "image/png") + ";base64," + data.data;
-              scoutImgBody.appendChild(img);
-            } else {
-              scoutImgBody.innerHTML = "<p class=\"scout-img-loading\">画像を読み込めませんでした。</p>";
-            }
+              var url = "data:" + (data.mime || "image/jpeg") + ";base64," + data.data;
+              scoutImgCache[fileId] = url;
+              cb(url);
+            } else cb(null);
           };
-          script.onerror = function () {
-            if (done) return;
-            delete window[cbName];
-            scoutImgBody.innerHTML = "<p class=\"scout-img-loading\">画像を読み込めませんでした。</p>";
-          };
+          script.onerror = function () { delete window[cbName]; script.remove(); cb(null); };
           script.src = FIN_GAS_URL + "?type=scout-img&id=" + encodeURIComponent(fileId) + "&callback=" + cbName;
           document.body.appendChild(script);
         }
+        function showScoutImg(dir) {
+          var item = scoutImgList[scoutImgIdx];
+          if (!item) return;
+          scoutImgTitle.textContent = "📷 " + (item.member || "スクショ");
+          document.getElementById("scoutImgCount").textContent = (scoutImgIdx + 1) + " / " + scoutImgList.length;
+          var cached = scoutImgCache[item.img];
+          if (!cached) scoutImgBody.innerHTML = "<p class=\"scout-img-loading\">読み込み中…</p>";
+          fetchScoutImg(item.img, function (url) {
+            if (scoutImgList[scoutImgIdx] !== item) return;
+            if (!url) {
+              scoutImgBody.innerHTML = "<p class=\"scout-img-loading\">画像を読み込めませんでした。</p>";
+              return;
+            }
+            scoutImgBody.innerHTML = "";
+            var img = document.createElement("img");
+            img.alt = (item.member || "") + " の部隊スクショ";
+            img.src = url;
+            scoutImgBody.appendChild(img);
+            if (dir && img.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              img.animate([
+                { transform: "translateX(" + (dir > 0 ? 44 : -44) + "px)", opacity: 0 },
+                { transform: "translateX(0)", opacity: 1 }
+              ], { duration: 320, easing: "cubic-bezier(.22, .9, .3, 1)" });
+            }
+            // 前後の画像を先読みして切り替えを速くする
+            [1, -1].forEach(function (d) {
+              var n = scoutImgList[(scoutImgIdx + d + scoutImgList.length) % scoutImgList.length];
+              if (n && !scoutImgCache[n.img]) fetchScoutImg(n.img, function () {});
+            });
+          });
+        }
+        function openScoutImg(fileId, member) {
+          var g = scoutGroups[scoutSelKey];
+          scoutImgList = [];
+          if (g) {
+            scoutImgList = g.rows.slice().sort(function (a, b) {
+              function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
+              return top(b) - top(a);
+            }).filter(function (r) { return r.img; }).map(function (r) {
+              return { img: r.img, member: r.member || r.short || "" };
+            });
+          }
+          scoutImgIdx = 0;
+          for (var i = 0; i < scoutImgList.length; i++) {
+            if (scoutImgList[i].img === fileId) { scoutImgIdx = i; break; }
+          }
+          if (!scoutImgList.length) scoutImgList = [{ img: fileId, member: member || "" }];
+          scoutImgModal.classList.add("open");
+          scoutImgModal.setAttribute("aria-hidden", "false");
+          showScoutImg(0);
+        }
+        document.getElementById("btnScoutImgPrev").addEventListener("click", function () {
+          if (!scoutImgList.length) return;
+          scoutImgIdx = (scoutImgIdx - 1 + scoutImgList.length) % scoutImgList.length;
+          showScoutImg(-1);
+        });
+        document.getElementById("btnScoutImgNext").addEventListener("click", function () {
+          if (!scoutImgList.length) return;
+          scoutImgIdx = (scoutImgIdx + 1) % scoutImgList.length;
+          showScoutImg(1);
+        });
         scoutEl.addEventListener("click", function (ev) {
           var t = ev.target;
           if (!t || !t.getAttribute) return;
