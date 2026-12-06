@@ -2072,6 +2072,35 @@
         }
         document.getElementById("btnUpClose").addEventListener("click", closeScoutModal);
         scoutModal.addEventListener("click", function (ev) { if (ev.target === scoutModal) closeScoutModal(); });
+        function compressImageFile(file, cb) {
+          function fallback() {
+            var r = new FileReader();
+            r.onload = function () { cb(String(r.result).split(",")[1], file.type || "image/jpeg", file.name); };
+            r.onerror = function () { cb(null); };
+            r.readAsDataURL(file);
+          }
+          try {
+            var url = URL.createObjectURL(file);
+            var img = new Image();
+            img.onload = function () {
+              try {
+                var MAXW = 1080;
+                var scale = Math.min(1, MAXW / img.naturalWidth);
+                var w = Math.max(1, Math.round(img.naturalWidth * scale));
+                var h = Math.max(1, Math.round(img.naturalHeight * scale));
+                var cv = document.createElement("canvas");
+                cv.width = w; cv.height = h;
+                cv.getContext("2d").drawImage(img, 0, 0, w, h);
+                URL.revokeObjectURL(url);
+                var dataUrl = cv.toDataURL("image/jpeg", 0.82);
+                var name = String(file.name || "image").replace(/\.[^.]*$/, "") + ".jpg";
+                cb(dataUrl.split(",")[1], "image/jpeg", name);
+              } catch (e) { URL.revokeObjectURL(url); fallback(); }
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); fallback(); };
+            img.src = url;
+          } catch (e) { fallback(); }
+        }
         document.getElementById("btnUpSend").addEventListener("click", function () {
           var guild = upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value;
           var evSel = document.querySelector('input[name="upEvent"]:checked');
@@ -2090,16 +2119,14 @@
           }
           upMsgEl.textContent = "送信中…（0/" + total + "）";
           Array.prototype.forEach.call(fs, function (f) {
-            var r = new FileReader();
-            r.onload = function () {
+            compressImageFile(f, function (b64, mime, filename) {
+              if (!b64) { fail++; fin(); return; }
               fetch(FIN_GAS_URL, {
                 method: "POST", mode: "no-cors",
                 headers: { "Content-Type": "text/plain" },
-                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, event: evName, filename: f.name, mime: f.type || "image/jpeg", data: String(r.result).split(",")[1] })
+                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, event: evName, filename: filename, mime: mime, data: b64 })
               }).then(function () { done++; fin(); }, function () { fail++; fin(); });
-            };
-            r.onerror = function () { fail++; fin(); };
-            r.readAsDataURL(f);
+            });
           });
         });
         function scoutLine(r) {
@@ -2449,12 +2476,12 @@
           var btn = this;
           btn.disabled = true;
           grMsgEl.textContent = "送信中…";
-          var r = new FileReader();
-          r.onload = function () {
+          compressImageFile(f, function (b64, mime, filename) {
+            if (!b64) { grMsgEl.textContent = "画像の読み込みに失敗しました。"; btn.disabled = false; return; }
             fetch(FIN_GAS_URL, {
               method: "POST", mode: "no-cors",
               headers: { "Content-Type": "text/plain" },
-              body: JSON.stringify({ token: FIN_TOKEN, type: "growth-image", name: name, filename: f.name, mime: f.type || "image/jpeg", data: String(r.result).split(",")[1] })
+              body: JSON.stringify({ token: FIN_TOKEN, type: "growth-image", name: name, filename: filename, mime: mime, data: b64 })
             }).then(function () {
               grMsgEl.textContent = "送信しました！読み取り後にランキングへ反映されます。";
               btn.disabled = false;
@@ -2463,9 +2490,7 @@
               grMsgEl.textContent = "送信に失敗しました。もう一度お試しください。";
               btn.disabled = false;
             });
-          };
-          r.onerror = function () { grMsgEl.textContent = "画像の読み込みに失敗しました。"; btn.disabled = false; };
-          r.readAsDataURL(f);
+          });
         });
         function renderGrowth(rows) {
           if (!rows || !rows.length) {
