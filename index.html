@@ -125,9 +125,12 @@
       }
       @keyframes goldShine { 0%, 100% { background-position: 110% 0; } 50% { background-position: -10% 0; } }
       .signboard .sub {
-        margin: 12px 0 0;
-        font-size: .92rem;
-        color: #f3e5c3;
+        position: relative; z-index: 1;
+        margin: 16px 6px 0;
+        font-family: "Shippori Mincho", serif;
+        font-size: .9rem; line-height: 1.7;
+        color: #ecd9a8;
+        text-shadow: 0 1px 2px rgba(0,0,0,.7);
       }
       .signboard .sub b { color: #ffd968; font-weight: 700; }
       .signboard .rope {
@@ -625,12 +628,14 @@
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
       .scout-intro { padding: 16px 18px; }
       .scout-guild-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-      .scout-guild-btn { font: inherit; background: #fffdf6; border: 1.5px solid #c8ab63; color: #7a5c14; border-radius: 12px; padding: 6px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
+      .scout-guild-btn { font: inherit; background: #fffdf6; border: 1.5px solid #c8ab63; color: #7a5c14; border-radius: 12px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; flex: 1 1 calc(33.333% - 6px); max-width: calc(33.333% - 6px); box-sizing: border-box; }
+      .scout-ev-head { font-weight: 700; font-size: .92rem; margin: 14px 0 2px; }
+      .scout-ev-head .ev-note { font-weight: 400; font-size: .78rem; opacity: .75; }
       .scout-guild-btn .sg-name { font-weight: 700; font-size: .98rem; }
       .scout-guild-btn .sg-sub { font-size: .82rem; }
       .scout-guild-btn .sg-upd { font-size: .72rem; opacity: .75; }
       .scout-guild-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
-      .scout-more-btn { font: inherit; font-size: .85rem; background: none; border: 1.5px dashed #c8ab63; color: #7a5c14; border-radius: 12px; padding: 6px 12px; cursor: pointer; align-self: center; }
+      .scout-more-btn { font: inherit; font-size: .85rem; background: none; border: 1.5px dashed #c8ab63; color: #7a5c14; border-radius: 12px; padding: 7px 12px; cursor: pointer; width: 100%; }
       a.btn-link { display: inline-block; text-decoration: none; }
       .finance-rank { padding: 16px 18px; margin-top: 14px; }
       .finance-rank h3 { margin: 0 0 10px; font-size: 1rem; }
@@ -720,6 +725,7 @@
         <div class="rope" aria-hidden="true"><span class="shide s1"></span><span class="shide s2"></span></div>
         <p class="guild-label">パラノイズ神社</p>
         <h1>ギルド<span class="guild-name">《無課金の逆襲》</span><br />祈願所</h1>
+        <p class="sub" id="guildTagline"></p>
       </header>
 
       <!-- 参拝 -->
@@ -813,6 +819,7 @@
             <div class="up-events">
               <label class="up-ev"><input type="radio" name="upEvent" value="統一" checked /> 統一</label>
               <label class="up-ev"><input type="radio" name="upEvent" value="野望" /> 野望</label>
+              <label class="up-ev"><input type="radio" name="upEvent" value="野望＆統一" /> 野望＆統一</label>
             </div>
             <label for="upFiles">スクショ画像（複数選択可）</label>
             <input type="file" id="upFiles" accept="image/*" multiple />
@@ -2090,7 +2097,7 @@
           var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
           return m ? (Number(m[2]) + "/" + Number(m[3])) : "";
         }
-        var scoutGroups = null, scoutOrder = [], scoutSelKey = null, scoutShowAll = false;
+        var scoutGroups = null, scoutOrder = [], scoutSelKey = null, scoutShowAllEv = {};
         function renderScout(rows) {
           rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length; });
           if (!rows.length) {
@@ -2129,21 +2136,33 @@
           }).join("");
           if (curGuild && guildNames.indexOf(curGuild) >= 0) upGuildSel.value = curGuild;
           scoutGroups = groups; scoutOrder = order;
-          if (!scoutSelKey || !groups[scoutSelKey]) scoutSelKey = order[0];
+          if (scoutSelKey && !groups[scoutSelKey]) scoutSelKey = null;
           renderScoutGuilds();
           renderScoutCard();
         }
         function renderScoutGuilds() {
-          var keys = scoutShowAll ? scoutOrder : scoutOrder.slice(0, 7);
-          var html = "<p class=\"finance-desc\" style=\"margin-bottom:4px\">登録済みギルド（タップで表示切替）</p><div class=\"scout-guild-grid\">" + keys.map(function (key) {
-            var g = scoutGroups[key];
-            var upd = g.updated ? new Date(g.updated) : null;
-            var updLabel = upd ? (upd.getMonth() + 1) + "/" + upd.getDate() : "—";
-            var cls = key === scoutSelKey ? "scout-guild-btn active" : "scout-guild-btn";
-            return "<button type=\"button\" class=\"" + cls + "\" data-gkey=\"" + escHtml(key) + "\"><span class=\"sg-name\">" + escHtml(g.guild) + "</span><span class=\"sg-sub\">" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "</span><span class=\"sg-upd\">最終更新 " + updLabel + "</span></button>";
-          }).join("");
-          if (scoutOrder.length > 7) html += "<button type=\"button\" class=\"scout-more-btn\" data-more=\"1\">" + (scoutShowAll ? "閉じる" : "もっと見る（残り" + (scoutOrder.length - 7) + "件）") + "</button>";
-          scoutGuildsEl.innerHTML = html + "</div>";
+          function rowHtml(evName, note) {
+            var keys = scoutOrder.filter(function (key) {
+              var e = scoutGroups[key].event;
+              return e === evName || e === "野望＆統一";
+            });
+            var html = "<p class=\"scout-ev-head\">" + evName + " <span class=\"ev-note\">（" + note + "）</span></p>";
+            if (!keys.length) return html + "<p class=\"finance-desc\">まだありません</p>";
+            var shown = scoutShowAllEv[evName] ? keys : keys.slice(0, 3);
+            html += "<div class=\"scout-guild-grid\">" + shown.map(function (key) {
+              var g = scoutGroups[key];
+              var upd = g.updated ? new Date(g.updated) : null;
+              var updLabel = upd ? (upd.getMonth() + 1) + "/" + upd.getDate() : "—";
+              var cls = key === scoutSelKey ? "scout-guild-btn active" : "scout-guild-btn";
+              var sub = (g.start ? scoutDateLabel(g.start) + "〜" : "") + (g.event === "野望＆統一" ? " 野望＆統一" : "");
+              return "<button type=\"button\" class=\"" + cls + "\" data-gkey=\"" + escHtml(key) + "\"><span class=\"sg-name\">" + escHtml(g.guild) + "</span><span class=\"sg-sub\">" + escHtml(sub) + "</span><span class=\"sg-upd\">最終更新 " + updLabel + "</span></button>";
+            }).join("");
+            if (keys.length > 3) html += "<button type=\"button\" class=\"scout-more-btn\" data-more=\"" + evName + "\">" + (scoutShowAllEv[evName] ? "閉じる" : "もっと見る（残り" + (keys.length - 3) + "件）") + "</button>";
+            return html + "</div>";
+          }
+          scoutGuildsEl.innerHTML = "<p class=\"finance-desc\" style=\"margin-bottom:0\">登録済みギルド（タップでデータ表示／もう一度タップで閉じる）</p>"
+            + rowHtml("野望", "同鯖内対戦")
+            + rowHtml("統一", "他鯖含む対戦");
         }
         function renderScoutCard() {
           scoutEl.innerHTML = "";
@@ -2169,8 +2188,10 @@
           var t = ev.target;
           while (t && t !== scoutGuildsEl && !(t.getAttribute && (t.getAttribute("data-gkey") || t.getAttribute("data-more")))) t = t.parentNode;
           if (!t || t === scoutGuildsEl) return;
-          if (t.getAttribute("data-more")) { scoutShowAll = !scoutShowAll; renderScoutGuilds(); return; }
-          scoutSelKey = t.getAttribute("data-gkey");
+          var moreEv = t.getAttribute("data-more");
+          if (moreEv) { scoutShowAllEv[moreEv] = !scoutShowAllEv[moreEv]; renderScoutGuilds(); return; }
+          var gk = t.getAttribute("data-gkey");
+          scoutSelKey = (scoutSelKey === gk) ? null : gk;
           renderScoutGuilds();
           renderScoutCard();
         });
@@ -2490,6 +2511,25 @@
           if (document.visibilityState === "visible") maybeAutoReload();
         });
         window.addEventListener("pageshow", function (ev) { if (ev.persisted) maybeAutoReload(); });
+
+        /* ---------- 看板タグライン（無課金の新解釈・ランダム） ---------- */
+        (function () {
+          var lines = [
+            "無課金とは、お金をかけずに楽しむこと。あるいは、無理のない課金で楽しむこと。諸説ある。",
+            "無課金…それは「無」理のない「課金」の略である、という説が有力。",
+            "無課金とは、無理のない課金、無駄のない課金、無限ではない課金。諸説あり。",
+            "課金はしない。ただし、無理のない範囲で。",
+            "我々は無課金である。無理のない課金は、課金ではない。",
+            "無課金とは、課金しないことではない。課金を「無」かったことにすることである。",
+            "無課金とは精神である。たとえ数千円溶けても、心は無課金。",
+            "課金していないのではない。課金するほどではないのだ。たぶん。",
+            "無課金とは、お金を使わないことではない。お金に使われないことである。",
+            "無課金とは、欲を制すること。されど推しは別腹。",
+            "我ら無課金。ただしガチャの天井は、無理のない範囲で見上げる。"
+          ];
+          var el = document.getElementById("guildTagline");
+          if (el) el.textContent = lines[Math.floor(Math.random() * lines.length)];
+        })();
 
         /* ---------- 看板の蛍＋スクロール表示 ---------- */
         (function () {
