@@ -2394,10 +2394,9 @@
                 { transform: "translateX(0)", opacity: 1 }
               ], { duration: 320, easing: "cubic-bezier(.22, .9, .3, 1)" });
             }
-            // 前後の画像を先読みして切り替えを速くする
-            [1, -1].forEach(function (d) {
-              var n = scoutImgList[(scoutImgIdx + d + scoutImgList.length) % scoutImgList.length];
-              if (n && !scoutImgCache[n.img]) fetchScoutImg(n.img, function () {});
+            // 同ギルドの全画像を先読みして、次へ/前へを即表示にする
+            scoutImgList.forEach(function (n) {
+              if (!scoutImgCache[n.img]) fetchScoutImg(n.img, function () {});
             });
           });
         }
