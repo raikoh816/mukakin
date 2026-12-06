@@ -633,8 +633,16 @@
       .scout-intro { padding: 16px 18px; }
       .scout-guild-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
       .scout-guild-btn { font: inherit; background: #fffdf6; border: 1.5px solid #c8ab63; color: #7a5c14; border-radius: 12px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; flex: 1 1 calc(33.333% - 6px); max-width: calc(33.333% - 6px); box-sizing: border-box; }
-      .scout-ev-head { font-weight: 700; font-size: .92rem; margin: 14px 0 2px; }
-      .scout-ev-head .ev-note { font-weight: 400; font-size: .78rem; opacity: .75; }
+      .scout-head-big { font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.22rem; margin: 18px 0 2px; padding-left: 10px; border-left: 4px solid var(--vermillion, #b3543f); line-height: 1.3; }
+      .scout-head-note { font-size: .8rem; opacity: .75; margin: 0 0 10px 14px; }
+      .scout-tabs { display: flex; gap: 8px; margin: 0 0 10px; }
+      .scout-tab { flex: 1; font: inherit; font-weight: 700; font-size: 1rem; padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63; background: #fffdf6; color: #7a5c14; cursor: pointer; }
+      .scout-tab .ev-note { display: block; font-weight: 400; font-size: .72rem; opacity: .8; margin-top: 1px; }
+      .scout-tab.active { background: #b3543f; border-color: #b3543f; color: #fff; }
+      .scout-card-wrap { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s ease, opacity .35s ease; }
+      .scout-card-wrap.open { grid-template-rows: 1fr; opacity: 1; }
+      .scout-card-wrap > .card { overflow: hidden; min-height: 0; }
+      @media (prefers-reduced-motion: reduce) { .scout-card-wrap { transition: none; } }
       .scout-guild-btn .sg-name { font-weight: 700; font-size: .98rem; }
       .scout-guild-btn .sg-sub { font-size: .82rem; }
       .scout-guild-btn .sg-upd { font-size: .72rem; opacity: .75; }
@@ -2100,7 +2108,7 @@
           var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
           return m ? (Number(m[2]) + "/" + Number(m[3])) : "";
         }
-        var scoutGroups = null, scoutOrder = [], scoutSelKey = null, scoutShowAllEv = {};
+        var scoutGroups = null, scoutOrder = [], scoutSelKey = null, scoutShowAllEv = {}, scoutTab = null;
         function renderScout(rows) {
           rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length; });
           if (!rows.length) {
@@ -2140,19 +2148,34 @@
           if (curGuild && guildNames.indexOf(curGuild) >= 0) upGuildSel.value = curGuild;
           scoutGroups = groups; scoutOrder = order;
           if (scoutSelKey && !groups[scoutSelKey]) scoutSelKey = null;
+          if (!scoutTab) {
+            var latest = { "野望": 0, "統一": 0 };
+            order.forEach(function (k) {
+              var g = groups[k];
+              ["野望", "統一"].forEach(function (ev) {
+                if ((g.event === ev || g.event === "野望＆統一") && (g.updated || 0) > latest[ev]) latest[ev] = g.updated || 0;
+              });
+            });
+            scoutTab = latest["統一"] > latest["野望"] ? "統一" : "野望";
+          }
           renderScoutGuilds();
           renderScoutCard();
         }
         function renderScoutGuilds() {
-          function rowHtml(evName, note) {
-            var keys = scoutOrder.filter(function (key) {
-              var e = scoutGroups[key].event;
-              return e === evName || e === "野望＆統一";
-            });
-            var html = "<p class=\"scout-ev-head\">" + evName + " <span class=\"ev-note\">（" + note + "）</span></p>";
-            if (!keys.length) return html + "<p class=\"finance-desc\">まだありません</p>";
-            var shown = scoutShowAllEv[evName] ? keys : keys.slice(0, 3);
-            html += "<div class=\"scout-guild-grid\">" + shown.map(function (key) {
+          function tabBtn(evName, note) {
+            var cls = scoutTab === evName ? "scout-tab active" : "scout-tab";
+            return "<button type=\"button\" class=\"" + cls + "\" data-tab=\"" + evName + "\">" + evName + "<span class=\"ev-note\">" + note + "</span></button>";
+          }
+          var keys = scoutOrder.filter(function (key) {
+            var e = scoutGroups[key].event;
+            return e === scoutTab || e === "野望＆統一";
+          });
+          var grid;
+          if (!keys.length) {
+            grid = "<p class=\"finance-desc\">まだありません</p>";
+          } else {
+            var shown = scoutShowAllEv[scoutTab] ? keys : keys.slice(0, 3);
+            grid = "<div class=\"scout-guild-grid\">" + shown.map(function (key) {
               var g = scoutGroups[key];
               var upd = g.updated ? new Date(g.updated) : null;
               var updLabel = upd ? (upd.getMonth() + 1) + "/" + upd.getDate() : "—";
@@ -2160,22 +2183,35 @@
               var sub = (g.start ? scoutDateLabel(g.start) + "〜" : "") + (g.event === "野望＆統一" ? " 野望＆統一" : "");
               return "<button type=\"button\" class=\"" + cls + "\" data-gkey=\"" + escHtml(key) + "\"><span class=\"sg-name\">" + escHtml(g.guild) + "</span><span class=\"sg-sub\">" + escHtml(sub) + "</span><span class=\"sg-upd\">最終更新 " + updLabel + "</span></button>";
             }).join("");
-            if (keys.length > 3) html += "<button type=\"button\" class=\"scout-more-btn\" data-more=\"" + evName + "\">" + (scoutShowAllEv[evName] ? "閉じる" : "もっと見る（残り" + (keys.length - 3) + "件）") + "</button>";
-            return html + "</div>";
+            if (keys.length > 3) grid += "<button type=\"button\" class=\"scout-more-btn\" data-more=\"" + scoutTab + "\">" + (scoutShowAllEv[scoutTab] ? "閉じる" : "もっと見る（残り" + (keys.length - 3) + "件）") + "</button>";
+            grid += "</div>";
           }
-          scoutGuildsEl.innerHTML = "<p class=\"finance-desc\" style=\"margin-bottom:0\">登録済みギルド（タップでデータ表示／もう一度タップで閉じる）</p>"
-            + rowHtml("野望", "同鯖内対戦")
-            + rowHtml("統一", "他鯖含む対戦");
+          scoutGuildsEl.innerHTML = "<p class=\"scout-head-big\">登録済みギルド</p>"
+            + "<p class=\"scout-head-note\">タップでデータ表示／もう一度タップで閉じる</p>"
+            + "<div class=\"scout-tabs\">" + tabBtn("野望", "同鯖内対戦") + tabBtn("統一", "他鯖含む対戦") + "</div>"
+            + grid;
         }
         function renderScoutCard() {
-          scoutEl.innerHTML = "";
           var g = scoutGroups[scoutSelKey];
-          if (!g) return;
+          var wrap = scoutEl.querySelector(".scout-card-wrap");
+          if (!g) {
+            if (wrap && wrap.classList.contains("open")) {
+              wrap.classList.remove("open");
+              setTimeout(function () { if (!scoutSelKey) scoutEl.innerHTML = ""; }, 480);
+            } else if (!wrap) {
+              scoutEl.innerHTML = "";
+            }
+            return;
+          }
           var lines = g.rows.slice().sort(function (a, b) {
             function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
             return top(b) - top(a);
           }).map(scoutLine);
           var msgs = packScoutMessages(g.guild, lines);
+          var wasOpen = !!(wrap && wrap.classList.contains("open"));
+          scoutEl.innerHTML = "";
+          wrap = document.createElement("div");
+          wrap.className = "scout-card-wrap" + (wasOpen ? " open" : "");
           var card = document.createElement("div");
           card.className = "card finance-rank";
           var html = "<h3>" + escHtml(g.guild) + "（" + escHtml(g.event) + (g.start ? " " + scoutDateLabel(g.start) + "〜" : "") + "）</h3>";
@@ -2185,12 +2221,32 @@
           }).join("") + "</div>";
           card.innerHTML = html;
           card._msgs = msgs;
-          scoutEl.appendChild(card);
+          wrap.appendChild(card);
+          scoutEl.appendChild(wrap);
+          if (!wasOpen) {
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                wrap.classList.add("open");
+                setTimeout(function () {
+                  if (wrap.scrollIntoView) wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }, 120);
+              });
+            });
+          }
         }
         scoutGuildsEl.addEventListener("click", function (ev) {
           var t = ev.target;
-          while (t && t !== scoutGuildsEl && !(t.getAttribute && (t.getAttribute("data-gkey") || t.getAttribute("data-more")))) t = t.parentNode;
+          while (t && t !== scoutGuildsEl && !(t.getAttribute && (t.getAttribute("data-gkey") || t.getAttribute("data-more") || t.getAttribute("data-tab")))) t = t.parentNode;
           if (!t || t === scoutGuildsEl) return;
+          var tabEv = t.getAttribute("data-tab");
+          if (tabEv) {
+            scoutTab = tabEv;
+            var sel = scoutSelKey ? scoutGroups[scoutSelKey] : null;
+            if (sel && sel.event !== scoutTab && sel.event !== "野望＆統一") scoutSelKey = null;
+            renderScoutGuilds();
+            renderScoutCard();
+            return;
+          }
           var moreEv = t.getAttribute("data-more");
           if (moreEv) { scoutShowAllEv[moreEv] = !scoutShowAllEv[moreEv]; renderScoutGuilds(); return; }
           var gk = t.getAttribute("data-gkey");
