@@ -2394,10 +2394,6 @@
                 { transform: "translateX(0)", opacity: 1 }
               ], { duration: 320, easing: "cubic-bezier(.22, .9, .3, 1)" });
             }
-            // 同ギルドの全画像を先読みして、次へ/前へを即表示にする
-            scoutImgList.forEach(function (n) {
-              if (!scoutImgCache[n.img]) fetchScoutImg(n.img, function () {});
-            });
           });
         }
         function openScoutImg(fileId, member) {
@@ -2418,6 +2414,10 @@
           if (!scoutImgList.length) scoutImgList = [{ img: fileId, member: member || "" }];
           scoutImgModal.classList.add("open");
           scoutImgModal.setAttribute("aria-hidden", "false");
+          // 開いた瞬間に同ギルドの全画像を読み込み始め、次へ/前へを即表示にする
+          scoutImgList.forEach(function (n) {
+            if (!scoutImgCache[n.img]) fetchScoutImg(n.img, function () {});
+          });
           showScoutImg(0);
         }
         document.getElementById("btnScoutImgPrev").addEventListener("click", function () {
