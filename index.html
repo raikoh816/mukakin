@@ -681,6 +681,8 @@
       .scout-guild-btn .sg-sub { font-size: .82rem; }
       .scout-guild-btn .sg-upd { font-size: .72rem; opacity: .75; }
       .scout-guild-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
+      .scout-guild-btn.wide { flex: 1 1 100%; max-width: 100%; flex-direction: row; align-items: baseline; gap: 10px; }
+      .scout-guild-btn.wide .sg-upd { margin-left: auto; }
       .scout-more-btn { font: inherit; font-size: .85rem; background: none; border: 1.5px dashed #c8ab63; color: #7a5c14; border-radius: 12px; padding: 7px 12px; cursor: pointer; width: 100%; }
       a.btn-link { display: inline-block; text-decoration: none; }
       .finance-rank { padding: 16px 18px; margin-top: 14px; }
@@ -2500,7 +2502,7 @@
               var g = scoutGroups[key];
               var upd = g.updated ? new Date(g.updated) : null;
               var updLabel = upd ? (upd.getMonth() + 1) + "/" + upd.getDate() : "—";
-              var cls = key === scoutSelKey ? "scout-guild-btn active" : "scout-guild-btn";
+              var cls = (key === scoutSelKey ? "scout-guild-btn active" : "scout-guild-btn") + (scoutTab === "自ギルド" ? " wide" : "");
               var sub = (g.start ? scoutDateLabel(g.start) + "〜" : "") + (g.event === "野望＆統一" ? " 野望＆統一" : "");
               return "<button type=\"button\" class=\"" + cls + "\" data-gkey=\"" + escHtml(key) + "\"><span class=\"sg-name\">" + escHtml(g.guild) + "</span><span class=\"sg-sub\">" + escHtml(sub) + "</span><span class=\"sg-upd\">最終更新 " + updLabel + "</span></button>";
             }).join("");
@@ -2510,7 +2512,8 @@
           scoutGuildsEl.innerHTML = "<p class=\"scout-head-big\">登録済みギルド</p>"
             + "<p class=\"scout-head-note\">ギルドを選ぶとデータ表示（📷の行はタップで元のスクショ）</p>"
             + "<div class=\"scout-tabs\">" + tabBtn("野望", "同鯖内対戦") + tabBtn("統一", "他鯖含む対戦") + tabBtn("自ギルド", "無課金の逆襲") + "</div>"
-            + grid;
+            + grid
+            + (scoutTab === "自ギルド" ? "<p class=\"scout-head-note\">※ 2,000万超えの部隊が無い人は、最高の部隊だけ表示しています。</p>" : "");
         }
         function renderScoutCard(dir) {
           var g = scoutGroups[scoutSelKey];
