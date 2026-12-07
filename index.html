@@ -1958,6 +1958,7 @@ var lines = [];
 var effA = weightedEff(infosA, infosB);
 var effB = weightedEff(infosB, infosA);
 lines.push("");
+lines.push("大前提: 技は選べず戦闘AI任せ。勝敗は編成で「起きてほしい状況」を作れるかでほぼ決まります。");
 lines.push("編成タイプ: " + a.name + "＝" + archetype(infosA) + " ／ " + b.name + "＝" + archetype(infosB));
 lines.push("属性加重の実効戦力: " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万（6キャラの属性×戦力で計算）");
 // TU順（前衛4人、最速アクティブ基準）
@@ -2076,9 +2077,29 @@ pts.push(cfg[0] + "の" + shortName(inf.ch.name) + "「" + s.name + "」はLv" +
 });
 });
 });
+[["自", infosA], ["敵", infosB]].forEach(function (cfg) {
+  var side = cfg[0], infos = cfg[1];
+  var has = function (re) { return infos.some(function (inf) { return hasSkill(inf, re).length; }); };
+  var combos = [];
+  if (has(/入場スリープ|復讐スリープ|オートスリープ|EXオートスリープ|スリープタッチ/) && has(/ドリームハンター|ドリームドレイン/)) combos.push("眠らせる→ドリーム系で落とす");
+  if (has(/ポイズン/) && has(/ポイズンイーター/)) combos.push("毒にする→ポイズンイーターで倒す");
+  if (has(/入場スタン|復讐スタン|スタンアサルト/) && has(/サバイバー/)) combos.push("スタンで止める→サバイバーまで時間を稼ぐ");
+  if (has(/タイムフリップ/) && has(/ドリームハンター|ポイズンイーター|シリアルキラー/)) combos.push("タイムフリップでエースを再行動させる");
+  if (combos.length) pts.push(side + "は「" + combos.join("」「") + "」という状況を編成で作れている");
+  var total = infos.reduce(function (n, inf) { return n + (inf.ch.power || 0); }, 0);
+  var topShare = total ? Math.max.apply(null, infos.map(function (inf) { return inf.ch.power || 0; })) / total : 0;
+  var support = infos.filter(function (inf) {
+    return hasSkill(inf, /入場|復讐|オートガード|ヒール|回復|浄化|解毒/).length;
+  }).length;
+  if (topShare >= 0.5 && support <= 1) {
+    pts.push(side + "は主力1人に戦力が偏り（" + Math.round(topShare * 100) + "%）、眠らせ役・回復役などの支援が薄い。戦力詰め込み型は状況を作れず崩れやすい");
+  } else if (support >= 3) {
+    pts.push(side + "は支援役（入場/復讐/ガード/回復系）が" + support + "人いて、主力を活かす班になっている");
+  }
+});
 if (pts.length) {
 lines.push("判定ポイント:");
-pts.slice(0, 8).forEach(function (p) { lines.push("・" + p);});
+pts.slice(0, 10).forEach(function (p) { lines.push("・" + p);});
 }
 lines.push("※スキル発動は戦闘AI任せで確率要素も大きいため、分析は目安です。");
 return { text: lines.join("\n"), effA: effA, effB: effB};
