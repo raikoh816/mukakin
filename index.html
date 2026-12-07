@@ -830,32 +830,6 @@
         </div>
       </section>
 
-      <!-- デバフ計算機 -->
-      <section aria-label="野望・統一 デバフ計算機">
-          <div class="card debuff-card">
-            <h3>野望・統一 デバフ計算機</h3>
-            <p class="debuff-desc">1回勝つごとに勝った側へ1.25%のデバフがかかります。</p>
-            <div class="debuff-row">
-              <label for="dbPower">敵の戦力</label>
-              <input type="number" id="dbPower" value="" placeholder="例: 6000" min="0" step="100" inputmode="numeric">
-              <span class="unit">万</span>
-            </div>
-            <div class="debuff-row">
-              <label for="dbWins">勝ち部隊数</label>
-              <input type="number" id="dbWins" value="8" min="0" max="80" step="1" inputmode="numeric">
-              <span class="unit">部隊</span>
-              <input type="range" id="dbWinsRange" value="8" min="0" max="80" step="1" aria-label="勝ち部隊数スライダー">
-            </div>
-            <div class="debuff-row">
-              <label for="dbPct">デバフ</label>
-              <input type="number" id="dbPct" value="10" min="0" max="100" step="1.25" inputmode="decimal">
-              <span class="unit">%</span>
-              <input type="range" id="dbPctRange" value="10" min="0" max="100" step="1.25" aria-label="デバフ%スライダー">
-            </div>
-            <p class="debuff-result" id="dbResult"></p>
-          </div>
-      </section>
-
       <!-- 野望・統一対戦相手データ -->
       <section aria-labelledby="scout-h">
         <div class="sec-head">
@@ -907,6 +881,32 @@
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- デバフ計算機 -->
+      <section aria-label="野望・統一 デバフ計算機">
+          <div class="card debuff-card">
+            <h3>野望・統一 デバフ計算機</h3>
+            <p class="debuff-desc">1回勝つごとに勝った側へ1.25%のデバフがかかります。</p>
+            <div class="debuff-row">
+              <label for="dbPower">敵の戦力</label>
+              <input type="number" id="dbPower" value="" placeholder="例: 6000" min="0" step="100" inputmode="numeric">
+              <span class="unit">万</span>
+            </div>
+            <div class="debuff-row">
+              <label for="dbWins">勝ち部隊数</label>
+              <input type="number" id="dbWins" value="8" min="0" max="80" step="1" inputmode="numeric">
+              <span class="unit">部隊</span>
+              <input type="range" id="dbWinsRange" value="8" min="0" max="80" step="1" aria-label="勝ち部隊数スライダー">
+            </div>
+            <div class="debuff-row">
+              <label for="dbPct">デバフ</label>
+              <input type="number" id="dbPct" value="10" min="0" max="100" step="1.25" inputmode="decimal">
+              <span class="unit">%</span>
+              <input type="range" id="dbPctRange" value="10" min="0" max="100" step="1.25" aria-label="デバフ%スライダー">
+            </div>
+            <p class="debuff-result" id="dbResult"></p>
+          </div>
       </section>
 
       <!-- レイド -->
