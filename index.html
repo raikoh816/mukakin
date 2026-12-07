@@ -2394,16 +2394,20 @@
             if (!fail) { upFilesEl.value = ""; }
           }
           upMsgEl.textContent = "送信中…（0/" + total + "）";
-          Array.prototype.forEach.call(fs, function (f) {
+          var files = Array.prototype.slice.call(fs);
+          var idx = 0;
+          (function sendNext() {
+            if (idx >= files.length) { fin(); return; }
+            var f = files[idx++];
             compressImageFile(f, function (b64, mime, filename) {
-              if (!b64) { fail++; fin(); return; }
+              if (!b64) { fail++; fin(); sendNext(); return; }
               fetch(FIN_GAS_URL, {
                 method: "POST", mode: "no-cors",
                 headers: { "Content-Type": "text/plain" },
                 body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, event: evName, filename: filename, mime: mime, data: b64 })
-              }).then(function () { done++; fin(); }, function () { fail++; fin(); });
+              }).then(function () { done++; fin(); sendNext(); }, function () { fail++; fin(); sendNext(); });
             });
-          });
+          })();
         });
         function scoutLine(r) {
           var name = r.short || r.member;
