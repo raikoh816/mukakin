@@ -2007,7 +2007,10 @@ out.push(shortName(inf.ch.name) + "「" + s.name + "」" + p + bench);
 }
 });
 });
-if (out.length) lines.push(label + "のキースキル: " + out.slice(0, 8).join("、"));
+if (out.length) {
+lines.push(label + "のキースキル:");
+out.slice(0, 8).forEach(function (x) { lines.push("・" + x); });
+}
 }
 keySkills(infosA, a.name);
 keySkills(infosB, b.name);
