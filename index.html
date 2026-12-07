@@ -2051,7 +2051,9 @@ pts.push(side + "は" + exch.map(function (inf) { return shortName(inf.ch.name);
 [["自", infosA], ["敵", infosB]].forEach(function (cfg) {
 cfg[1].forEach(function (inf) {
 if (hasSkill(inf, /サバイバー/).length && (inf.ch.power || 0) >= 800) {
-pts.push(cfg[0] + "の" + shortName(inf.ch.name) + "（" + fmtNum(Math.round(inf.ch.power)) + "万）はサバイバー持ち。300TU経過前に落とせるかが分岐点");
+pts.push(cfg[0] + "の" + shortName(inf.ch.name) + "（" + fmtNum(Math.round(inf.ch.power)) + "万）はサバイバー持ち。" +
+  (cfg[0] === "自" ? "300TU生き残ればサバイバーを撃てるので、それまで落とされないかが分岐点"
+                   : "300TU経過前に落とさないとサバイバーを撃たれる"));
 }
 });
 });
