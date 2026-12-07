@@ -1968,8 +1968,16 @@ eff += (inf.ch.power || 0) * (mod || 1);
 });
 return eff;
 }
+var SHORT_NAMES = {
+"柳葉龍": "龍", "鳳梨麗華": "麗華", "橘結衣": "結衣", "天草仁": "天草",
+"蒼木祥子": "祥子", "本田美波": "本田", "宮本蓮士": "蓮士", "宮本涼子": "涼子",
+"橘智弥": "智弥", "黒澤アンナ": "アンナ", "美影メイサ": "メイサ", "ローサ": "ローサ",
+"次郎": "次郎", "火神禅": "火神", "ジャック": "ジャック", "クロウ": "クロウ",
+"榊原大地": "榊原", "望月那由多": "那由多"
+};
 function shortName(name) {
-return (name || "?").replace(/「.*」$/, "");
+var base = (name || "?").replace(/「.*」$/, "").replace(/[\s　]/g, "");
+return SHORT_NAMES[base] || base;
 }
 function analyzeMatchup(a, b, compA, compB) {
 var infosA = compA.chars.map(charInfo);
