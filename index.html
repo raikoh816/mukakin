@@ -566,7 +566,7 @@
       .pred-row label { flex: none; width: 104px; font-size: .88rem; font-weight: 700; }
       .pred-row select { flex: 1; min-width: 0; padding: 8px; border: 1px solid var(--card-edge); border-radius: 8px; background: var(--bg); color: inherit; font-size: .95rem; }
       .pred-vs { text-align: center; font-weight: 800; margin: 4px 0 10px; }
-      .pred-result { text-align: center; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.2rem; margin-top: 10px; font-variant-numeric: tabular-nums; }
+      .pred-result { white-space: pre-line; line-height: 1.5; text-align: center; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.2rem; margin-top: 10px; font-variant-numeric: tabular-nums; }
       .pred-side { display: flex; gap: 8px; margin: 10px 0 4px; }
       .pred-side-btn { flex: 1 1 0; font: inherit; font-weight: 700; font-size: .9rem; padding: 9px 6px; border-radius: 999px; border: 1.5px solid #b3543f; background: transparent; color: #b3543f; cursor: pointer; }
       .pred-side-btn.is-active { background: #b3543f; color: #fff; }
@@ -1828,11 +1828,11 @@
             + b.name + " 実効 " + fmtNum(Math.round(effB)) + "万 = " + fmtNum(b.total) + "万 × " + modB + "（" + b.attr + " vs " + a.attr + "）\n"
             + "※上の実効は最強キャラの属性で代表させた近似です。下にキャラ単位の分析を表示します。";
           if (effA >= effB) {
-            predResultEl.textContent = "勝ち予想（実効 " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万）";
+            predResultEl.textContent = "予想: 勝ち\n実効\n" + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万";
           } else {
             var needPct = (1 - effA / effB) * 100;
             var needSquads = Math.ceil(needPct / 1.25);
-            predResultEl.textContent = "負け予想（実効 " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万）";
+            predResultEl.textContent = "予想: 負け\n実効\n" + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万";
             logic += "\n逆転条件: 相手に " + needPct.toFixed(1) + "% 以上のデバフ ＝ " + needSquads + "部隊分（1部隊=1.25%）の勝ちで並びます。";
           }
           loadAnalysisData();
@@ -1843,10 +1843,10 @@
               var an = analyzeMatchup(a, b, compA, compB);
               logic += "\n\n" + an.text;
               if (an.effA >= an.effB) {
-                predResultEl.textContent = "勝ち予想（キャラ単位実効 " + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万）";
+                predResultEl.textContent = "予想: 勝ち\nキャラ単位実効\n" + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万";
               } else {
                 var needPct2 = (1 - an.effA / an.effB) * 100;
-                predResultEl.textContent = "負け予想（キャラ単位実効 " + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万）";
+                predResultEl.textContent = "予想: 負け\nキャラ単位実効\n" + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万";
                 logic += "\n逆転条件（キャラ単位）: 相手に " + needPct2.toFixed(1) + "% 以上のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます。";
               }
             } else {
