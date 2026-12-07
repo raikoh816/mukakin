@@ -653,6 +653,8 @@
       .scout-tab.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .scout-panel { margin-top: 10px; background: rgba(200, 171, 99, .10); border: 1px solid rgba(200, 171, 99, .45); border-radius: 12px; padding: 12px 14px; overflow: hidden; transition: height .38s ease; }
       .scout-panel-inner { transition: transform .38s cubic-bezier(.22, .9, .3, 1), opacity .3s ease; will-change: transform, opacity; }
+      .scout-summary { font-weight: 700; margin-bottom: 8px; }
+      .scout-note { font-size: .88rem; opacity: .85; margin-bottom: 8px; white-space: pre-line; }
       .scout-panel-inner.from-right { transform: translateX(38px); opacity: 0; }
       .scout-panel-inner.from-left { transform: translateX(-38px); opacity: 0; }
       @media (prefers-reduced-motion: reduce) { .scout-panel, .scout-panel-inner { transition: none; } }
@@ -2287,7 +2289,16 @@
           });
           var lines = sortedRows.map(scoutLine);
           var msgs = packScoutMessages(g.guild, lines);
-          var html = sortedRows.map(function (r, i) {
+          var squadTotal = 0;
+          sortedRows.forEach(function (r) { squadTotal += r.squads.length; });
+          var notes = [];
+          sortedRows.forEach(function (r) {
+            var n = (r.note || "").trim();
+            if (n && notes.indexOf(n) < 0) notes.push(n);
+          });
+          var html = "<div class=\"scout-summary\">2,000万超の部隊：全" + squadTotal + "部隊（" + sortedRows.length + "名）</div>";
+          if (notes.length) html += "<div class=\"scout-note\">" + notes.map(escHtml).join("\n") + "</div>";
+          html += sortedRows.map(function (r, i) {
             if (r.img) return "<div class=\"scout-line has-img\" data-scout-img=\"" + escHtml(r.img) + "\" data-scout-member=\"" + escHtml(r.member || r.short || "") + "\">" + escHtml(lines[i]) + "<span class=\"img-mark\">📷</span></div>";
             return "<div class=\"scout-line\">" + escHtml(lines[i]) + "</div>";
           }).join("");
