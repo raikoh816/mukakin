@@ -1746,6 +1746,8 @@
           return rows.map(function (r) {
             return {
               name: (r.short || r.member),
+              member: r.member,
+              guild: g.guild,
               squads: r.squads.map(function (s, si) {
                 return { total: s.t, attr: s.a, label: "第" + (si + 1) + "部隊 " + fmtNum(s.t) + "万(" + s.a + ")" };
               })
@@ -1798,7 +1800,7 @@
           if (!m) return null;
           var s = m.squads[powerEl.value];
           if (!s) return null;
-          return { name: m.name, total: s.total, attr: s.attr };
+          return { name: m.name, member: m.member, guild: m.guild, total: s.total, attr: s.attr };
         }
         function renderPrediction() {
           var a = predSelected(predOwnNameEl, predOwnPowerEl, predData.own);
@@ -1815,7 +1817,7 @@
           var logic = "相性: 光<緑<闇<光（有利1.25倍／不利0.8倍）\n"
             + a.name + " 実効 " + fmtNum(Math.round(effA)) + "万 = " + fmtNum(a.total) + "万 × " + modA + "（" + a.attr + " vs " + b.attr + "）\n"
             + b.name + " 実効 " + fmtNum(Math.round(effB)) + "万 = " + fmtNum(b.total) + "万 × " + modB + "（" + b.attr + " vs " + a.attr + "）\n"
-            + "※属性は各部隊の最強キャラの属性で代表させた近似です。キャラ単位の計算はキャラDB整備後に置き換えます。";
+            + "※上の実効は最強キャラの属性で代表させた近似です。下にキャラ単位の分析を表示します。";
           if (effA >= effB) {
             predResultEl.textContent = "勝ち予想（実効 " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万）";
           } else {
@@ -1824,9 +1826,256 @@
             predResultEl.textContent = "負け予想（実効 " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万）";
             logic += "\n逆転条件: 相手に " + needPct.toFixed(1) + "% 以上のデバフ ＝ " + needSquads + "部隊分（1部隊=1.25%）の勝ちで並びます。";
           }
+          loadAnalysisData();
+          if (analysisData) {
+            var compA = findComp(a.guild, a.member, a.total);
+            var compB = findComp(b.guild, b.member, b.total);
+            if (compA && compB) {
+              var an = analyzeMatchup(a, b, compA, compB);
+              logic += "\n\n" + an.text;
+              if (an.effA >= an.effB) {
+                predResultEl.textContent = "勝ち予想（キャラ単位実効 " + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万）";
+              } else {
+                var needPct2 = (1 - an.effA / an.effB) * 100;
+                predResultEl.textContent = "負け予想（キャラ単位実効 " + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万）";
+                logic += "\n逆転条件（キャラ単位）: 相手に " + needPct2.toFixed(1) + "% 以上のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます。";
+              }
+            } else {
+              logic += "\n※編成データが未登録の部隊があるため、キャラ単位分析は省略しています。";
+            }
+          }
           predLogicEl.textContent = logic;
           predLogicEl.style.display = "";
         }
+/* ---------- キャラ単位分析 ---------- */
+var analysisData = null, analysisLoading = false;
+function loadAnalysisData() {
+if (analysisData || analysisLoading) return;
+analysisLoading = true;
+Promise.all([
+fetch("cards.json").then(function (r) { return r.json();}),
+fetch("compositions.json").then(function (r) { return r.json();})
+]).then(function (res) {
+var byImage = {};
+res[0].forEach(function (c) { byImage[c.image] = c;});
+analysisData = { cards: byImage, squads: res[1].squads || {}};
+renderPrediction();
+}).catch(function () { analysisLoading = false;});
+}
+function findComp(guild, member, total) {
+if (!analysisData) return null;
+var list = analysisData.squads[guild + "|" + member];
+if (!list) return null;
+var best = null, bestDiff = 1e18;
+list.forEach(function (sq) {
+var d = Math.abs(sq.total - total);
+if (d < bestDiff) { bestDiff = d; best = sq;}
+});
+return (best && bestDiff <= Math.max(60, total * 0.03))? best: null;
+}
+function skillUnlockLv(desc) {
+var m = desc.match(/Lv\.(\d+)で習得/);
+return m? parseInt(m[1], 10): 0;
+}
+function skillProb(desc, stars) {
+var m = desc.match(/0凸(\d+)%／1凸(\d+)%／2凸(\d+)%／3凸(\d+)%／完凸(\d+)%/);
+if (m) return parseInt(m[Math.min(stars || 0, 4) + 1], 10);
+m = desc.match(/覚醒数によらず(\d+)%/);
+if (m) return parseInt(m[1], 10);
+m = desc.match(/(\d+)%の確率/);
+return m? parseInt(m[1], 10): null;
+}
+function charInfo(ch, pos) {
+var card = ch.card? analysisData.cards[ch.card]: null;
+var skills = [];
+if (card) {
+card.passive.forEach(function (s) {
+skills.push({ kind: "passive", name: s.name, desc: s.desc, tu: null,
+unlock: skillUnlockLv(s.desc), prob: skillProb(s.desc, ch.stars)});
+});
+card.active.forEach(function (s) {
+skills.push({ kind: "active", name: s.name, desc: s.desc, tu: s.tu,
+unlock: skillUnlockLv(s.desc), prob: skillProb(s.desc, ch.stars)});
+});
+}
+return { ch: ch, pos: pos, card: card, skills: skills,
+live: skills.filter(function (s) { return (ch.lv || 0) >= s.unlock;}),
+locked: skills.filter(function (s) { return (ch.lv || 0) < s.unlock;})};
+}
+function hasSkill(info, re) {
+return info.live.filter(function (s) { return re.test(s.name);});
+}
+function archetype(infos) {
+var tags = [];
+var sleep = 0, poison = 0, stun = 0, aoe = 0, tank = 0;
+infos.forEach(function (inf) {
+inf.live.forEach(function (s) {
+if (/スリープ|ドリームハンター|ドリームドレイン/.test(s.name)) sleep++;
+if (/ポイズン/.test(s.name)) poison++;
+if (/スタン/.test(s.name)) stun++;
+if (/全体/.test(s.name) || /敵全体/.test(s.desc)) aoe++;
+if (/オートガード|根性/.test(s.name)) tank++;
+});
+});
+if (sleep >= 3) tags.push("睡眠パ");
+if (poison >= 3) tags.push("毒パ");
+if (stun >= 3) tags.push("スタンパ");
+if (aoe >= 2 && sleep < 3) tags.push("全体攻撃型");
+if (tank >= 2) tags.push("タンク型");
+return tags.length? tags.join("＋"): "バランス型";
+}
+function weightedEff(infos, enemyInfos) {
+var enemyTotal = 0, share = { "緑": 0, "光": 0, "闇": 0};
+enemyInfos.forEach(function (inf) {
+enemyTotal += inf.ch.power || 0;
+if (share[inf.ch.attr]!== undefined) share[inf.ch.attr] += inf.ch.power || 0;
+});
+var eff = 0;
+infos.forEach(function (inf) {
+var mod = 0;
+["緑", "光", "闇"].forEach(function (at) {
+mod += (enemyTotal? share[at] / enemyTotal: 0) * attrMod(inf.ch.attr, at);
+});
+eff += (inf.ch.power || 0) * (mod || 1);
+});
+return eff;
+}
+function shortName(name) {
+return (name || "?").replace(/「.*」$/, "");
+}
+function analyzeMatchup(a, b, compA, compB) {
+var infosA = compA.chars.map(charInfo);
+var infosB = compB.chars.map(charInfo);
+var lines = [];
+var effA = weightedEff(infosA, infosB);
+var effB = weightedEff(infosB, infosA);
+lines.push("");
+lines.push("編成タイプ: " + a.name + "＝" + archetype(infosA) + " ／ " + b.name + "＝" + archetype(infosB));
+lines.push("属性加重の実効戦力: " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万（6キャラの属性×戦力で計算）");
+// TU順（前衛4人、最速アクティブ基準）
+var acts = [];
+infosA.slice(0, 4).forEach(function (inf, i) {
+var tus = inf.live.filter(function (s) { return s.kind === "active" && s.tu!== null;})
+.map(function (s) { return s.tu;});
+if (tus.length) acts.push({ side: "自", name: shortName(inf.ch.name), tu: i === 0? 0: Math.min.apply(null, tus), first: i === 0});
+});
+infosB.slice(0, 4).forEach(function (inf) {
+var tus = inf.live.filter(function (s) { return s.kind === "active" && s.tu!== null;})
+.map(function (s) { return s.tu;});
+if (tus.length) acts.push({ side: "敵", name: shortName(inf.ch.name), tu: Math.min.apply(null, tus), first: false});
+});
+acts.sort(function (x, y) { return x.tu - y.tu;});
+lines.push("行動順の目安（攻撃側左端が先行、以降TU順）: " +
+acts.slice(0, 6).map(function (x) { return x.side + "・" + x.name + "(" + x.tu + "TU)";}).join(" → "));
+// キースキル列挙（星込み発動率）
+function keySkills(infos, label) {
+var out = [];
+infos.forEach(function (inf) {
+inf.live.forEach(function (s) {
+if (/入場|復讐|オートスリープ|オートスタン|オートガード|サバイバー|シリアルキラー|孤軍奮闘|ドリームハンター|エクスチェンジ|撤退|一歩後退|タイムフリップ|タイムストライク|反撃体勢|根性|ギブターン|浄化|解毒/.test(s.name)) {
+var p = s.prob!== null && /入場|復讐|オート|反撃|ギブターン/.test(s.name)? " 発動率" + s.prob + "%（星" + (inf.ch.stars || 0) + "）": "";
+var bench = inf.pos >= 4 && /入場/.test(s.name)? "・控え": "";
+out.push(shortName(inf.ch.name) + "「" + s.name + "」" + p + bench);
+}
+});
+});
+if (out.length) lines.push(label + "のキースキル: " + out.slice(0, 8).join("、"));
+}
+keySkills(infosA, a.name);
+keySkills(infosB, b.name);
+// 判定ポイント
+var pts = [];
+function topChar(infos) {
+return infos.slice().sort(function (x, y) { return (y.ch.power || 0) - (x.ch.power || 0);})[0];
+}
+var topA = topChar(infosA), topB = topChar(infosB);
+// 睡眠パのドリハン火力チェック
+[["自", infosA, infosB, topB], ["敵", infosB, infosA, topA]].forEach(function (cfg) {
+var side = cfg[0], infos = cfg[1], enemyTop = cfg[3];
+infos.forEach(function (inf) {
+hasSkill(inf, /ドリームハンター/).forEach(function (s) {
+var m = s.desc.match(/(\d+(?:\.\d+)?)倍/);
+var mult = m? parseFloat(m[1]): 3;
+var dmg = (inf.ch.power || 0) * mult * attrMod(inf.ch.attr, enemyTop.ch.attr);
+if (dmg < (enemyTop.ch.power || 0)) {
+pts.push(side + "の" + shortName(inf.ch.name) + "のドリームハンター（約" + fmtNum(Math.round(dmg)) + "万相当）は相手主力" + shortName(enemyTop.ch.name) + "（" + fmtNum(Math.round(enemyTop.ch.power)) + "万）を落とし切れず、起こすだけになる危険（NOIRママ談：中途半端なドリハンはただ起こすだけ）");
+} else {
+pts.push(side + "の" + shortName(inf.ch.name) + "のドリームハンター（約" + fmtNum(Math.round(dmg)) + "万相当）が相手主力" + shortName(enemyTop.ch.name) + "に発動すれば一撃で落とせる計算");
+}
+});
+});
+});
+// 毒対策
+function poisonCheck(infos, enemyInfos, side) {
+var hasPoison = infos.some(function (inf) { return hasSkill(inf, /ポイズン/).length >= 1;}) &&
+infos.reduce(function (n, inf) { return n + hasSkill(inf, /ポイズン/).length;}, 0) >= 3;
+if (!hasPoison) return;
+var cure = enemyInfos.filter(function (inf) { return hasSkill(inf, /浄化|解毒/).length;});
+if (cure.length) {
+pts.push(side + "の毒は相手の" + cure.map(function (inf) { return shortName(inf.ch.name);}).join("・") + "の解毒/浄化で対策される");
+} else {
+pts.push(side + "の毒に対して相手に解毒/浄化持ちがいない。毒が通れば有利");
+}
+}
+poisonCheck(infosA, infosB, "自");
+poisonCheck(infosB, infosA, "敵");
+// 復讐スリープ vs 全体攻撃
+function revengeCheck(infos, enemyInfos, side, enemySide) {
+var rev = infos.filter(function (inf) { return hasSkill(inf, /復讐スリープ/).length;});
+var aoe = enemyInfos.filter(function (inf) { return inf.live.some(function (s) { return /全体/.test(s.name);});});
+if (rev.length && aoe.length) {
+pts.push(enemySide + "の全体攻撃（" + aoe.map(function (inf) { return shortName(inf.ch.name);}).join("・") + "）は" + side + "の復讐スリープ（" + rev.map(function (inf) { return shortName(inf.ch.name);}).join("・") + "）を誘発しやすい");
+}
+}
+revengeCheck(infosA, infosB, "自", "敵");
+revengeCheck(infosB, infosA, "敵", "自");
+// エクスチェンジ/撤退連携
+[["自", infosA], ["敵", infosB]].forEach(function (cfg) {
+var side = cfg[0], infos = cfg[1];
+var exch = infos.filter(function (inf) { return hasSkill(inf, /エクスチェンジ|戦術的撤退|一歩後退/).length;});
+var benchEntry = infos.slice(4).filter(function (inf) { return hasSkill(inf, /入場/).length;});
+if (exch.length && benchEntry.length) {
+pts.push(side + "は" + exch.map(function (inf) { return shortName(inf.ch.name);}).join("・") + "の交代系スキルで控えの" + benchEntry.map(function (inf) { return shortName(inf.ch.name) + "「" + hasSkill(inf, /入場/)[0].name + "」";}).join("・") + "を前倒し発動できる（闇結衣の対象は入場持ちだけという豆知識あり）");
+}
+});
+// サバイバー
+[["自", infosA], ["敵", infosB]].forEach(function (cfg) {
+cfg[1].forEach(function (inf) {
+if (hasSkill(inf, /サバイバー/).length && (inf.ch.power || 0) >= 500) {
+pts.push(cfg[0] + "の" + shortName(inf.ch.name) + "（" + fmtNum(Math.round(inf.ch.power)) + "万）はサバイバー持ち。300TU経過前に落とせるかが分岐点");
+}
+});
+});
+// 属性の偏り
+[["自", infosA, topB], ["敵", infosB, topA]].forEach(function (cfg) {
+var infos = cfg[1], enemyTop = cfg[2];
+var total = infos.reduce(function (n, inf) { return n + (inf.ch.power || 0);}, 0);
+["緑", "光", "闇"].forEach(function (at) {
+var share = infos.filter(function (inf) { return inf.ch.attr === at;})
+.reduce(function (n, inf) { return n + (inf.ch.power || 0);}, 0) / (total || 1);
+if (share >= 0.8 && attrMod(at, enemyTop.ch.attr) < 1) {
+pts.push(cfg[0] + "部隊は" + at + "属性に" + Math.round(share * 100) + "%偏っており、相手主力" + shortName(enemyTop.ch.name) + "（" + enemyTop.ch.attr + "）に属性不利");
+}
+});
+});
+// 未解放スキル
+[["自", infosA], ["敵", infosB]].forEach(function (cfg) {
+cfg[1].forEach(function (inf) {
+inf.locked.forEach(function (s) {
+if (/入場|復讐|サバイバー|ドリームハンター|EX/.test(s.name)) {
+pts.push(cfg[0] + "の" + shortName(inf.ch.name) + "「" + s.name + "」はLv" + inf.ch.lv + "のため未解放（Lv" + s.unlock + "で習得）");
+}
+});
+});
+});
+if (pts.length) {
+lines.push("判定ポイント:");
+pts.slice(0, 8).forEach(function (p) { lines.push("・" + p);});
+}
+lines.push("※スキル発動は戦闘AI任せで確率要素も大きいため、分析は目安です。");
+return { text: lines.join("\n"), effA: effA, effB: effB};
+}
+
         if (predOwnNameEl) {
           predOwnNameEl.addEventListener("change", function () {
             predOwnPowerEl.value = "";
