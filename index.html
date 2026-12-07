@@ -2328,6 +2328,14 @@
         var scoutModal = document.getElementById("scoutModal");
         var upGuildSel = document.getElementById("upGuildSel");
         var upGuildText = document.getElementById("upGuildText");
+        Array.prototype.forEach.call(document.querySelectorAll('input[name="upEvent"]'), function (r) {
+          r.addEventListener("change", function () {
+            var own = document.querySelector('input[name="upEvent"]:checked').value === "自ギルド";
+            upGuildSel.disabled = own;
+            upGuildText.disabled = own;
+            upGuildText.placeholder = own ? "自ギルド（無課金の逆襲）" : "例：朝パン";
+          });
+        });
         var upFilesEl = document.getElementById("upFiles");
         var upMsgEl = document.getElementById("upMsg");
         document.getElementById("scoutUploadBtn").addEventListener("click", function () {
@@ -2370,9 +2378,9 @@
           } catch (e) { fallback(); }
         }
         document.getElementById("btnUpSend").addEventListener("click", function () {
-          var guild = upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value;
           var evSel = document.querySelector('input[name="upEvent"]:checked');
           var evName = evSel ? evSel.value : "統一";
+          var guild = evName === "自ギルド" ? "無課金の逆襲" : (upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value);
           var fs = upFilesEl.files;
           if (!guild) { upMsgEl.textContent = "ギルド名を選択するか、新しいギルド名を書いてください。"; return; }
           if (!fs || !fs.length) { upMsgEl.textContent = "画像を選んでください。"; return; }
