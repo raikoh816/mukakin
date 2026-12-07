@@ -1845,7 +1845,7 @@
           var logic = "相性: 光<緑<闇<光（有利1.25倍／不利0.8倍）\n"
             + a.name + " 実効 " + fmtNum(Math.round(effA)) + "万 = " + fmtNum(a.total) + "万 × " + modA + "（" + a.attr + " vs " + b.attr + "）\n"
             + b.name + " 実効 " + fmtNum(Math.round(effB)) + "万 = " + fmtNum(b.total) + "万 × " + modB + "（" + b.attr + " vs " + a.attr + "）\n"
-            + "※上の実効は最強キャラの属性で代表させた近似です。下にキャラ単位の分析を表示します。";
+            + "※上の実効は最強キャラの属性で代表させた近似です。キャラ単位実効は、6キャラ全員分の「戦力×属性相性」（相手の属性構成で加重）の合計です。";
           var baseNeedLine = "";
           if (effA >= effB) {
             predResultEl.textContent = "予想: 勝ち\n実効\n" + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万";
