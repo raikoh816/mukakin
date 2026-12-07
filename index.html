@@ -2032,7 +2032,7 @@ revengeCheck(infosB, infosA, "敵", "自");
 // エクスチェンジ/撤退連携
 [["自", infosA], ["敵", infosB]].forEach(function (cfg) {
 var side = cfg[0], infos = cfg[1];
-var exch = infos.filter(function (inf) { return hasSkill(inf, /エクスチェンジ|戦術的撤退|一歩後退/).length;});
+var exch = infos.slice(0, 4).filter(function (inf) { return hasSkill(inf, /エクスチェンジ|戦術的撤退|一歩後退/).length;});
 var benchEntry = infos.slice(4).filter(function (inf) { return hasSkill(inf, /入場/).length;});
 if (exch.length && benchEntry.length) {
 pts.push(side + "は" + exch.map(function (inf) { return shortName(inf.ch.name);}).join("・") + "の交代系スキルで控えの" + benchEntry.map(function (inf) { return shortName(inf.ch.name) + "「" + hasSkill(inf, /入場/)[0].name + "」";}).join("・") + "を前倒し発動できる（闇結衣の対象は入場持ちだけという豆知識あり）");
@@ -2041,7 +2041,7 @@ pts.push(side + "は" + exch.map(function (inf) { return shortName(inf.ch.name);
 // サバイバー
 [["自", infosA], ["敵", infosB]].forEach(function (cfg) {
 cfg[1].forEach(function (inf) {
-if (hasSkill(inf, /サバイバー/).length && (inf.ch.power || 0) >= 500) {
+if (hasSkill(inf, /サバイバー/).length && (inf.ch.power || 0) >= 800) {
 pts.push(cfg[0] + "の" + shortName(inf.ch.name) + "（" + fmtNum(Math.round(inf.ch.power)) + "万）はサバイバー持ち。300TU経過前に落とせるかが分岐点");
 }
 });
