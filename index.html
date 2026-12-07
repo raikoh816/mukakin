@@ -2099,12 +2099,15 @@ pts.push(cfg[0] + "の" + shortName(inf.ch.name) + "「" + s.name + "」はLv" +
     pts.push(side + "は支援役（入場/復讐/ガード/回復系）が" + support + "人いて、主力を活かす班になっている");
   }
 });
+var ptsLines = [];
 if (pts.length) {
-lines.push("判定ポイント:");
-pts.slice(0, 10).forEach(function (p) { lines.push("・" + p);});
+ptsLines.push("判定ポイント:");
+pts.slice(0, 10).forEach(function (p) { ptsLines.push("・" + p);});
 }
-lines.push("※スキル発動は戦闘AI任せで確率要素も大きいため、分析は目安です。");
-return { text: lines.join("\n"), effA: effA, effB: effB};
+// 編成タイプ（先頭行）の直後に判定ポイント、その後に実効・行動順・キースキル
+var ordered = lines.slice(0, 1).concat(ptsLines).concat(lines.slice(1));
+ordered.push("※スキル発動は戦闘AI任せで確率要素も大きいため、分析は目安です。");
+return { text: ordered.join("\n"), effA: effA, effB: effB};
 }
 
         if (predOwnNameEl) {
