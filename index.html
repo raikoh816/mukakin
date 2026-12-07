@@ -1861,13 +1861,14 @@
             var compB = findComp(b.guild, b.member, b.total);
             if (compA && compB) {
               var an = analyzeMatchup(a, b, compA, compB);
-              logic += "\n\n" + an.text;
               if (an.effA >= an.effB) {
                 predResultEl.textContent = "予想: 勝ち\nキャラ単位実効\n" + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万";
+                logic += "\n\n" + an.text;
               } else {
                 var needPct2 = (1 - an.effA / an.effB) * 100;
                 predResultEl.textContent = "予想: 負け\nキャラ単位実効\n" + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万";
                 logic += "\n逆転条件: 相手に " + needPct2.toFixed(1) + "% 以上のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます。";
+                logic += "\n\n" + an.text;
               }
             } else {
               logic += baseNeedLine;
