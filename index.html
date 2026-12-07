@@ -2532,7 +2532,8 @@
             var n = (r.note || "").trim();
             if (n && notes.indexOf(n) < 0) notes.push(n);
           });
-          var html = "<div class=\"scout-summary\">2,000万超の部隊：全" + squadTotal + "部隊（" + sortedRows.length + "名）</div>";
+          var sumLabel = g.event === "自ギルド" ? "登録部隊" : "2,000万超の部隊";
+          var html = "<div class=\"scout-summary\">" + sumLabel + "：全" + squadTotal + "部隊（" + sortedRows.length + "名）</div>";
           if (notes.length) html += "<div class=\"scout-note\">" + notes.map(escHtml).join("\n") + "</div>";
           html += sortedRows.map(function (r, i) {
             if (r.img) return "<div class=\"scout-line has-img\" data-scout-img=\"" + escHtml(r.img) + "\" data-scout-member=\"" + escHtml(r.member || r.short || "") + "\">" + escHtml(lines[i]) + "<span class=\"img-mark\">📷</span></div>";
