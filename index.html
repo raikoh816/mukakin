@@ -570,7 +570,12 @@
       .pred-side { display: flex; gap: 8px; margin: 10px 0 4px; }
       .pred-side-btn { flex: 1 1 0; font: inherit; font-weight: 700; font-size: .9rem; padding: 9px 6px; border-radius: 999px; border: 1.5px solid #b3543f; background: transparent; color: #b3543f; cursor: pointer; }
       .pred-side-btn.is-active { background: #b3543f; color: #fff; }
-      .pred-logic { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--card-edge); border-radius: 10px; font-size: .82rem; color: var(--ink-soft); white-space: pre-line; }
+      .pred-logic { margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--card-edge); border-radius: 10px; font-size: .88rem; line-height: 1.75; color: var(--ink-soft); }
+      .pred-logic .pl-head { font-weight: 800; color: var(--ink); margin-top: 12px; }
+      .pred-logic .pl-head:first-child { margin-top: 0; }
+      .pred-logic .pl-bullet { padding-left: 1.1em; text-indent: -1.1em; margin-top: 4px; }
+      .pred-logic .pl-gap { height: 8px; }
+      .pred-logic b { color: var(--ink); }
 
       /* ---------- ガチャカウンター ---------- */
       .gacha-card { padding: 18px; margin-bottom: 12px; }
@@ -1811,6 +1816,20 @@
           if (!s) return null;
           return { name: m.name, member: m.member, guild: m.guild, total: s.total, attr: s.attr };
         }
+        function formatPredLogic(text) {
+          return text.split("\n").map(function (line) {
+            var t = line.trim();
+            if (!t) return "<div class=\"pl-gap\"></div>";
+            var esc = escHtml(t);
+            // ラベル部分（: まで）を太字に
+            esc = esc.replace(/^([^:：]{2,14}[:：])/, "<b>$1</b>");
+            if (/^(編成タイプ|判定ポイント|行動順の目安|属性加重の実効戦力|相性|逆転条件)/.test(t) || /のキースキル:/.test(t)) {
+              return "<div class=\"pl-head\">" + esc + "</div>";
+            }
+            if (t.charAt(0) === "・") return "<div class=\"pl-bullet\">" + esc + "</div>";
+            return "<div>" + esc + "</div>";
+          }).join("");
+        }
         function renderPrediction() {
           var a = predSelected(predOwnNameEl, predOwnPowerEl, predData.own);
           var b = predSelected(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers());
@@ -1853,7 +1872,7 @@
               logic += "\n※編成データが未登録の部隊があるため、キャラ単位分析は省略しています。";
             }
           }
-          predLogicEl.textContent = logic;
+          predLogicEl.innerHTML = formatPredLogic(logic);
           predLogicEl.style.display = "";
         }
 /* ---------- キャラ単位分析 ---------- */
