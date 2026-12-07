@@ -566,6 +566,7 @@
       .pred-row label { flex: none; width: 104px; font-size: .88rem; font-weight: 700; }
       .pred-row select { flex: 1; min-width: 0; padding: 8px; border: 1px solid var(--card-edge); border-radius: 8px; background: var(--bg); color: inherit; font-size: .95rem; }
       .pred-vs { text-align: center; font-weight: 800; margin: 4px 0 10px; }
+      .pred-note { text-align: center; font-size: .78rem; line-height: 1.6; color: var(--ink-soft); margin-top: 4px; white-space: pre-line; }
       .pred-result { white-space: pre-line; line-height: 1.5; text-align: center; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.2rem; margin-top: 10px; font-variant-numeric: tabular-nums; }
       .pred-side { display: flex; gap: 8px; margin: 10px 0 4px; }
       .pred-side-btn { flex: 1 1 0; font: inherit; font-weight: 700; font-size: .9rem; padding: 9px 6px; border-radius: 999px; border: 1.5px solid #b3543f; background: transparent; color: #b3543f; cursor: pointer; }
@@ -946,6 +947,7 @@
           <div class="pred-row"><label for="predEnemyName">敵 名前</label><select id="predEnemyName"></select></div>
           <div class="pred-row"><label for="predEnemyPower">敵 戦力</label><select id="predEnemyPower"></select></div>
           <p class="pred-result" id="predResult">データ読み込み中…</p>
+          <p class="pred-note" id="predNote"></p>
           <div class="pred-logic" id="predLogic" style="display:none"></div>
         </div>
       </section>
@@ -1744,6 +1746,7 @@
         var predEnemyNameEl = document.getElementById("predEnemyName");
         var predEnemyPowerEl = document.getElementById("predEnemyPower");
         var predResultEl = document.getElementById("predResult");
+        var predNoteEl = document.getElementById("predNote");
         var predLogicEl = document.getElementById("predLogic");
         var predData = { own: [], enemyGuilds: [] };
         var predSide = "attack"; // attack=自ギルド攻め / defense=自ギルド守り // own: [{name, squads:[{total,attr,label}]}], enemyGuilds: [{label, members:[...]}]
@@ -1861,6 +1864,9 @@
             var compB = findComp(b.guild, b.member, b.total);
             if (compA && compB) {
               var an = analyzeMatchup(a, b, compA, compB);
+              predNoteEl.textContent = a.name + ": " + attrBreakdown(compA) + " → " + fmtNum(Math.round(an.effA)) + "万\n"
+                + b.name + ": " + attrBreakdown(compB) + " → " + fmtNum(Math.round(an.effB)) + "万\n"
+                + "※属性の噛み合いで実効が増減します（有利×1.25／不利×0.8）";
               if (an.effA >= an.effB) {
                 predResultEl.textContent = "予想: 勝ち\nキャラ単位実効\n" + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万";
                 logic += "\n\n" + an.text;
@@ -1871,10 +1877,12 @@
                 logic += "\n\n" + an.text;
               }
             } else {
+              predNoteEl.textContent = "";
               logic += baseNeedLine;
               logic += "\n※編成データが未登録の部隊があるため、キャラ単位分析は省略しています。";
             }
           } else {
+            predNoteEl.textContent = "";
             logic += baseNeedLine;
           }
           predLogicEl.innerHTML = formatPredLogic(logic);
@@ -1983,6 +1991,12 @@ var SHORT_NAMES = {
 function shortName(name) {
 var base = (name || "?").replace(/「.*」$/, "").replace(/[\s　]/g, "");
 return SHORT_NAMES[base] || base;
+}
+function attrBreakdown(comp) {
+var agg = {};
+comp.chars.forEach(function (c) { agg[c.attr] = (agg[c.attr] || 0) + c.power;});
+return Object.keys(agg).sort(function (x, y) { return agg[y] - agg[x];})
+.map(function (k) { return k + fmtNum(Math.round(agg[k])) + "万";}).join("＋");
 }
 function analyzeMatchup(a, b, compA, compB) {
 var infosA = compA.chars.map(charInfo);
