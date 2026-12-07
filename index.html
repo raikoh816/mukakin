@@ -837,7 +837,7 @@
             <p class="debuff-desc">1回勝つごとに勝った側へ1.25%のデバフがかかります。</p>
             <div class="debuff-row">
               <label for="dbPower">敵の戦力</label>
-              <input type="number" id="dbPower" value="6000" min="0" step="100" inputmode="numeric">
+              <input type="number" id="dbPower" value="" placeholder="例: 6000" min="0" step="100" inputmode="numeric">
               <span class="unit">万</span>
             </div>
             <div class="debuff-row">
@@ -1677,6 +1677,10 @@
           if (!powerEl) return;
           function fmt(n) { return Math.round(n).toLocaleString("ja-JP"); }
           function render(pct) {
+            if (powerEl.value === "" || isNaN(parseFloat(powerEl.value))) {
+              resultEl.innerHTML = "<span class=\"minus\">敵の戦力を入れると計算します</span>";
+              return;
+            }
             var power = parseFloat(powerEl.value) || 0;
             var after = power * (1 - pct / 100);
             resultEl.innerHTML = fmt(power) + "万 → " + fmt(after) + "万"
