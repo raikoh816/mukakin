@@ -1990,7 +1990,9 @@ var lines = [];
 var effA = weightedEff(infosA, infosB);
 var effB = weightedEff(infosB, infosA);
 lines.push("");
-lines.push("編成タイプ: " + a.name + "＝" + archetype(infosA) + " ／ " + b.name + "＝" + archetype(infosB));
+lines.push("編成タイプ:");
+lines.push(a.name + "＝" + archetype(infosA));
+lines.push(b.name + "＝" + archetype(infosB));
 lines.push("属性加重の実効戦力: " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万（6キャラの属性×戦力で計算）");
 // TU順（前衛4人、最速アクティブ基準）
 var acts = [];
