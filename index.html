@@ -1070,23 +1070,7 @@
           <span class="note">みんなの伸び記録</span>
         </div>
         <div class="card growth-card">
-          <p class="finance-desc">自分の総戦力が分かる画面（プロフィールなど）のスクショを送ると、ギルド内ランキングに載ります。前回の記録と比べて「どれだけ伸びたか」も出ます。記録はサーバーに残るので、クッキーや端末のデータが消えても大丈夫です。</p>
-          <button class="btn-tide" id="growthUploadBtn" type="button">📸 総戦力を登録する</button>
-        </div>
-        <div class="modal-overlay" id="growthModal" aria-hidden="true">
-          <div class="modal-card">
-            <h3>📈 総戦力の登録</h3>
-            <p class="finance-desc">自分の名前を選んで、総戦力が分かる画面のスクショを送ってください。読み取り後にランキングへ反映されます。</p>
-            <label for="grName">自分の名前</label>
-            <select id="grName"><option value="">選択してください</option></select>
-            <label for="grFiles">スクショ画像</label>
-            <input type="file" id="grFiles" accept="image/*" />
-            <div class="modal-actions">
-              <button class="btn-sub" id="btnGrSend" type="button">送信する</button>
-              <button class="btn-sub" id="btnGrClose" type="button">閉じる</button>
-              <span class="finance-send-msg" id="grMsg"></span>
-            </div>
-          </div>
+          <p class="finance-desc">自ギルドの部隊スクショ（対戦相手データのアップロード）から、第1〜第4部隊の合計を自動で記録します。別途の登録は不要です。次回アップロード時に前回比が出ます。</p>
         </div>
         <div id="growthList"><div class="card finance-rank"><p class="finance-desc">読み込み中…</p></div></div>
       </section>
@@ -2802,53 +2786,6 @@
 
         /* ---------- 成長記録ランキング（GAS経由でスプシに保存） ---------- */
         var growthEl = document.getElementById("growthList");
-        var growthModal = document.getElementById("growthModal");
-        var grNameEl = document.getElementById("grName");
-        var grFilesEl = document.getElementById("grFiles");
-        var grMsgEl = document.getElementById("grMsg");
-        ["湖柳"].concat(members).forEach(function (n) {
-          var opt = document.createElement("option");
-          opt.value = n; opt.textContent = n;
-          grNameEl.appendChild(opt);
-        });
-        if (store.growthName && grNameEl.querySelector("option[value='" + store.growthName + "']")) grNameEl.value = store.growthName;
-        grNameEl.addEventListener("change", function () { store.growthName = grNameEl.value; save(); });
-        document.getElementById("growthUploadBtn").addEventListener("click", function () {
-          growthModal.classList.add("open");
-          growthModal.setAttribute("aria-hidden", "false");
-        });
-        function closeGrowthModal() {
-          growthModal.classList.remove("open");
-          growthModal.setAttribute("aria-hidden", "true");
-        }
-        document.getElementById("btnGrClose").addEventListener("click", closeGrowthModal);
-        growthModal.addEventListener("click", function (ev) { if (ev.target === growthModal) closeGrowthModal(); });
-        document.getElementById("btnGrSend").addEventListener("click", function () {
-          var name = grNameEl.value;
-          var fs = grFilesEl.files;
-          if (!name) { grMsgEl.textContent = "名前を選択してください。"; grNameEl.classList.add("invalid"); return; }
-          grNameEl.classList.remove("invalid");
-          if (!fs || !fs.length) { grMsgEl.textContent = "画像を選んでください。"; return; }
-          var f = fs[0];
-          var btn = this;
-          btn.disabled = true;
-          grMsgEl.textContent = "送信中…";
-          compressImageFile(f, function (b64, mime, filename) {
-            if (!b64) { grMsgEl.textContent = "画像の読み込みに失敗しました。"; btn.disabled = false; return; }
-            fetch(FIN_GAS_URL, {
-              method: "POST", mode: "no-cors",
-              headers: { "Content-Type": "text/plain" },
-              body: JSON.stringify({ token: FIN_TOKEN, type: "growth-image", name: name, filename: filename, mime: mime, data: b64 })
-            }).then(function () {
-              grMsgEl.textContent = "送信しました！読み取り後にランキングへ反映されます。";
-              btn.disabled = false;
-              grFilesEl.value = "";
-            }, function () {
-              grMsgEl.textContent = "送信に失敗しました。もう一度お試しください。";
-              btn.disabled = false;
-            });
-          });
-        });
         function renderGrowth(rows) {
           if (!rows || !rows.length) {
             growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>ギルド内ランキング</h3><p class=\"finance-desc\">まだ記録がありません。最初の登録をお待ちしています。</p></div>";
@@ -2865,7 +2802,17 @@
             var prev = arr.length > 1 ? arr[arr.length - 2] : null;
             return { name: name, power: latest.power, t: latest.t, delta: prev ? latest.power - prev.power : null };
           });
-          list.sort(function (a, b) { return b.power - a.power; });
+          var withDelta = list.filter(function (m) { return m.delta !== null; }).length;
+          if (withDelta > list.length / 2) {
+            list.sort(function (a, b) {
+              if (a.delta === null && b.delta === null) return b.power - a.power;
+              if (a.delta === null) return 1;
+              if (b.delta === null) return -1;
+              return b.delta - a.delta || b.power - a.power;
+            });
+          } else {
+            list.sort(function (a, b) { return b.power - a.power; });
+          }
           var medals = ["🥇", "🥈", "🥉"];
           var trs = list.map(function (m, i) {
             var rank = medals[i] || String(i + 1);
@@ -2879,7 +2826,7 @@
             return "<tr><td>" + rank + "</td><td>" + escHtml(m.name) + "</td><td class=\"gain\">" + fmtNum(m.power) + "</td><td class=\"delta\">" + delta + "</td><td class=\"date\">" + ds + "</td></tr>";
           }).join("");
           growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>ギルド内ランキング（" + list.length + "名）</h3>" +
-            "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">総戦力</th><th class=\"delta\">前回比</th><th class=\"date\">記録日</th></tr>" + trs + "</table></div>";
+            "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">部隊合計</th><th class=\"delta\">前回比</th><th class=\"date\">記録日</th></tr>" + trs + "</table></div>";
         }
         function loadGrowth() {
           var cb = "growthCb" + new Date().getTime();
@@ -3001,8 +2948,6 @@
           if (pt && pt.value) return;
           var sm = document.getElementById("scoutModal");
           if (sm && sm.classList.contains("open")) return;
-          var gm = document.getElementById("growthModal");
-          if (gm && gm.classList.contains("open")) return;
           var im = document.getElementById("scoutImgModal");
           if (im && im.classList.contains("open")) return;
           forceReload();
