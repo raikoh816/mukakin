@@ -563,7 +563,7 @@
       .pred-card h3 { margin: 0 0 4px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.05rem; text-align: center; }
       .pred-desc { margin: 0 0 14px; font-size: .82rem; color: var(--ink-soft); text-align: center; }
       .pred-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-      .pred-row label { flex: none; width: 76px; font-size: .88rem; font-weight: 700; }
+      .pred-row label { flex: none; width: 104px; font-size: .88rem; font-weight: 700; }
       .pred-row select { flex: 1; min-width: 0; padding: 8px; border: 1px solid var(--card-edge); border-radius: 8px; background: var(--bg); color: inherit; font-size: .95rem; }
       .pred-vs { text-align: center; font-weight: 800; margin: 4px 0 10px; }
       .pred-result { text-align: center; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.2rem; margin-top: 10px; font-variant-numeric: tabular-nums; }
@@ -924,9 +924,12 @@
         <div class="card pred-card">
           <h3>勝負予想</h3>
           <p class="pred-desc">自ギルドの部隊と対戦相手の部隊を選ぶと、属性相性込みで勝敗を予想します。</p>
-          <div class="pred-row"><label for="predOwn">自ギルド</label><select id="predOwn"></select></div>
+          <div class="pred-row"><label for="predOwnName">自ギルド 名前</label><select id="predOwnName"></select></div>
+          <div class="pred-row"><label for="predOwnPower">自ギルド 戦力</label><select id="predOwnPower"></select></div>
           <div class="pred-vs">VS</div>
-          <div class="pred-row"><label for="predEnemy">対戦相手</label><select id="predEnemy"></select></div>
+          <div class="pred-row"><label for="predEnemyGuild">敵ギルド</label><select id="predEnemyGuild"></select></div>
+          <div class="pred-row"><label for="predEnemyName">敵 名前</label><select id="predEnemyName"></select></div>
+          <div class="pred-row"><label for="predEnemyPower">敵 戦力</label><select id="predEnemyPower"></select></div>
           <p class="pred-result" id="predResult">データ読み込み中…</p>
           <div class="pred-logic" id="predLogic" style="display:none"></div>
         </div>
@@ -1736,51 +1739,84 @@
         })();
 
         /* ---------- 勝負予想 ---------- */
-        var predOwnEl = document.getElementById("predOwn");
-        var predEnemyEl = document.getElementById("predEnemy");
+        var predOwnNameEl = document.getElementById("predOwnName");
+        var predOwnPowerEl = document.getElementById("predOwnPower");
+        var predEnemyGuildEl = document.getElementById("predEnemyGuild");
+        var predEnemyNameEl = document.getElementById("predEnemyName");
+        var predEnemyPowerEl = document.getElementById("predEnemyPower");
         var predResultEl = document.getElementById("predResult");
         var predLogicEl = document.getElementById("predLogic");
-        var predSquads = { own: [], enemy: [] };
+        var predData = { own: [], enemyGuilds: [] }; // own: [{name, squads:[{total,attr,label}]}], enemyGuilds: [{label, members:[...]}]
         var ATTR_BEATS = { "緑": "光", "闇": "緑", "光": "闇" }; // 光<緑<闇<光
         function attrMod(a, b) {
           if (a === b) return 1;
           return ATTR_BEATS[a] === b ? 1.25 : 0.8;
         }
-        function predOptions(list) {
-          return list.map(function (s, i) {
-            return "<option value=\"" + i + "\">" + escHtml(s.label) + "</option>";
+        function predMembersOf(g) {
+          var rows = g.rows.slice().sort(function (a, b) {
+            function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
+            return top(b) - top(a);
+          });
+          return rows.map(function (r) {
+            return {
+              name: (r.short || r.member),
+              squads: r.squads.map(function (s, si) {
+                return { total: s.t, attr: s.a, label: "第" + (si + 1) + "部隊 " + fmtNum(s.t) + "万(" + s.a + ")" };
+              })
+            };
+          });
+        }
+        function predFill(el, labels, keepValue) {
+          el.innerHTML = labels.map(function (lb, i) {
+            return "<option value=\"" + i + "\">" + escHtml(lb) + "</option>";
           }).join("");
+          if (keepValue !== "" && labels[keepValue] !== undefined) el.value = keepValue;
+        }
+        function predFillPowers(nameEl, powerEl, members) {
+          var m = members[nameEl.value];
+          var keep = powerEl.value;
+          if (!m) { powerEl.innerHTML = ""; return; }
+          predFill(powerEl, m.squads.map(function (s) { return s.label; }), keep);
+        }
+        function predEnemyMembers() {
+          var g = predData.enemyGuilds[predEnemyGuildEl.value];
+          return g ? g.members : [];
         }
         function renderPredictionOptions() {
           if (!scoutGroups) return;
-          var own = [], enemy = [];
+          var own = [], enemyGuilds = [];
           scoutOrder.forEach(function (key) {
             var g = scoutGroups[key];
-            var rows = g.rows.slice().sort(function (a, b) {
-              function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
-              return top(b) - top(a);
-            });
-            rows.forEach(function (r) {
-              r.squads.forEach(function (s, si) {
-                var item = {
-                  label: (g.event === "自ギルド" ? "" : g.guild + " ") + (r.short || r.member) + " 第" + (si + 1) + "部隊 " + fmtNum(s.t) + "万(" + s.a + ")",
-                  total: s.t, attr: s.a, name: (r.short || r.member)
-                };
-                if (g.event === "自ギルド") own.push(item); else enemy.push(item);
-              });
-            });
+            if (g.event === "自ギルド") own = own.concat(predMembersOf(g));
+            else enemyGuilds.push({ label: g.guild + "（" + g.event + "）", members: predMembersOf(g) });
           });
-          predSquads = { own: own, enemy: enemy };
-          var ownVal = predOwnEl.value, enemyVal = predEnemyEl.value;
-          predOwnEl.innerHTML = own.length ? predOptions(own) : "<option value=\"\">自ギルド未登録（スクショを送ってください）</option>";
-          predEnemyEl.innerHTML = enemy.length ? predOptions(enemy) : "<option value=\"\">対戦相手データなし</option>";
-          if (ownVal && own[ownVal]) predOwnEl.value = ownVal;
-          if (enemyVal && enemy[enemyVal]) predEnemyEl.value = enemyVal;
+          predData = { own: own, enemyGuilds: enemyGuilds };
+          if (own.length) {
+            predFill(predOwnNameEl, own.map(function (m) { return m.name; }), predOwnNameEl.value);
+          } else {
+            predOwnNameEl.innerHTML = "<option value=\"\">自ギルド未登録（スクショを送ってください）</option>";
+          }
+          predFillPowers(predOwnNameEl, predOwnPowerEl, own);
+          if (enemyGuilds.length) {
+            predFill(predEnemyGuildEl, enemyGuilds.map(function (g) { return g.label; }), predEnemyGuildEl.value);
+          } else {
+            predEnemyGuildEl.innerHTML = "<option value=\"\">対戦相手データなし</option>";
+          }
+          var members = predEnemyMembers();
+          predFill(predEnemyNameEl, members.map(function (m) { return m.name; }), predEnemyNameEl.value);
+          predFillPowers(predEnemyNameEl, predEnemyPowerEl, members);
           renderPrediction();
         }
+        function predSelected(nameEl, powerEl, members) {
+          var m = members[nameEl.value];
+          if (!m) return null;
+          var s = m.squads[powerEl.value];
+          if (!s) return null;
+          return { name: m.name, total: s.total, attr: s.attr };
+        }
         function renderPrediction() {
-          var a = predSquads.own[predOwnEl.value];
-          var b = predSquads.enemy[predEnemyEl.value];
+          var a = predSelected(predOwnNameEl, predOwnPowerEl, predData.own);
+          var b = predSelected(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers());
           if (!a || !b) {
             predResultEl.textContent = a ? "対戦相手を選んでください" : "自ギルドの部隊を登録すると予想できます";
             predLogicEl.style.display = "none";
@@ -1805,9 +1841,27 @@
           predLogicEl.textContent = logic;
           predLogicEl.style.display = "";
         }
-        if (predOwnEl) {
-          predOwnEl.addEventListener("change", renderPrediction);
-          predEnemyEl.addEventListener("change", renderPrediction);
+        if (predOwnNameEl) {
+          predOwnNameEl.addEventListener("change", function () {
+            predOwnPowerEl.value = "";
+            predFillPowers(predOwnNameEl, predOwnPowerEl, predData.own);
+            renderPrediction();
+          });
+          predOwnPowerEl.addEventListener("change", renderPrediction);
+          predEnemyGuildEl.addEventListener("change", function () {
+            predEnemyNameEl.value = "";
+            predEnemyPowerEl.value = "";
+            var members = predEnemyMembers();
+            predFill(predEnemyNameEl, members.map(function (m) { return m.name; }), "");
+            predFillPowers(predEnemyNameEl, predEnemyPowerEl, members);
+            renderPrediction();
+          });
+          predEnemyNameEl.addEventListener("change", function () {
+            predEnemyPowerEl.value = "";
+            predFillPowers(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers());
+            renderPrediction();
+          });
+          predEnemyPowerEl.addEventListener("change", renderPrediction);
         }
 
         /* ---------- レイドカウントダウン ---------- */
