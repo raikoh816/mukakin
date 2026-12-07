@@ -657,6 +657,7 @@
       .scout-line.has-img { cursor: pointer; }
       .scout-line.has-img:active { background: rgba(200, 171, 99, .18); }
       .scout-line .img-mark { float: right; opacity: .65; font-size: .85rem; }
+      .upd-mark { font-size: .72rem; opacity: .65; margin-left: 6px; }
       .scout-img-card { max-width: min(94vw, 560px); }
       .scout-img-card img { width: 100%; height: auto; border-radius: 10px; display: block; }
       .scout-img-loading { text-align: center; padding: 34px 0; opacity: .8; }
@@ -2827,8 +2828,13 @@ return { text: lines.join("\n"), effA: effA, effB: effB};
           var html = "<div class=\"scout-summary\">2,000万超の部隊：全" + squadTotal + "部隊（" + squadMembers + "名）</div>";
           if (notes.length) html += "<div class=\"scout-note\">" + notes.map(escHtml).join("\n") + "</div>";
           html += sortedRows.map(function (r, i) {
-            if (r.img) return "<div class=\"scout-line has-img\" data-scout-img=\"" + escHtml(r.img) + "\" data-scout-member=\"" + escHtml(r.member || r.short || "") + "\">" + escHtml(lines[i]) + "<span class=\"img-mark\">📷</span></div>";
-            return "<div class=\"scout-line\">" + escHtml(lines[i]) + "</div>";
+            var updMark = "";
+            if (g.event === "自ギルド" && r.updated) {
+              var ud = new Date(r.updated);
+              if (!isNaN(ud)) updMark = "<span class=\"upd-mark\">" + (ud.getMonth() + 1) + "/" + ud.getDate() + "</span>";
+            }
+            if (r.img) return "<div class=\"scout-line has-img\" data-scout-img=\"" + escHtml(r.img) + "\" data-scout-member=\"" + escHtml(r.member || r.short || "") + "\">" + escHtml(lines[i]) + updMark + "<span class=\"img-mark\">📷</span></div>";
+            return "<div class=\"scout-line\">" + escHtml(lines[i]) + updMark + "</div>";
           }).join("");
           html += "<div class=\"scout-copy-row\">" + msgs.map(function (m, i) {
             return "<button class=\"btn-sub\" type=\"button\" data-scout-copy=\"" + i + "\">" + (i + 1) + "通目をコピー</button>";
