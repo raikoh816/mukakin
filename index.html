@@ -1958,7 +1958,6 @@ var lines = [];
 var effA = weightedEff(infosA, infosB);
 var effB = weightedEff(infosB, infosA);
 lines.push("");
-lines.push("大前提: 技は選べず戦闘AI任せ。勝敗は編成で「起きてほしい状況」を作れるかでほぼ決まります。");
 lines.push("編成タイプ: " + a.name + "＝" + archetype(infosA) + " ／ " + b.name + "＝" + archetype(infosB));
 lines.push("属性加重の実効戦力: " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万（6キャラの属性×戦力で計算）");
 // TU順（前衛4人、最速アクティブ基準）
@@ -2007,7 +2006,7 @@ var m = s.desc.match(/(\d+(?:\.\d+)?)倍/);
 var mult = m? parseFloat(m[1]): 3;
 var dmg = (inf.ch.power || 0) * mult * attrMod(inf.ch.attr, enemyTop.ch.attr);
 if (dmg < (enemyTop.ch.power || 0)) {
-pts.push(side + "の" + shortName(inf.ch.name) + "のドリームハンター（約" + fmtNum(Math.round(dmg)) + "万相当）は相手主力" + shortName(enemyTop.ch.name) + "（" + fmtNum(Math.round(enemyTop.ch.power)) + "万）を落とし切れず、起こすだけになる危険（NOIRママ談：中途半端なドリハンはただ起こすだけ）");
+pts.push(side + "の" + shortName(inf.ch.name) + "のドリームハンター（約" + fmtNum(Math.round(dmg)) + "万相当）は相手主力" + shortName(enemyTop.ch.name) + "（" + fmtNum(Math.round(enemyTop.ch.power)) + "万）を落とし切れず、起こすだけになる危険（落とし切れないドリハンは起こすだけになる）");
 } else {
 pts.push(side + "の" + shortName(inf.ch.name) + "のドリームハンター（約" + fmtNum(Math.round(dmg)) + "万相当）が相手主力" + shortName(enemyTop.ch.name) + "に発動すれば一撃で落とせる計算");
 }
