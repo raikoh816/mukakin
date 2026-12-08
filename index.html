@@ -1878,11 +1878,11 @@
                 + "※単騎＝一番強いキャラの戦力×属性相性（有利×1.25／不利×0.8）。部隊全体の属性加重は下の分析に表示";
               document.getElementById("predReverse").textContent = "";
               if (an.aceA >= an.aceB) {
-                predResultEl.textContent = "予想: 勝ち\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
+                predResultEl.textContent = "予想: " + (an.winRate >= 50 ? "勝ち" : "負け") + "\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
                 logic += "\n\n" + an.text;
               } else {
                 var needPct2 = Math.max(0, (1 - an.aceA / an.aceRawB) * 100 - predFatigue);
-                predResultEl.textContent = "予想: 負け\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
+                predResultEl.textContent = "予想: " + (an.winRate >= 50 ? "勝ち" : "負け") + "\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
                 document.getElementById("predReverse").textContent = "逆転条件: あと " + needPct2.toFixed(1) + "% のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます（現在疲労度" + predFatigue + "%）。";
                 logic += "\n\n" + an.text;
               }
