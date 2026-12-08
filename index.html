@@ -1872,7 +1872,7 @@
               } else {
                 var needPct2 = (1 - an.aceA / an.aceB) * 100;
                 predResultEl.textContent = "予想: 負け\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万";
-                logic += "\n逆転条件: 相手に " + needPct2.toFixed(1) + "% 以上のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます。";
+                logic += "\n逆転条件: あと " + needPct2.toFixed(1) + "% のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます（現在疲労度" + predFatigue + "%）。";
                 logic += "\n\n" + an.text;
               }
             } else {
@@ -2465,7 +2465,7 @@ var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%
 ordered = ordered.slice(0, 4).concat(simLines).concat(ordered.slice(4));
 return { text: ordered.join("\n"), effA: effA, effB: effB, winRate: sim.winRate,
 aceA: topA.ch.power * attrMod(topA.ch.attr, topB.ch.attr),
-aceB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr),
+aceB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr) * (1 - predFatigue / 100),
 aceNameA: shortName(topA.ch.name), aceNameB: shortName(topB.ch.name),
 acePowA: topA.ch.power, acePowB: topB.ch.power,
 aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
