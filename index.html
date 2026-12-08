@@ -1870,7 +1870,10 @@
             var compB = findComp(b.guild, b.member, b.total);
             if (compA && compB) {
               var an = analyzeMatchup(a, b, compA, compB);
-              predNoteEl.textContent = a.name + "単騎 " + an.aceNameA + " " + fmtNum(Math.round(an.acePowA)) + "万(" + an.aceAttrA + ") → " + fmtNum(Math.round(an.aceA)) + "万\n"
+              var mismatch = "";
+              if (an.aceA >= an.aceB && an.winRate < 45) mismatch = "単騎は勝ちですが、編成の噛み合いで勝率は低めです。\n";
+              else if (an.aceA < an.aceB && an.winRate > 55) mismatch = "単騎は負けですが、編成の噛み合いで勝率は高めです。\n";
+              predNoteEl.textContent = mismatch + a.name + "単騎 " + an.aceNameA + " " + fmtNum(Math.round(an.acePowA)) + "万(" + an.aceAttrA + ") → " + fmtNum(Math.round(an.aceA)) + "万\n"
                 + b.name + "単騎 " + an.aceNameB + " " + fmtNum(Math.round(an.acePowB)) + "万(" + an.aceAttrB + ") → " + fmtNum(Math.round(an.aceB)) + "万\n"
                 + "※単騎＝一番強いキャラの戦力×属性相性（有利×1.25／不利×0.8）。部隊全体の属性加重は下の分析に表示";
               document.getElementById("predReverse").textContent = "";
