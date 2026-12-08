@@ -559,7 +559,7 @@
       .debuff-row input[type="range"] { flex: 1; min-width: 0; accent-color: var(--vermillion); height: 28px; }
       .debuff-result { text-align: center; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.25rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
       .debuff-result .minus { color: var(--vermillion); font-size: 1rem; }
-      .pred-card { padding: 18px; text-align: left; }
+      .pred-card { padding: 18px; text-align: left; min-height: 720px; }
       .pred-card h3 { margin: 0 0 4px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.05rem; text-align: center; }
       .pred-desc { margin: 0 0 14px; font-size: .82rem; color: var(--ink-soft); text-align: center; }
       .pred-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -3811,7 +3811,7 @@ try {
       var targetY = saved.y, tries = 0;
       var restoreY = function () {
         window.scrollTo(0, targetY);
-        if (++tries < 20 && Math.abs(window.scrollY - targetY) > 4) setTimeout(restoreY, 150);
+        if (++tries < 40 && Math.abs(window.scrollY - targetY) > 4) setTimeout(restoreY, 150);
       };
       restoreY();
       window.addEventListener("load", restoreY);
