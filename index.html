@@ -2009,7 +2009,7 @@ return m ? parseFloat(m[1]) : 1;
 function simMakeUnit(info, side, idx) {
 return { info: info, side: side, idx: idx, name: shortName(info.ch.name),
 attr: info.ch.attr, power: info.ch.power || 1, hp: (info.ch.power || 1) * 10,
-alive: true, front: idx < 4, enteredAt: idx < 4 ? 0 : null, nextTU: 50,
+alive: true, front: idx < 4, enteredAt: idx < 4 ? 0 : null, nextTU: idx * 10,
 mp: 0, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
 exUsed: {}, entered: idx < 4 };
 }
@@ -2042,7 +2042,7 @@ return null;
 function enterBench(side, now) {
 var b = benchOf(side)[0];
 if (!b) return;
-b.front = true; b.entered = true; b.enteredAt = now; b.nextTU = now + 50;
+b.front = true; b.entered = true; b.enteredAt = now; b.nextTU = now + 10;
 // 入場スキル
 b.info.live.forEach(function (s) {
 if (s.kind !== "passive" || s.name.indexOf("入場") !== 0) return;
@@ -2178,7 +2178,7 @@ if (!cand.length) cand = bench;
 if (cand.length) {
 var nb = cand[Math.floor(Math.random() * cand.length)];
 u.front = false;
-nb.front = true; nb.entered = true; nb.enteredAt = now; nb.nextTU = now + 50;
+nb.front = true; nb.entered = true; nb.enteredAt = now; nb.nextTU = now + 10;
 var saveBench = benchOf(u.side);
 enterBenchSwap(nb, now);
 }
