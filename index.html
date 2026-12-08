@@ -948,6 +948,7 @@
           <div class="pred-row"><label for="predEnemyName">敵 名前</label><select id="predEnemyName"></select></div>
           <div class="pred-row"><label for="predEnemyPower">敵 戦力</label><select id="predEnemyPower"></select></div>
           <div class="pred-row"><label for="predFatigue">敵の疲労度</label><input type="range" id="predFatigue" min="0" max="100" step="1.25" value="0" style="flex:1"><span id="predFatigueVal" style="min-width:64px;text-align:right;font-weight:700">0%</span></div>
+          <p id="predReverse" style="margin:2px 0 8px;text-align:center;font-weight:700"></p>
           <p class="pred-result" id="predResult">データ読み込み中…</p>
           <p class="pred-note" id="predNote"></p>
           <div class="pred-logic" id="predLogic" style="display:none"></div>
@@ -1846,16 +1847,17 @@
           var modA = attrMod(a.attr, b.attr);
           var modB = attrMod(b.attr, a.attr);
           var effA = a.total * modA;
-          var effB = b.total * modB;
+          var rawEffB = b.total * modB;
+          var effB = rawEffB * (1 - predFatigue / 100);
           var logic = "";
           var baseNeedLine = "";
           if (effA >= effB) {
             predResultEl.textContent = "予想: 勝ち\n実効\n" + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万";
           } else {
-            var needPct = (1 - effA / effB) * 100;
+            var needPct = Math.max(0, (1 - effA / rawEffB) * 100 - predFatigue);
             var needSquads = Math.ceil(needPct / 1.25);
             predResultEl.textContent = "予想: 負け\n実効\n" + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万";
-            baseNeedLine = "\n逆転条件: 相手に " + needPct.toFixed(1) + "% 以上のデバフ ＝ " + needSquads + "部隊分（1部隊=1.25%）の勝ちで並びます。";
+            baseNeedLine = "\n逆転条件: あと " + needPct.toFixed(1) + "% のデバフ ＝ " + needSquads + "部隊分（1部隊=1.25%）で並びます（現在疲労度" + predFatigue + "%）。";
           }
           loadAnalysisData();
           if (analysisData) {
@@ -1866,13 +1868,14 @@
               predNoteEl.textContent = a.name + "単騎 " + an.aceNameA + " " + fmtNum(Math.round(an.acePowA)) + "万(" + an.aceAttrA + ") → " + fmtNum(Math.round(an.aceA)) + "万\n"
                 + b.name + "単騎 " + an.aceNameB + " " + fmtNum(Math.round(an.acePowB)) + "万(" + an.aceAttrB + ") → " + fmtNum(Math.round(an.aceB)) + "万\n"
                 + "※単騎＝一番強いキャラの戦力×属性相性（有利×1.25／不利×0.8）。部隊全体の属性加重は下の分析に表示";
+              document.getElementById("predReverse").textContent = "";
               if (an.aceA >= an.aceB) {
-                predResultEl.textContent = "予想: 勝ち\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万";
+                predResultEl.textContent = "予想: 勝ち\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
                 logic += "\n\n" + an.text;
               } else {
-                var needPct2 = (1 - an.aceA / an.aceB) * 100;
-                predResultEl.textContent = "予想: 負け\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万";
-                logic += "\n逆転条件: あと " + needPct2.toFixed(1) + "% のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます（現在疲労度" + predFatigue + "%）。";
+                var needPct2 = Math.max(0, (1 - an.aceA / an.aceRawB) * 100 - predFatigue);
+                predResultEl.textContent = "予想: 負け\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
+                document.getElementById("predReverse").textContent = "逆転条件: あと " + needPct2.toFixed(1) + "% のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます（現在疲労度" + predFatigue + "%）。";
                 logic += "\n\n" + an.text;
               }
             } else {
@@ -2301,12 +2304,12 @@ var c2 = {}; for (var k2 in inf) c2[k2] = inf[k2]; c2.ch = ch2; return c2;
 var sim = runSimulation(infosA, infosBf, predSide === "defense" ? 1 : 0, 1000);
 var lines = [];
 var effA = weightedEff(infosA, infosB);
-var effB = weightedEff(infosB, infosA);
+var effB = weightedEff(infosBf, infosA);
 lines.push("");
 lines.push("編成タイプ:");
 lines.push(a.name + "＝" + archetype(infosA));
 lines.push(b.name + "＝" + archetype(infosB));
-lines.push("属性加重の実効戦力: " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万（6キャラの属性×戦力で計算）");
+lines.push("属性加重の実効戦力: " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万（6キャラの属性×戦力で計算" + (predFatigue ? "、敵疲労度" + predFatigue + "%込み" : "") + "）");
 // TU順（前衛4人、最速アクティブ基準）
 var acts = [];
 infosA.slice(0, 4).forEach(function (inf, i) {
@@ -2466,6 +2469,7 @@ ordered = ordered.slice(0, 4).concat(simLines).concat(ordered.slice(4));
 return { text: ordered.join("\n"), effA: effA, effB: effB, winRate: sim.winRate,
 aceA: topA.ch.power * attrMod(topA.ch.attr, topB.ch.attr),
 aceB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr) * (1 - predFatigue / 100),
+aceRawB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr),
 aceNameA: shortName(topA.ch.name), aceNameB: shortName(topB.ch.name),
 acePowA: topA.ch.power, acePowB: topB.ch.power,
 aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
