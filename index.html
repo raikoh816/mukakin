@@ -946,6 +946,7 @@
           <div class="pred-row"><label for="predEnemyGuild">敵ギルド</label><select id="predEnemyGuild"></select></div>
           <div class="pred-row"><label for="predEnemyName">敵 名前</label><select id="predEnemyName"></select></div>
           <div class="pred-row"><label for="predEnemyPower">敵 戦力</label><select id="predEnemyPower"></select></div>
+          <div class="pred-row"><label for="predFatigue">敵の疲労度</label><input type="range" id="predFatigue" min="0" max="100" step="1.25" value="0" style="flex:1"><span id="predFatigueVal" style="min-width:64px;text-align:right;font-weight:700">0%</span></div>
           <p class="pred-result" id="predResult">データ読み込み中…</p>
           <p class="pred-note" id="predNote"></p>
           <div class="pred-logic" id="predLogic" style="display:none"></div>
@@ -1749,7 +1750,7 @@
         var predNoteEl = document.getElementById("predNote");
         var predLogicEl = document.getElementById("predLogic");
         var predData = { own: [], enemyGuilds: [] };
-        var predSide = "attack"; // attack=自ギルド攻め / defense=自ギルド守り // own: [{name, squads:[{total,attr,label}]}], enemyGuilds: [{label, members:[...]}]
+        var predSide = "attack"; var predFatigue = 0; // attack=自ギルド攻め / defense=自ギルド守り // own: [{name, squads:[{total,attr,label}]}], enemyGuilds: [{label, members:[...]}]
         var ATTR_BEATS = { "緑": "光", "闇": "緑", "光": "闇" }; // 光<緑<闇<光
         function attrMod(a, b) {
           if (a === b) return 1;
@@ -2293,7 +2294,13 @@ poisonPer: stats.poisonHit / trials, trials: trials };
 function analyzeMatchup(a, b, compA, compB) {
 var infosA = compA.chars.map(charInfo);
 var infosB = compB.chars.map(charInfo);
-var sim = runSimulation(infosA, infosB, predSide === "defense" ? 1 : 0, 1000);
+var fatigueScale = 1 - predFatigue / 100;
+var infosBf = infosB.map(function (inf) {
+var ch2 = {}; for (var k in inf.ch) ch2[k] = inf.ch[k];
+ch2.power = (inf.ch.power || 0) * fatigueScale;
+var c2 = {}; for (var k2 in inf) c2[k2] = inf[k2]; c2.ch = ch2; return c2;
+});
+var sim = runSimulation(infosA, infosBf, predSide === "defense" ? 1 : 0, 1000);
 var lines = [];
 var effA = weightedEff(infosA, infosB);
 var effB = weightedEff(infosB, infosA);
@@ -2453,7 +2460,7 @@ var ordered = lines.slice(0, 4).concat(ptsLines).concat(lines.slice(4));
 ordered.push("※スキル発動は戦闘AI任せで確率要素も大きいため、分析は目安です。");
 var topA = infosA.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
 var topB = infosB.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
-var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%（" + sim.trials + "回試行）",
+var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%（" + sim.trials + "回試行、敵疲労度" + predFatigue + "%）",
 "・" + a.name + "単騎" + sim.aceNameA + "生存率 " + sim.aceAliveA.toFixed(0) + "% / " + b.name + "単騎" + sim.aceNameB + "生存率 " + sim.aceAliveB.toFixed(0) + "%",
 "・平均残HP " + sim.hpA.toFixed(0) + "% vs " + sim.hpB.toFixed(0) + "%、状態異常ヒット平均 睡眠" + sim.sleepPer.toFixed(1) + "回/スタン" + sim.stunPer.toFixed(1) + "回/毒" + sim.poisonPer.toFixed(1) + "回",
 "※仮定: 対象は前衛ランダム、スキルは使用可能からランダム（EX優先）、ダメージ=戦力×倍率×属性相性。実戦と比べて調整します"];
@@ -2487,6 +2494,16 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             renderPrediction();
           });
           predEnemyPowerEl.addEventListener("change", renderPrediction);
+          var predFatigueEl = document.getElementById("predFatigue");
+          var predFatigueValEl = document.getElementById("predFatigueVal");
+          if (predFatigueEl) {
+            predFatigueEl.addEventListener("input", function () {
+              predFatigue = parseFloat(this.value) || 0;
+              var squads = Math.round(predFatigue / 1.25);
+              predFatigueValEl.textContent = predFatigue + "%（" + squads + "部隊分）";
+              renderPrediction();
+            });
+          }
           var sideBtns = document.querySelectorAll(".pred-side-btn");
           for (var sbi = 0; sbi < sideBtns.length; sbi++) {
             sideBtns[sbi].addEventListener("click", function () {
