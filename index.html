@@ -2008,7 +2008,7 @@ return m ? parseFloat(m[1]) : 1;
 }
 function simMakeUnit(info, side, idx) {
 return { info: info, side: side, idx: idx, name: shortName(info.ch.name),
-attr: info.ch.attr, power: info.ch.power || 1, hp: info.ch.power || 1,
+attr: info.ch.attr, power: info.ch.power || 1, hp: (info.ch.power || 1) * 10,
 alive: true, front: idx < 4, enteredAt: idx < 4 ? 0 : null, nextTU: 50,
 mp: 0, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
 exUsed: {}, entered: idx < 4 };
@@ -2053,7 +2053,7 @@ return;
 }
 if (/ヒール|回復/.test(s.name)) {
 simFront(units, side).forEach(function (u) {
-u.hp = Math.min(u.power, u.hp + b.power * 0.3); });
+u.hp = Math.min(u.power * 10, u.hp + b.power * 3); });
 return;
 }
 if (!kind) return;
@@ -2126,7 +2126,7 @@ if (mpCost > 0 && u.mp < mpCost) return false;
 if (/サバイバー/.test(s.name) && now - (u.enteredAt || 0) < 300) return false;
 if (/シリアルキラー/.test(s.name) && u.kills < 2) return false;
 if (/孤軍奮闘/.test(s.name) && simFront(units, u.side).length > 1) return false;
-if (/逆境|HP反転/.test(s.name) && u.hp > u.power * 0.3) return false;
+if (/逆境|HP反転/.test(s.name) && u.hp > u.power * 3) return false;
 return true;
 });
 }
@@ -2201,8 +2201,8 @@ if (simRoll(s.prob)) applyStatus(t, kind, now2, b);
 if (/ヒール|回復/.test(name) && !/ドレイン/.test(name)) {
 var allies = simFront(units, u.side).slice().sort(function (x, y) {
 return x.hp / x.power - y.hp / y.power; });
-if (allies[0]) allies[0].hp = Math.min(allies[0].power,
-allies[0].hp + u.power * simMult(skill) * 0.5);
+if (allies[0]) allies[0].hp = Math.min(allies[0].power * 10,
+allies[0].hp + u.power * simMult(skill) * 5);
 continue;
 }
 if (/ギブターン/.test(name)) {
@@ -2215,7 +2215,7 @@ if (/自爆/.test(name)) {
 var kind2 = statusKind(name);
 if (/ヒール/.test(name)) {
 simFront(units, u.side).forEach(function (x) {
-x.hp = Math.min(x.power, x.hp + u.power * 0.5); });
+x.hp = Math.min(x.power * 10, x.hp + u.power * 5); });
 } else if (kind2) {
 foes.forEach(function (t) { if (simRoll(skill.prob)) applyStatus(t, kind2, now, u); });
 } else {
@@ -2260,7 +2260,7 @@ if (/イーター/.test(name) && !t.poison) m = 1;
 dealDamage(u, t, u.power * m * attrMod(u.attr, t.attr), now);
 if (skind && t.alive && simRoll(skill.prob)) applyStatus(t, skind, now, u);
 });
-if (/ドレイン/.test(name)) u.hp = Math.min(u.power, u.hp + u.power * 0.3);
+if (/ドレイン/.test(name)) u.hp = Math.min(u.power * 10, u.hp + u.power * 3);
 }
 var hpA = 0, hpB = 0, maxA = 0, maxB = 0;
 units.forEach(function (u) {
@@ -2463,7 +2463,7 @@ var topB = infosB.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;
 var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%（" + sim.trials + "回試行、敵疲労度" + predFatigue + "%）",
 "・" + a.name + "単騎" + sim.aceNameA + "生存率 " + sim.aceAliveA.toFixed(0) + "% / " + b.name + "単騎" + sim.aceNameB + "生存率 " + sim.aceAliveB.toFixed(0) + "%",
 "・平均残HP " + sim.hpA.toFixed(0) + "% vs " + sim.hpB.toFixed(0) + "%、状態異常ヒット平均 睡眠" + sim.sleepPer.toFixed(1) + "回/スタン" + sim.stunPer.toFixed(1) + "回/毒" + sim.poisonPer.toFixed(1) + "回",
-"※仮定: 対象は前衛ランダム、スキルは使用可能からランダム（EX優先）、ダメージ=戦力×倍率×属性相性。実戦と比べて調整します"];
+"※仮定: 対象は前衛ランダム、スキルは使用可能からランダム（EX優先）、ダメージ=戦力×倍率×属性相性、HP=戦力×10（実戦リプレイで校正中）"];
 ordered = ordered.slice(0, 4).concat(simLines).concat(ordered.slice(4));
 return { text: ordered.join("\n"), effA: effA, effB: effB, winRate: sim.winRate,
 aceA: topA.ch.power * attrMod(topA.ch.attr, topB.ch.attr),
