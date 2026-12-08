@@ -549,7 +549,7 @@
       .raid-slot-name { display: block; font-size: .78rem; font-weight: 700; color: var(--ink-soft); }
       .raid-slot-time { display: block; font-family: "Shippori Mincho", serif; font-weight: 700; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
       .raid-note { margin: 12px 0 0; font-size: .78rem; color: var(--ink-soft); }
-      .debuff-card { padding: 18px; text-align: left; }
+      .debuff-card { padding: 18px; text-align: left; min-height: 340px; }
       .debuff-card h3 { margin: 0 0 4px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.05rem; text-align: center; }
       .debuff-card .debuff-desc { margin: 0 0 14px; font-size: .82rem; color: var(--ink-soft); text-align: center; }
       .debuff-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
@@ -864,8 +864,8 @@
           <p class="finance-desc">野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
           <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、こちらからアップロードしてください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
           <p><button class="btn-sub" id="scoutUploadBtn" type="button">🔭 スクショをアップロード</button></p>
-          <div id="scoutGuilds"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
-          <div id="scoutList"></div>
+          <div id="scoutGuilds" style="min-height:180px"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
+          <div id="scoutList" style="min-height:420px"></div>
         </div>
         <div class="modal-overlay" id="scoutModal" aria-hidden="true">
           <div class="modal-card">
@@ -3829,13 +3829,10 @@ try {
     localStorage.removeItem("shrineScrollY");
     var saved = JSON.parse(savedRaw);
     if (Date.now() - saved.t < 30000 && saved.y > 0) {
-      var targetY = saved.y, tries = 0;
-      var restoreY = function () {
-        window.scrollTo(0, targetY);
-        if (++tries < 80 && Math.abs(window.scrollY - targetY) > 4) setTimeout(restoreY, 150);
-      };
+      var targetY = saved.y;
+      var restoreY = function () { window.scrollTo(0, targetY); };
       restoreY();
-      window.addEventListener("load", restoreY);
+      window.addEventListener("load", function () { restoreY(); setTimeout(restoreY, 600); });
     }
   }
 } catch (e) {}
