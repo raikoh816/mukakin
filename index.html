@@ -1998,9 +1998,302 @@ comp.chars.forEach(function (c) { agg[c.attr] = (agg[c.attr] || 0) + c.power;});
 return Object.keys(agg).sort(function (x, y) { return agg[y] - agg[x];})
 .map(function (k) { return k + fmtNum(Math.round(agg[k])) + "万";}).join("＋");
 }
+// ---- モンテカルロ戦闘シミュレーション（仮定込みの目安） ----
+// 仮定: 対象=前衛ランダム / スキル=使用可能からランダム(EX優先) /
+// ダメージ=戦力×倍率×属性相性 / HP=戦力 / 睡眠200TU / 毒は自ターンに戦力10%ダメージ
+function simMult(s) {
+var m = (s.desc || "").match(/(\d+(?:\.\d+)?)倍/);
+return m ? parseFloat(m[1]) : 1;
+}
+function simMakeUnit(info, side, idx) {
+return { info: info, side: side, idx: idx, name: shortName(info.ch.name),
+attr: info.ch.attr, power: info.ch.power || 1, hp: info.ch.power || 1,
+alive: true, front: idx < 4, enteredAt: idx < 4 ? 0 : null, nextTU: 50,
+mp: 0, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
+exUsed: {}, entered: idx < 4 };
+}
+function simFront(units, side) {
+return units.filter(function (u) { return u.side === side && u.alive && u.front; });
+}
+function simRoll(p) { return p === null || p === undefined ? true : Math.random() * 100 < p; }
+function simulateBattle(infosA, infosB, attackSide, stats) {
+var units = [];
+infosA.forEach(function (inf, i) { units.push(simMakeUnit(inf, 0, i)); });
+infosB.forEach(function (inf, i) { units.push(simMakeUnit(inf, 1, i)); });
+// 先行: 攻撃側の左端だけ0TU
+var first = units.filter(function (u) { return u.side === attackSide; })[0];
+if (first) first.nextTU = 0;
+function benchOf(side) {
+return units.filter(function (u) { return u.side === side && u.alive && !u.front; });
+}
+function applyStatus(target, kind, now, src) {
+if (!target.alive) return;
+if (kind === "sleep") { target.sleepUntil = now + 200; if (stats) stats.sleepHit++; }
+if (kind === "stun") { target.nextTU += 200; if (stats) stats.stunHit++; }
+if (kind === "poison") { target.poison = true; if (stats) stats.poisonHit++; }
+}
+function statusKind(name) {
+if (/スリープ/.test(name)) return "sleep";
+if (/スタン/.test(name)) return "stun";
+if (/ポイズン/.test(name) && !/イーター/.test(name)) return "poison";
+return null;
+}
+function enterBench(side, now) {
+var b = benchOf(side)[0];
+if (!b) return;
+b.front = true; b.entered = true; b.enteredAt = now; b.nextTU = now + 50;
+// 入場スキル
+b.info.live.forEach(function (s) {
+if (s.kind !== "passive" || s.name.indexOf("入場") !== 0) return;
+var kind = statusKind(s.name);
+if (/解毒|浄化/.test(s.name)) {
+simFront(units, side).forEach(function (u) { u.poison = false; });
+return;
+}
+if (/ヒール|回復/.test(s.name)) {
+simFront(units, side).forEach(function (u) {
+u.hp = Math.min(u.power, u.hp + b.power * 0.3); });
+return;
+}
+if (!kind) return;
+var n = /2体/.test(s.name) || /2体/.test(s.desc) ? 2 : 1;
+var foes = simFront(units, 1 - side).slice();
+for (var i = 0; i < n && foes.length; i++) {
+var t = foes.splice(Math.floor(Math.random() * foes.length), 1)[0];
+if (simRoll(s.prob)) applyStatus(t, kind, now, b);
+}
+});
+}
+function kill(u, now, killer) {
+if (!u.alive) return;
+u.alive = false; u.hp = 0;
+if (killer && killer.side !== u.side) killer.kills++;
+// 復讐スキル
+u.info.live.forEach(function (s) {
+if (s.kind !== "passive" || s.name.indexOf("復讐") !== 0) return;
+var kind = statusKind(s.name);
+if (!kind) return;
+var n = /2体/.test(s.name) || /2体/.test(s.desc) ? 2 : 1;
+var foes = simFront(units, 1 - u.side).slice();
+for (var i = 0; i < n && foes.length; i++) {
+var t = foes.splice(Math.floor(Math.random() * foes.length), 1)[0];
+if (simRoll(s.prob)) applyStatus(t, kind, now, u);
+}
+});
+if (u.front) { u.front = false; enterBench(u.side, now); }
+}
+function dealDamage(src, target, dmg, now) {
+if (!target.alive) return;
+// オートガード
+var guard = target.info.live.filter(function (s) {
+return s.kind === "passive" && /オートガード/.test(s.name); })[0];
+if (guard && simRoll(guard.prob)) dmg *= 0.3;
+// スキン系
+target.info.live.forEach(function (s) {
+if (s.kind !== "passive" || !/スキン$/.test(s.name)) return;
+var kind = statusKind(s.name);
+if (kind && simRoll(s.prob)) applyStatus(src, kind, now, target);
+});
+target.hp -= dmg;
+if (target.sleepUntil > now) target.sleepUntil = -1; // 攻撃で起きる
+// 反撃体勢: 追加ターン
+var counter = target.info.live.filter(function (s) {
+return s.kind === "passive" && /反撃体勢/.test(s.name) && !/EX/.test(s.name); })[0];
+if (counter && target.alive && simRoll(counter.prob)) target.nextTU = Math.min(target.nextTU, now);
+if (target.hp <= 0) {
+var konjo = target.info.live.filter(function (s) {
+return s.kind === "passive" && /根性/.test(s.name); })[0];
+if (konjo && !target.konjoUsed && simRoll(konjo.prob)) {
+target.konjoUsed = true; target.hp = 1;
+} else kill(target, now, src);
+}
+// オート系（攻撃時）
+src.info.live.forEach(function (s) {
+if (s.kind !== "passive" || s.name.indexOf("オート") !== 0) return;
+var kind = statusKind(s.name);
+if (kind && target.alive && simRoll(s.prob)) applyStatus(target, kind, now, src);
+});
+}
+function usableActives(u, now) {
+return u.info.live.filter(function (s) {
+if (s.kind !== "active") return false;
+if (/^EX/.test(s.name) && u.exUsed[s.name]) return false;
+var mpCost = 0;
+var mm = (s.desc || "").match(/MP[=＝]([+-]?\d+)/);
+if (mm) mpCost = -parseInt(mm[1], 10);
+if (mpCost > 0 && u.mp < mpCost) return false;
+if (/サバイバー/.test(s.name) && now - (u.enteredAt || 0) < 300) return false;
+if (/シリアルキラー/.test(s.name) && u.kills < 2) return false;
+if (/孤軍奮闘/.test(s.name) && simFront(units, u.side).length > 1) return false;
+if (/逆境|HP反転/.test(s.name) && u.hp > u.power * 0.3) return false;
+return true;
+});
+}
+var now = 0, actions = 0;
+while (actions < 300) {
+var aliveA = units.some(function (u) { return u.side === 0 && u.alive; });
+var aliveB = units.some(function (u) { return u.side === 1 && u.alive; });
+if (!aliveA || !aliveB) break;
+var front = units.filter(function (u) { return u.alive && u.front; });
+front.sort(function (x, y) { return x.nextTU - y.nextTU; });
+var u = front[0];
+now = Math.max(now, u.nextTU);
+actions++;
+// 毒ダメージ（睡眠も解ける）
+if (u.poison) {
+u.hp -= u.power * 0.1;
+if (u.sleepUntil > now) u.sleepUntil = -1;
+if (u.hp <= 0) { kill(u, now, null); continue; }
+}
+// 睡眠中は行動せずTU加算
+if (u.sleepUntil > now) { u.nextTU = now + 130; continue; }
+var foes = simFront(units, 1 - u.side);
+if (!foes.length) break;
+var acts = usableActives(u, now);
+var skill = null;
+if (acts.length) {
+var ex = acts.filter(function (s) { return /^EX/.test(s.name); });
+if (ex.length && Math.random() < 0.8) skill = ex[Math.floor(Math.random() * ex.length)];
+else skill = acts[Math.floor(Math.random() * acts.length)];
+}
+var tu = skill && skill.tu ? skill.tu : 130;
+u.nextTU = now + tu;
+u.mp = Math.min(6, u.mp + 1);
+if (!skill) {
+var t0 = foes[Math.floor(Math.random() * foes.length)];
+dealDamage(u, t0, u.power * attrMod(u.attr, t0.attr), now);
+continue;
+}
+if (/^EX/.test(skill.name)) u.exUsed[skill.name] = true;
+var mm2 = (skill.desc || "").match(/MP[=＝]([+-]?\d+)/);
+if (mm2) u.mp = Math.max(0, u.mp + parseInt(mm2[1], 10));
+var name = skill.name;
+// 交代系
+if (/エクスチェンジ|撤退|一歩後退/.test(name)) {
+var bench = benchOf(u.side);
+var cand = bench.filter(function (b) {
+return b.info.live.some(function (s) { return s.name.indexOf("入場") === 0; }); });
+if (!cand.length) cand = bench;
+if (cand.length) {
+var nb = cand[Math.floor(Math.random() * cand.length)];
+u.front = false;
+nb.front = true; nb.entered = true; nb.enteredAt = now; nb.nextTU = now + 50;
+var saveBench = benchOf(u.side);
+enterBenchSwap(nb, now);
+}
+continue;
+}
+function enterBenchSwap(b, now2) {
+b.info.live.forEach(function (s) {
+if (s.kind !== "passive" || s.name.indexOf("入場") !== 0) return;
+var kind = statusKind(s.name);
+if (!kind) return;
+var n = /2体/.test(s.name) || /2体/.test(s.desc) ? 2 : 1;
+var fs = simFront(units, 1 - b.side).slice();
+for (var i = 0; i < n && fs.length; i++) {
+var t = fs.splice(Math.floor(Math.random() * fs.length), 1)[0];
+if (simRoll(s.prob)) applyStatus(t, kind, now2, b);
+}
+});
+}
+// 回復・支援系
+if (/ヒール|回復/.test(name) && !/ドレイン/.test(name)) {
+var allies = simFront(units, u.side).slice().sort(function (x, y) {
+return x.hp / x.power - y.hp / y.power; });
+if (allies[0]) allies[0].hp = Math.min(allies[0].power,
+allies[0].hp + u.power * simMult(skill) * 0.5);
+continue;
+}
+if (/ギブターン/.test(name)) {
+var al = simFront(units, u.side).filter(function (x) { return x !== u; });
+if (al.length) al[Math.floor(Math.random() * al.length)].nextTU = now;
+continue;
+}
+if (/タイムフリップ/.test(name)) { u.nextTU = now; continue; }
+if (/自爆/.test(name)) {
+var kind2 = statusKind(name);
+if (/ヒール/.test(name)) {
+simFront(units, u.side).forEach(function (x) {
+x.hp = Math.min(x.power, x.hp + u.power * 0.5); });
+} else if (kind2) {
+foes.forEach(function (t) { if (simRoll(skill.prob)) applyStatus(t, kind2, now, u); });
+} else {
+foes.forEach(function (t) {
+dealDamage(u, t, u.power * simMult(skill) * attrMod(u.attr, t.attr), now); });
+}
+kill(u, now, null);
+continue;
+}
+// 状態異常アクティブ
+var skind = statusKind(name);
+var isAttack = /アタック|ハンター|イーター|サバイバー|キラー|奮闘|ストライク|タッチ|ドレイン|反転/.test(name);
+if (skind && !isAttack) {
+var n2 = /2体/.test(name) || /全体/.test(name) ? foes.length : 1;
+var pool = foes.slice();
+for (var j = 0; j < Math.min(n2, pool.length); j++) {
+var tt = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+if (simRoll(skill.prob)) applyStatus(tt, skind, now, u);
+}
+continue;
+}
+// 攻撃
+var targets;
+if (/全体/.test(name) || /敵全体/.test(skill.desc)) targets = foes.slice();
+else if (/2体/.test(name)) {
+targets = foes.slice();
+targets = [targets.splice(Math.floor(Math.random() * targets.length), 1)[0]];
+if (foes.length > 1) targets.push(foes[Math.floor(Math.random() * foes.length)]);
+} else {
+// ドリームハンターは眠った敵を狙う / ポイズンイーターは毒の敵を狙う
+var pref = null;
+if (/ドリーム/.test(name)) pref = foes.filter(function (t) { return t.sleepUntil > now; });
+if (/イーター/.test(name)) pref = foes.filter(function (t) { return t.poison; });
+var pool2 = pref && pref.length ? pref : foes;
+targets = [pool2[Math.floor(Math.random() * pool2.length)]];
+}
+var mult = simMult(skill);
+targets.forEach(function (t) {
+var m = mult;
+if (/ドリーム/.test(name) && t.sleepUntil <= now) m = 1;
+if (/イーター/.test(name) && !t.poison) m = 1;
+dealDamage(u, t, u.power * m * attrMod(u.attr, t.attr), now);
+if (skind && t.alive && simRoll(skill.prob)) applyStatus(t, skind, now, u);
+});
+if (/ドレイン/.test(name)) u.hp = Math.min(u.power, u.hp + u.power * 0.3);
+}
+var hpA = 0, hpB = 0, maxA = 0, maxB = 0;
+units.forEach(function (u) {
+if (u.side === 0) { hpA += Math.max(0, u.hp); maxA += u.power; }
+else { hpB += Math.max(0, u.hp); maxB += u.power; }
+});
+var aceA = units.filter(function (u) { return u.side === 0; })
+.reduce(function (m, x) { return x.power > m.power ? x : m; });
+var aceB = units.filter(function (u) { return u.side === 1; })
+.reduce(function (m, x) { return x.power > m.power ? x : m; });
+return { winA: hpA / maxA > hpB / maxB, hpRatioA: hpA / maxA, hpRatioB: hpB / maxB,
+aceAliveA: aceA.alive, aceAliveB: aceB.alive, aceNameA: aceA.name, aceNameB: aceB.name };
+}
+function runSimulation(infosA, infosB, attackSide, trials) {
+var stats = { sleepHit: 0, stunHit: 0, poisonHit: 0 };
+var wins = 0, aceA = 0, aceB = 0, hpA = 0, hpB = 0, aceNameA = "", aceNameB = "";
+for (var i = 0; i < trials; i++) {
+var r = simulateBattle(infosA, infosB, attackSide, stats);
+if (r.winA) wins++;
+if (r.aceAliveA) aceA++;
+if (r.aceAliveB) aceB++;
+hpA += r.hpRatioA; hpB += r.hpRatioB;
+aceNameA = r.aceNameA; aceNameB = r.aceNameB;
+}
+return { winRate: wins / trials * 100, aceAliveA: aceA / trials * 100,
+aceAliveB: aceB / trials * 100, hpA: hpA / trials * 100, hpB: hpB / trials * 100,
+aceNameA: aceNameA, aceNameB: aceNameB,
+sleepPer: stats.sleepHit / trials, stunPer: stats.stunHit / trials,
+poisonPer: stats.poisonHit / trials, trials: trials };
+}
 function analyzeMatchup(a, b, compA, compB) {
 var infosA = compA.chars.map(charInfo);
 var infosB = compB.chars.map(charInfo);
+var sim = runSimulation(infosA, infosB, predSide === "defense" ? 1 : 0, 1000);
 var lines = [];
 var effA = weightedEff(infosA, infosB);
 var effB = weightedEff(infosB, infosA);
@@ -2160,7 +2453,12 @@ var ordered = lines.slice(0, 4).concat(ptsLines).concat(lines.slice(4));
 ordered.push("※スキル発動は戦闘AI任せで確率要素も大きいため、分析は目安です。");
 var topA = infosA.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
 var topB = infosB.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
-return { text: ordered.join("\n"), effA: effA, effB: effB,
+var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%（" + sim.trials + "回試行）",
+"・" + a.name + "単騎" + sim.aceNameA + "生存率 " + sim.aceAliveA.toFixed(0) + "% / " + b.name + "単騎" + sim.aceNameB + "生存率 " + sim.aceAliveB.toFixed(0) + "%",
+"・平均残HP " + sim.hpA.toFixed(0) + "% vs " + sim.hpB.toFixed(0) + "%、状態異常ヒット平均 睡眠" + sim.sleepPer.toFixed(1) + "回/スタン" + sim.stunPer.toFixed(1) + "回/毒" + sim.poisonPer.toFixed(1) + "回",
+"※仮定: 対象は前衛ランダム、スキルは使用可能からランダム（EX優先）、ダメージ=戦力×倍率×属性相性。実戦と比べて調整します"];
+ordered = ordered.slice(0, 4).concat(simLines).concat(ordered.slice(4));
+return { text: ordered.join("\n"), effA: effA, effB: effB, winRate: sim.winRate,
 aceA: topA.ch.power * attrMod(topA.ch.attr, topB.ch.attr),
 aceB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr),
 aceNameA: shortName(topA.ch.name), aceNameB: shortName(topB.ch.name),
