@@ -2809,7 +2809,7 @@ return { text: ordered.join("\n"), effA: effA, effB: effB};
                 if ((g.event === ev || g.event === "野望＆統一") && (g.updated || 0) > latest[ev]) latest[ev] = g.updated || 0;
               });
             });
-            scoutTab = latest["統一"] > latest["野望"] ? "統一" : "野望";
+            scoutTab = "野望";
           }
           scoutEnsureSel();
           renderScoutGuilds();
