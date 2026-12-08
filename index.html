@@ -1830,7 +1830,7 @@
           var members = predEnemyMembers();
           predFill(predEnemyNameEl, members.map(function (m) { return m.name; }), predEnemyNameEl.value);
           predFillPowers(predEnemyNameEl, predEnemyPowerEl, members);
-          if (!predRestored && predSaved) {
+          if (!predRestored && predSaved && predData.own.length) {
             predRestored = true;
             if (predSaved.own) { predOwnNameEl.value = predSaved.own; predFillPowers(predOwnNameEl, predOwnPowerEl, predData.own); if (predSaved.ownPower) predOwnPowerEl.value = predSaved.ownPower; }
             if (predSaved.guild) { predEnemyGuildEl.value = predSaved.guild; predFill(predEnemyNameEl, predEnemyMembers().map(function (m) { return m.name; }), predSaved.enemy); predFillPowers(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers()); if (predSaved.enemyPower) predEnemyPowerEl.value = predSaved.enemyPower; }
@@ -1861,7 +1861,6 @@
           }).join("");
         }
         function renderPrediction() {
-          if (predRestored) predSaveSel();
           var a = predSelected(predOwnNameEl, predOwnPowerEl, predData.own);
           var b = predSelected(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers());
           if (!a || !b) {
@@ -2523,6 +2522,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             renderPrediction();
           });
           predEnemyPowerEl.addEventListener("change", renderPrediction);
+          [predOwnNameEl, predOwnPowerEl, predEnemyGuildEl, predEnemyNameEl, predEnemyPowerEl].forEach(function (el) {
+            if (el) el.addEventListener("change", function () { setTimeout(predSaveSel, 0); });
+          });
           var predFatigueEl = document.getElementById("predFatigue");
           var predFatigueValEl = document.getElementById("predFatigueVal");
           if (predFatigueEl) {
@@ -2536,7 +2538,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           var sideBtns = document.querySelectorAll(".pred-side-btn");
           for (var sbi = 0; sbi < sideBtns.length; sbi++) {
             sideBtns[sbi].addEventListener("click", function () {
-              predSide = this.getAttribute("data-pred-side");
+              predSide = this.getAttribute("data-pred-side"); setTimeout(predSaveSel, 0);
               for (var j = 0; j < sideBtns.length; j++) {
                 sideBtns[j].classList.toggle("is-active", sideBtns[j] === this);
               }
@@ -3830,7 +3832,7 @@ try {
       var targetY = saved.y, tries = 0;
       var restoreY = function () {
         window.scrollTo(0, targetY);
-        if (++tries < 40 && Math.abs(window.scrollY - targetY) > 4) setTimeout(restoreY, 150);
+        if (++tries < 80 && Math.abs(window.scrollY - targetY) > 4) setTimeout(restoreY, 150);
       };
       restoreY();
       window.addEventListener("load", restoreY);
