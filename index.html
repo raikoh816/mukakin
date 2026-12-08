@@ -2317,7 +2317,6 @@ lines.push("");
 lines.push("編成タイプ:");
 lines.push(a.name + "＝" + archetype(infosA));
 lines.push(b.name + "＝" + archetype(infosB));
-lines.push("属性加重の実効戦力: " + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万（6キャラの属性×戦力で計算" + (predFatigue ? "、敵疲労度" + predFatigue + "%込み" : "") + "）");
 // TU順（前衛4人、最速アクティブ基準）
 var acts = [];
 infosA.slice(0, 4).forEach(function (inf, i) {
@@ -2331,8 +2330,8 @@ var tus = inf.live.filter(function (s) { return s.kind === "active" && s.tu!== n
 if (tus.length) acts.push({ side: "敵", name: shortName(inf.ch.name), tu: (predSide === "defense" && i === 0) ? 0 : Math.min.apply(null, tus)});
 });
 acts.sort(function (x, y) { return x.tu - y.tu;});
-lines.push("行動順の目安（" + (predSide === "attack" ? "自ギルド攻め・左端が先行" : "自ギルド守り・敵の左端が先行") + "、以降TU順）: " +
-acts.slice(0, 6).map(function (x) { return x.side + "・" + x.name + "(" + x.tu + "TU)";}).join(" → "));
+lines.push("行動順の目安（" + (predSide === "attack" ? "自ギルド攻め・左端が先行" : "自ギルド守り・敵の左端が先行") + "、以降TU順）:");
+acts.slice(0, 6).forEach(function (x, xi) { lines.push("・" + (xi + 1) + ". " + x.side + "・" + x.name + "（" + x.tu + "TU）"); });
 // キースキル列挙（星込み発動率）
 function keySkills(infos, label) {
 var out = [];
