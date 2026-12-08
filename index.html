@@ -1795,6 +1795,18 @@
           var g = predData.enemyGuilds[predEnemyGuildEl.value];
           return g ? g.members : [];
         }
+        var predSaved = null;
+        try { predSaved = JSON.parse(localStorage.getItem("shrinePredSel") || "null"); } catch (e) {}
+        var predRestored = false;
+        function predSaveSel() {
+          try {
+            localStorage.setItem("shrinePredSel", JSON.stringify({
+              own: predOwnNameEl.value, ownPower: predOwnPowerEl.value,
+              guild: predEnemyGuildEl.value, enemy: predEnemyNameEl.value, enemyPower: predEnemyPowerEl.value,
+              side: predSide, fatigue: predFatigue
+            }));
+          } catch (e) {}
+        }
         function renderPredictionOptions() {
           if (!scoutGroups) return;
           var own = [], enemyGuilds = [];
@@ -1818,6 +1830,13 @@
           var members = predEnemyMembers();
           predFill(predEnemyNameEl, members.map(function (m) { return m.name; }), predEnemyNameEl.value);
           predFillPowers(predEnemyNameEl, predEnemyPowerEl, members);
+          if (!predRestored && predSaved) {
+            predRestored = true;
+            if (predSaved.own) { predOwnNameEl.value = predSaved.own; predFillPowers(predOwnNameEl, predOwnPowerEl, predData.own); if (predSaved.ownPower) predOwnPowerEl.value = predSaved.ownPower; }
+            if (predSaved.guild) { predEnemyGuildEl.value = predSaved.guild; predFill(predEnemyNameEl, predEnemyMembers().map(function (m) { return m.name; }), predSaved.enemy); predFillPowers(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers()); if (predSaved.enemyPower) predEnemyPowerEl.value = predSaved.enemyPower; }
+            if (predSaved.side) { predSide = predSaved.side; var sbs = document.querySelectorAll(".pred-side-btn"); for (var sbi2 = 0; sbi2 < sbs.length; sbi2++) sbs[sbi2].classList.toggle("is-active", sbs[sbi2].getAttribute("data-pred-side") === predSide); }
+            if (typeof predSaved.fatigue === "number") { predFatigue = predSaved.fatigue; var pf = document.getElementById("predFatigue"); var pfv = document.getElementById("predFatigueVal"); if (pf) pf.value = predFatigue; if (pfv) pfv.textContent = predFatigue + "%（" + Math.round(predFatigue / 1.25) + "部隊分）"; }
+          }
           renderPrediction();
         }
         function predSelected(nameEl, powerEl, members) {
@@ -1842,6 +1861,7 @@
           }).join("");
         }
         function renderPrediction() {
+          if (predRestored) predSaveSel();
           var a = predSelected(predOwnNameEl, predOwnPowerEl, predData.own);
           var b = predSelected(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers());
           if (!a || !b) {
