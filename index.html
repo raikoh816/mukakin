@@ -1864,15 +1864,15 @@
             var compB = findComp(b.guild, b.member, b.total);
             if (compA && compB) {
               var an = analyzeMatchup(a, b, compA, compB);
-              predNoteEl.textContent = a.name + ": " + attrBreakdown(compA) + " → " + fmtNum(Math.round(an.effA)) + "万\n"
-                + b.name + ": " + attrBreakdown(compB) + " → " + fmtNum(Math.round(an.effB)) + "万\n"
-                + "※属性の噛み合いで実効が増減します（有利×1.25／不利×0.8）";
-              if (an.effA >= an.effB) {
-                predResultEl.textContent = "予想: 勝ち\nキャラ単位実効\n" + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万";
+              predNoteEl.textContent = a.name + "単騎 " + an.aceNameA + " " + fmtNum(Math.round(an.acePowA)) + "万(" + an.aceAttrA + ") → " + fmtNum(Math.round(an.aceA)) + "万\n"
+                + b.name + "単騎 " + an.aceNameB + " " + fmtNum(Math.round(an.acePowB)) + "万(" + an.aceAttrB + ") → " + fmtNum(Math.round(an.aceB)) + "万\n"
+                + "※単騎＝一番強いキャラの戦力×属性相性（有利×1.25／不利×0.8）。部隊全体の属性加重は下の分析に表示";
+              if (an.aceA >= an.aceB) {
+                predResultEl.textContent = "予想: 勝ち\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万";
                 logic += "\n\n" + an.text;
               } else {
-                var needPct2 = (1 - an.effA / an.effB) * 100;
-                predResultEl.textContent = "予想: 負け\nキャラ単位実効\n" + fmtNum(Math.round(an.effA)) + "万 vs " + fmtNum(Math.round(an.effB)) + "万";
+                var needPct2 = (1 - an.aceA / an.aceB) * 100;
+                predResultEl.textContent = "予想: 負け\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万";
                 logic += "\n逆転条件: 相手に " + needPct2.toFixed(1) + "% 以上のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます。";
                 logic += "\n\n" + an.text;
               }
@@ -2158,7 +2158,14 @@ pts.slice(0, 10).forEach(function (p) { ptsLines.push("・" + p);});
 // 編成タイプ（先頭行）の直後に判定ポイント、その後に実効・行動順・キースキル
 var ordered = lines.slice(0, 4).concat(ptsLines).concat(lines.slice(4));
 ordered.push("※スキル発動は戦闘AI任せで確率要素も大きいため、分析は目安です。");
-return { text: ordered.join("\n"), effA: effA, effB: effB};
+var topA = infosA.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
+var topB = infosB.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
+return { text: ordered.join("\n"), effA: effA, effB: effB,
+aceA: topA.ch.power * attrMod(topA.ch.attr, topB.ch.attr),
+aceB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr),
+aceNameA: shortName(topA.ch.name), aceNameB: shortName(topB.ch.name),
+acePowA: topA.ch.power, acePowB: topB.ch.power,
+aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
 }
 
         if (predOwnNameEl) {
