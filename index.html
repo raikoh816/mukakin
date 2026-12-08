@@ -1846,10 +1846,7 @@
           var modB = attrMod(b.attr, a.attr);
           var effA = a.total * modA;
           var effB = b.total * modB;
-          var logic = "相性: 光<緑<闇<光（有利1.25倍／不利0.8倍）\n"
-            + a.name + " 実効 " + fmtNum(Math.round(effA)) + "万 = " + fmtNum(a.total) + "万 × " + modA + "（" + a.attr + " vs " + b.attr + "）\n"
-            + b.name + " 実効 " + fmtNum(Math.round(effB)) + "万 = " + fmtNum(b.total) + "万 × " + modB + "（" + b.attr + " vs " + a.attr + "）\n"
-            + "※上の実効は最強キャラの属性で代表させた近似です。キャラ単位実効は、6キャラ全員分の「戦力×属性相性」（相手の属性構成で加重）の合計です。";
+          var logic = "";
           var baseNeedLine = "";
           if (effA >= effB) {
             predResultEl.textContent = "予想: 勝ち\n実効\n" + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万";
@@ -2264,8 +2261,8 @@ if (/ドレイン/.test(name)) u.hp = Math.min(u.power * 10, u.hp + u.power * 3)
 }
 var hpA = 0, hpB = 0, maxA = 0, maxB = 0;
 units.forEach(function (u) {
-if (u.side === 0) { hpA += Math.max(0, u.hp); maxA += u.power; }
-else { hpB += Math.max(0, u.hp); maxB += u.power; }
+if (u.side === 0) { hpA += Math.max(0, u.hp); maxA += u.power * 10; }
+else { hpB += Math.max(0, u.hp); maxB += u.power * 10; }
 });
 var aceA = units.filter(function (u) { return u.side === 0; })
 .reduce(function (m, x) { return x.power > m.power ? x : m; });
