@@ -577,6 +577,18 @@
       .pred-logic .pl-bullet { padding-left: 1.1em; text-indent: -1.1em; margin-top: 4px; }
       .pred-logic .pl-gap { height: 8px; }
       .pred-logic b { color: var(--ink); }
+      .rev-card { padding: 18px; text-align: left; min-height: 320px; }
+      .rev-card h3 { margin: 0 0 4px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.05rem; text-align: center; }
+      .rev-btn { display: block; width: 100%; font: inherit; font-weight: 800; font-size: .95rem; padding: 10px 6px; border-radius: 999px; border: 1.5px solid #b3543f; background: #b3543f; color: #fff; cursor: pointer; margin: 6px 0 4px; }
+      .rev-status { text-align: center; font-size: .85rem; color: var(--ink-soft); margin: 8px 0; min-height: 1.2em; }
+      .rev-row { display: flex; align-items: baseline; gap: 8px; padding: 8px 2px; border-bottom: 1px dashed var(--card-edge); font-variant-numeric: tabular-nums; }
+      .rev-row:last-child { border-bottom: none; }
+      .rev-name { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: .92rem; }
+      .rev-name small { display: block; font-weight: 400; font-size: .78rem; color: var(--ink-soft); }
+      .rev-win { flex: none; font-weight: 800; font-size: 1.05rem; }
+      .rev-need { flex: none; text-align: right; font-size: .82rem; color: var(--ink-soft); min-width: 118px; }
+      .rev-need b { color: var(--vermillion); }
+      .rev-note { font-size: .78rem; line-height: 1.6; color: var(--ink-soft); margin-top: 8px; }
 
       /* ---------- ガチャカウンター ---------- */
       .gacha-card { padding: 18px; margin-bottom: 12px; }
@@ -768,6 +780,7 @@
         <button type="button" data-goto="scout-h">🔭 野望・統一対戦相手データ</button>
         <button type="button" data-goto="debuff-h">🧮 デバフ計算機</button>
         <button type="button" data-goto="pred-h">🎯 勝負予想</button>
+        <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
         <button type="button" data-goto="raid-h">⚔ レイド</button>
         <button type="button" data-goto="gacha-h">🎰 ガチャ天井カウンター</button>
         <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
@@ -962,6 +975,25 @@
           </div>
           <p id="predReverse" style="margin:2px 0 8px;text-align:center;font-weight:700"></p>
           <div class="pred-logic" id="predLogic" style="display:none"></div>
+        </div>
+      </section>
+
+      <!-- 逆引き勝敗予想 -->
+      <section aria-label="逆引き勝敗予想" id="rev-h">
+        <div class="card rev-card">
+          <h3>逆引き勝敗予想</h3>
+          <p class="pred-desc">敵の部隊を選ぶと、自ギルドの2,000万超部隊を全部当てて、勝率と「勝率80%になる敵疲労度」を出します。攻め／守りは勝負予想の切替を共用、味方の疲労度は0%固定です。</p>
+          <div class="pred-row"><label for="revEnemyGuild">敵ギルド</label><select id="revEnemyGuild"></select></div>
+          <div class="pred-row"><label for="revEnemyName">敵 名前</label><select id="revEnemyName"></select></div>
+          <div class="pred-row"><label for="revEnemyPower">敵 戦力</label><select id="revEnemyPower"></select></div>
+          <div style="margin:8px 0 4px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="revFatigue" style="font-weight:700">敵の疲労度</label><span id="revFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
+            <input type="range" id="revFatigue" min="0" max="100" step="1.25" value="0" style="width:100%;height:36px;margin:2px 0 0">
+          </div>
+          <button type="button" class="rev-btn" id="revCalcBtn">この敵で逆引き計算する</button>
+          <p class="rev-status" id="revStatus">敵の部隊を選ぶと計算します</p>
+          <div id="revList"></div>
+          <p class="rev-note">※各部隊300回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。</p>
         </div>
       </section>
 
@@ -1843,6 +1875,7 @@
             if (typeof predSaved.ownFatigue === "number") { predOwnFatigue = predSaved.ownFatigue; var pof = document.getElementById("predOwnFatigue"); var pofv = document.getElementById("predOwnFatigueVal"); if (pof) pof.value = predOwnFatigue; if (pofv) pofv.textContent = predOwnFatigue + "%（" + Math.round(predOwnFatigue / 1.25) + "部隊分）"; }
             if (typeof predSaved.fatigue === "number") { predFatigue = predSaved.fatigue; var pf = document.getElementById("predFatigue"); var pfv = document.getElementById("predFatigueVal"); if (pf) pf.value = predFatigue; if (pfv) pfv.textContent = predFatigue + "%（" + Math.round(predFatigue / 1.25) + "部隊分）"; }
           }
+          revSyncOptions();
           renderPrediction();
         }
         function predSelected(nameEl, powerEl, members) {
@@ -1936,6 +1969,7 @@ var byImage = {};
 res[0].forEach(function (c) { byImage[c.image] = c;});
 analysisData = { cards: byImage, squads: res[1].squads || {}};
 renderPrediction();
+if (typeof revOnDataReady === "function") revOnDataReady();
 }).catch(function () { analysisLoading = false;});
 }
 function findComp(guild, member, total) {
@@ -2527,13 +2561,18 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             predFill(predEnemyNameEl, members.map(function (m) { return m.name; }), "");
             predFillPowers(predEnemyNameEl, predEnemyPowerEl, members);
             renderPrediction();
+            revSyncFromPred();
           });
           predEnemyNameEl.addEventListener("change", function () {
             predEnemyPowerEl.value = "";
             predFillPowers(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers());
             renderPrediction();
+            revSyncFromPred();
           });
-          predEnemyPowerEl.addEventListener("change", renderPrediction);
+          predEnemyPowerEl.addEventListener("change", function () {
+            renderPrediction();
+            revSyncFromPred();
+          });
           [predOwnNameEl, predOwnPowerEl, predEnemyGuildEl, predEnemyNameEl, predEnemyPowerEl].forEach(function (el) {
             if (el) el.addEventListener("change", function () { setTimeout(predSaveSel, 0); });
           });
@@ -2564,8 +2603,232 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
                 sideBtns[j].classList.toggle("is-active", sideBtns[j] === this);
               }
               renderPrediction();
+              if (revComputed) revScheduleCalc(50);
             });
           }
+        }
+
+        /* ---------- 逆引き勝敗予想 ---------- */
+        var revGuildEl = document.getElementById("revEnemyGuild");
+        var revNameEl = document.getElementById("revEnemyName");
+        var revPowerEl = document.getElementById("revEnemyPower");
+        var revFatigueEl = document.getElementById("revFatigue");
+        var revFatigueValEl = document.getElementById("revFatigueVal");
+        var revStatusEl = document.getElementById("revStatus");
+        var revListEl = document.getElementById("revList");
+        var revCalcBtnEl = document.getElementById("revCalcBtn");
+        var REV_TRIALS = 300;
+        var revFatigue = 0; // 敵疲労度%（1.25刻み）
+        var revComputed = false;
+        var revPending = false;
+        var revCache = {}; // enemyKey|side|entryKey|疲労部隊数 -> 勝率
+        var revJob = null;
+        var revTimer = null;
+        function revMembers() {
+          var g = predData.enemyGuilds[revGuildEl.value];
+          return g ? g.members : [];
+        }
+        function revSyncOptions() {
+          if (!revGuildEl) return;
+          if (predData.enemyGuilds.length) {
+            predFill(revGuildEl, predData.enemyGuilds.map(function (g) { return g.label; }), revGuildEl.value);
+          } else {
+            revGuildEl.innerHTML = "<option value=\"\">対戦相手データなし</option>";
+          }
+          if (!revGuildEl.dataset.init && predEnemyGuildEl.value !== "") {
+            revGuildEl.dataset.init = "1";
+            revSyncFromPred(true);
+            return;
+          }
+          predFill(revNameEl, revMembers().map(function (m) { return m.name; }), revNameEl.value);
+          predFillPowers(revNameEl, revPowerEl, revMembers());
+        }
+        function revSyncFromPred(noCalc) {
+          if (!revGuildEl || !predData.enemyGuilds.length) return;
+          revGuildEl.value = predEnemyGuildEl.value;
+          predFill(revNameEl, revMembers().map(function (m) { return m.name; }), predEnemyNameEl.value);
+          predFillPowers(revNameEl, revPowerEl, revMembers());
+          if (predEnemyPowerEl.value !== "") revPowerEl.value = predEnemyPowerEl.value;
+          if (!noCalc && revComputed) revScheduleCalc(50);
+        }
+        function revSyncToPred() {
+          predEnemyGuildEl.value = revGuildEl.value;
+          predFill(predEnemyNameEl, predEnemyMembers().map(function (m) { return m.name; }), revNameEl.value);
+          predFillPowers(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers());
+          if (revPowerEl.value !== "") predEnemyPowerEl.value = revPowerEl.value;
+          renderPrediction();
+          predSaveSel();
+        }
+        function revOnDataReady() {
+          if (revPending) { revPending = false; revScheduleCalc(50); }
+        }
+        function revScheduleCalc(delay) {
+          if (revTimer) clearTimeout(revTimer);
+          revStatusEl.textContent = "計算中…";
+          revTimer = setTimeout(revCalc, delay || 50);
+        }
+        function revCalc() {
+          var enemy = predSelected(revNameEl, revPowerEl, revMembers());
+          if (!enemy) { revStatusEl.textContent = "対戦相手を選んでください"; return; }
+          loadAnalysisData();
+          if (!analysisData) {
+            revPending = true;
+            revStatusEl.textContent = "編成データを読み込み中…";
+            return;
+          }
+          var compB = findComp(enemy.guild, enemy.member, enemy.total);
+          if (!compB) {
+            revComputed = false;
+            revListEl.innerHTML = "";
+            revStatusEl.textContent = "この敵部隊は編成データ未登録のため計算できません";
+            return;
+          }
+          var entries = [];
+          predData.own.forEach(function (m) {
+            m.squads.forEach(function (sq, si) {
+              if (sq.total >= 2000) {
+                entries.push({ name: m.name, member: m.member, guild: m.guild,
+                  total: sq.total, attr: sq.attr, label: sq.label });
+              }
+            });
+          });
+          if (!entries.length) {
+            revStatusEl.textContent = "自ギルドの2,000万超部隊が登録されていません";
+            return;
+          }
+          var infosB = compB.chars.map(charInfo);
+          revJob = {
+            enemy: enemy, infosB: infosB, entries: entries, i: 0, cur: null, results: [],
+            sliderSquads: Math.round(revFatigue / 1.25),
+            attackSide: predSide === "defense" ? 1 : 0,
+            enemyKey: enemy.guild + "|" + enemy.member + "|" + enemy.total + "|" + predSide
+          };
+          revComputed = true;
+          revStatusEl.textContent = "計算中…（0/" + entries.length + "部隊）";
+          setTimeout(revStepLoop, 0);
+        }
+        function revWinAt(job, entry, infosA, squads) {
+          var key = job.enemyKey + "|" + entry.member + "|" + entry.total + "|" + squads;
+          if (revCache[key] !== undefined) return revCache[key];
+          var scale = 1 - squads * 1.25 / 100;
+          var infosBf = job.infosB.map(function (inf) {
+            var ch2 = {}; for (var k in inf.ch) ch2[k] = inf.ch[k];
+            ch2.power = (inf.ch.power || 0) * scale;
+            var c2 = {}; for (var k2 in inf) c2[k2] = inf[k2]; c2.ch = ch2; return c2;
+          });
+          var wr = runSimulation(infosA, infosBf, job.attackSide, REV_TRIALS).winRate;
+          revCache[key] = wr;
+          return wr;
+        }
+        function revStepLoop() {
+          var job = revJob;
+          if (!job) return;
+          var deadline = Date.now() + 50;
+          while (job.i < job.entries.length) {
+            revAdvance(job);
+            if (Date.now() >= deadline) break;
+          }
+          if (job.i < job.entries.length) {
+            revStatusEl.textContent = "計算中…（" + job.i + "/" + job.entries.length + "部隊）";
+            setTimeout(revStepLoop, 0);
+          } else {
+            revRender(job);
+            revJob = null;
+          }
+        }
+        function revAdvance(job) {
+          var entry = job.entries[job.i];
+          if (!job.cur) {
+            var compA = findComp(entry.guild, entry.member, entry.total);
+            if (!compA) {
+              job.results.push({ entry: entry, noComp: true, win: -1, need: null });
+              job.i++;
+              return;
+            }
+            job.cur = { infosA: compA.chars.map(charInfo), stage: "slider",
+              winSlider: null, win0: null, lo: 0, hi: 80, need: null };
+            return;
+          }
+          var cur = job.cur;
+          if (cur.stage === "slider") {
+            cur.winSlider = revWinAt(job, entry, cur.infosA, job.sliderSquads);
+            if (job.sliderSquads === 0) { cur.win0 = cur.winSlider; cur.stage = "judge"; }
+            else cur.stage = "zero";
+          } else if (cur.stage === "zero") {
+            cur.win0 = revWinAt(job, entry, cur.infosA, 0);
+            cur.stage = "judge";
+          } else if (cur.stage === "judge") {
+            if (cur.win0 >= 80) { cur.need = 0; revFinish(job, entry, cur); }
+            else cur.stage = "search";
+          } else if (cur.stage === "search") {
+            if (cur.hi - cur.lo <= 1) {
+              cur.need = cur.hi;
+              revFinish(job, entry, cur);
+            } else {
+              var mid = Math.floor((cur.lo + cur.hi) / 2);
+              if (revWinAt(job, entry, cur.infosA, mid) >= 80) cur.hi = mid;
+              else cur.lo = mid;
+            }
+          }
+        }
+        function revFinish(job, entry, cur) {
+          job.results.push({ entry: entry, win: cur.winSlider, win0: cur.win0, need: cur.need });
+          job.cur = null;
+          job.i++;
+        }
+        function revRender(job) {
+          var rows = job.results.slice().sort(function (a, b) { return b.win - a.win; });
+          var fatiguePct = job.sliderSquads * 1.25;
+          revStatusEl.textContent = job.enemy.name + " " + fmtNum(job.enemy.total) + "万（" + job.enemy.attr + "）に対して"
+            + (predSide === "defense" ? "守り" : "攻め") + "・敵疲労度" + fatiguePct + "%での勝率（各" + REV_TRIALS + "回試行）";
+          revListEl.innerHTML = rows.map(function (r) {
+            var head = "<div class=\"rev-name\">" + escHtml(r.entry.name)
+              + "<small>" + escHtml(r.entry.label) + "</small></div>";
+            if (r.noComp) {
+              return "<div class=\"rev-row\">" + head
+                + "<div class=\"rev-win\">—</div>"
+                + "<div class=\"rev-need\">編成データ未登録</div></div>";
+            }
+            var needHtml;
+            if (r.need === 0) {
+              needHtml = "<b>そのまま</b><br>疲労度0%で80%以上";
+            } else if (r.need >= 80) {
+              needHtml = "80%到達は困難";
+            } else {
+              var rest = r.need - job.sliderSquads;
+              needHtml = "疲労度<b>" + (r.need * 1.25) + "%</b>（" + r.need + "部隊分）で80%"
+                + (rest > 0 ? "<br>あと" + rest + "部隊分" : "<br>到達済み");
+            }
+            return "<div class=\"rev-row\">" + head
+              + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
+              + "<div class=\"rev-need\">" + needHtml + "</div></div>";
+          }).join("");
+        }
+        if (revGuildEl) {
+          revGuildEl.addEventListener("change", function () {
+            revNameEl.value = "";
+            revPowerEl.value = "";
+            predFill(revNameEl, revMembers().map(function (m) { return m.name; }), "");
+            predFillPowers(revNameEl, revPowerEl, revMembers());
+            revSyncToPred();
+            revScheduleCalc(300);
+          });
+          revNameEl.addEventListener("change", function () {
+            revPowerEl.value = "";
+            predFillPowers(revNameEl, revPowerEl, revMembers());
+            revSyncToPred();
+            revScheduleCalc(300);
+          });
+          revPowerEl.addEventListener("change", function () {
+            revSyncToPred();
+            revScheduleCalc(300);
+          });
+          revFatigueEl.addEventListener("input", function () {
+            revFatigue = parseFloat(this.value) || 0;
+            revFatigueValEl.textContent = revFatigue + "%（" + Math.round(revFatigue / 1.25) + "部隊分）";
+            if (revComputed) revScheduleCalc(400);
+          });
+          revCalcBtnEl.addEventListener("click", function () { revScheduleCalc(50); });
         }
 
         /* ---------- レイドカウントダウン ---------- */
