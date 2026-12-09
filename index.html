@@ -955,6 +955,8 @@
           <p class="pred-result" id="predResult">データ読み込み中…</p>
           <p class="pred-note" id="predNote"></p>
           <div style="margin:8px 0 4px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="predOwnFatigue" style="font-weight:700">味方の疲労度</label><span id="predOwnFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
+            <input type="range" id="predOwnFatigue" min="0" max="100" step="1.25" value="0" style="width:100%;height:36px;margin:2px 0 6px">
             <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="predFatigue" style="font-weight:700">敵の疲労度</label><span id="predFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
             <input type="range" id="predFatigue" min="0" max="100" step="1.25" value="0" style="width:100%;height:36px;margin:2px 0 0">
           </div>
@@ -1760,7 +1762,7 @@
         var predNoteEl = document.getElementById("predNote");
         var predLogicEl = document.getElementById("predLogic");
         var predData = { own: [], enemyGuilds: [] };
-        var predSide = "attack"; var predFatigue = 0; // attack=自ギルド攻め / defense=自ギルド守り // own: [{name, squads:[{total,attr,label}]}], enemyGuilds: [{label, members:[...]}]
+        var predSide = "attack"; var predFatigue = 0; var predOwnFatigue = 0; // attack=自ギルド攻め / defense=自ギルド守り // own: [{name, squads:[{total,attr,label}]}], enemyGuilds: [{label, members:[...]}]
         var ATTR_BEATS = { "緑": "光", "闇": "緑", "光": "闇" }; // 光<緑<闇<光
         function attrMod(a, b) {
           if (a === b) return 1;
@@ -1806,7 +1808,7 @@
             localStorage.setItem("shrinePredSel", JSON.stringify({
               own: predOwnNameEl.value, ownPower: predOwnPowerEl.value,
               guild: predEnemyGuildEl.value, enemy: predEnemyNameEl.value, enemyPower: predEnemyPowerEl.value,
-              side: predSide, fatigue: predFatigue
+              side: predSide, fatigue: predFatigue, ownFatigue: predOwnFatigue
             }));
           } catch (e) {}
         }
@@ -1838,6 +1840,7 @@
             if (predSaved.own) { predOwnNameEl.value = predSaved.own; predFillPowers(predOwnNameEl, predOwnPowerEl, predData.own); if (predSaved.ownPower) predOwnPowerEl.value = predSaved.ownPower; }
             if (predSaved.guild) { predEnemyGuildEl.value = predSaved.guild; predFill(predEnemyNameEl, predEnemyMembers().map(function (m) { return m.name; }), predSaved.enemy); predFillPowers(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers()); if (predSaved.enemyPower) predEnemyPowerEl.value = predSaved.enemyPower; }
             if (predSaved.side) { predSide = predSaved.side; var sbs = document.querySelectorAll(".pred-side-btn"); for (var sbi2 = 0; sbi2 < sbs.length; sbi2++) sbs[sbi2].classList.toggle("is-active", sbs[sbi2].getAttribute("data-pred-side") === predSide); }
+            if (typeof predSaved.ownFatigue === "number") { predOwnFatigue = predSaved.ownFatigue; var pof = document.getElementById("predOwnFatigue"); var pofv = document.getElementById("predOwnFatigueVal"); if (pof) pof.value = predOwnFatigue; if (pofv) pofv.textContent = predOwnFatigue + "%（" + Math.round(predOwnFatigue / 1.25) + "部隊分）"; }
             if (typeof predSaved.fatigue === "number") { predFatigue = predSaved.fatigue; var pf = document.getElementById("predFatigue"); var pfv = document.getElementById("predFatigueVal"); if (pf) pf.value = predFatigue; if (pfv) pfv.textContent = predFatigue + "%（" + Math.round(predFatigue / 1.25) + "部隊分）"; }
           }
           renderPrediction();
@@ -2326,12 +2329,18 @@ function analyzeMatchup(a, b, compA, compB) {
 var infosA = compA.chars.map(charInfo);
 var infosB = compB.chars.map(charInfo);
 var fatigueScale = 1 - predFatigue / 100;
+var ownScale = 1 - predOwnFatigue / 100;
+var infosAf = infosA.map(function (inf) {
+var ch2 = {}; for (var k in inf.ch) ch2[k] = inf.ch[k];
+ch2.power = (inf.ch.power || 0) * ownScale;
+var c2 = {}; for (var k2 in inf) c2[k2] = inf[k2]; c2.ch = ch2; return c2;
+});
 var infosBf = infosB.map(function (inf) {
 var ch2 = {}; for (var k in inf.ch) ch2[k] = inf.ch[k];
 ch2.power = (inf.ch.power || 0) * fatigueScale;
 var c2 = {}; for (var k2 in inf) c2[k2] = inf[k2]; c2.ch = ch2; return c2;
 });
-var sim = runSimulation(infosA, infosBf, predSide === "defense" ? 1 : 0, 1000);
+var sim = runSimulation(infosAf, infosBf, predSide === "defense" ? 1 : 0, 1000);
 var lines = [];
 var effA = weightedEff(infosA, infosB);
 var effB = weightedEff(infosBf, infosA);
@@ -2490,13 +2499,13 @@ var ordered = lines.slice(0, 4).concat(ptsLines).concat(lines.slice(4));
 ordered.push("※スキル発動は戦闘AI任せで確率要素も大きいため、分析は目安です。");
 var topA = infosA.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
 var topB = infosB.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
-var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%（" + sim.trials + "回試行、敵疲労度" + predFatigue + "%）",
+var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%（" + sim.trials + "回試行、味方疲労度" + predOwnFatigue + "%・敵疲労度" + predFatigue + "%）",
 "・" + a.name + "単騎" + sim.aceNameA + "生存率 " + sim.aceAliveA.toFixed(0) + "% / " + b.name + "単騎" + sim.aceNameB + "生存率 " + sim.aceAliveB.toFixed(0) + "%",
 "・平均残HP " + sim.hpA.toFixed(0) + "% vs " + sim.hpB.toFixed(0) + "%、状態異常ヒット平均 睡眠" + sim.sleepPer.toFixed(1) + "回/スタン" + sim.stunPer.toFixed(1) + "回/毒" + sim.poisonPer.toFixed(1) + "回",
 "※仮定: 対象は前衛ランダム、スキルは使用可能からランダム（EX優先）、ダメージ=戦力×倍率×属性相性、HP=戦力×10（実戦リプレイで校正中）"];
 ordered = ordered.slice(0, 4).concat(simLines).concat(ordered.slice(4));
 return { text: ordered.join("\n"), effA: effA, effB: effB, winRate: sim.winRate,
-aceA: topA.ch.power * attrMod(topA.ch.attr, topB.ch.attr),
+aceA: topA.ch.power * attrMod(topA.ch.attr, topB.ch.attr) * (1 - predOwnFatigue / 100),
 aceB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr) * (1 - predFatigue / 100),
 aceRawB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr),
 aceNameA: shortName(topA.ch.name), aceNameB: shortName(topB.ch.name),
@@ -2528,6 +2537,15 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           [predOwnNameEl, predOwnPowerEl, predEnemyGuildEl, predEnemyNameEl, predEnemyPowerEl].forEach(function (el) {
             if (el) el.addEventListener("change", function () { setTimeout(predSaveSel, 0); });
           });
+          var predOwnFatigueEl = document.getElementById("predOwnFatigue");
+          var predOwnFatigueValEl = document.getElementById("predOwnFatigueVal");
+          if (predOwnFatigueEl) {
+            predOwnFatigueEl.addEventListener("input", function () {
+              predOwnFatigue = parseFloat(this.value) || 0;
+              predOwnFatigueValEl.textContent = predOwnFatigue + "%（" + Math.round(predOwnFatigue / 1.25) + "部隊分）";
+              renderPrediction(); predSaveSel();
+            });
+          }
           var predFatigueEl = document.getElementById("predFatigue");
           var predFatigueValEl = document.getElementById("predFatigueVal");
           if (predFatigueEl) {
