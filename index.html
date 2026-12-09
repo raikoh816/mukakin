@@ -2095,10 +2095,10 @@ if (first) first.nextTU = 0;
 function benchOf(side) {
 return units.filter(function (u) { return u.side === side && u.alive && !u.front; });
 }
-function applyStatus(target, kind, now, src) {
+function applyStatus(target, kind, now, src, desc) {
 if (!target.alive) return;
 if (kind === "sleep") { target.sleepUntil = now + 200; if (stats) stats.sleepHit++; }
-if (kind === "stun") { target.nextTU += 200; if (stats) stats.stunHit++; }
+if (kind === "stun") { var sm = (desc || "").match(/(\d+)TUスタン/); target.nextTU += sm ? parseInt(sm[1], 10) : 150; if (stats) stats.stunHit++; }
 if (kind === "poison") { target.poison = true; if (stats) stats.poisonHit++; }
 }
 function statusKind(name) {
@@ -2120,8 +2120,9 @@ simFront(units, side).forEach(function (u) { u.poison = false; });
 return;
 }
 if (/ヒール|回復/.test(s.name)) {
-simFront(units, side).forEach(function (u) {
-u.hp = Math.min(u.power * 10, u.hp + b.power * 3); });
+var hpct2 = (s.prob === null || s.prob === undefined) ? 10 : s.prob;
+var low2 = simFront(units, side).slice().sort(function (x, y) { return x.hp / x.power - y.hp / y.power; })[0];
+if (low2) low2.hp = Math.min(low2.power * 10, low2.hp + low2.power * 10 * hpct2 / 100);
 return;
 }
 if (!kind) return;
@@ -2129,7 +2130,7 @@ var n = /2体/.test(s.name) || /2体/.test(s.desc) ? 2 : 1;
 var foes = simFront(units, 1 - side).slice();
 for (var i = 0; i < n && foes.length; i++) {
 var t = foes.splice(Math.floor(Math.random() * foes.length), 1)[0];
-if (simRoll(s.prob)) applyStatus(t, kind, now, b);
+if (simRoll(s.prob)) applyStatus(t, kind, now, b, s.desc);
 }
 });
 }
@@ -2142,27 +2143,62 @@ u.info.live.forEach(function (s) {
 if (s.kind !== "passive" || s.name.indexOf("復讐") !== 0) return;
 var kind = statusKind(s.name);
 if (!kind) return;
-var n = /2体/.test(s.name) || /2体/.test(s.desc) ? 2 : 1;
 var foes = simFront(units, 1 - u.side).slice();
-for (var i = 0; i < n && foes.length; i++) {
-var t = foes.splice(Math.floor(Math.random() * foes.length), 1)[0];
-if (simRoll(s.prob)) applyStatus(t, kind, now, u);
+var targets = [];
+if (/全体/.test(s.name)) targets = foes;
+else if (/2体/.test(s.name)) {
+if (killer && killer.alive && killer.front) targets.push(killer);
+var rest = foes.filter(function (x) { return targets.indexOf(x) < 0; });
+while (targets.length < 2 && rest.length) targets.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
+} else if (killer && killer.alive && killer.front) targets = [killer];
+else if (foes.length) targets = [foes[Math.floor(Math.random() * foes.length)]];
+targets.forEach(function (t) { if (simRoll(s.prob)) applyStatus(t, kind, now, u, s.desc); });
+});
+// 遺志スキル（2026-12-09校正）
+u.info.live.forEach(function (s) {
+if (s.kind !== "passive" || s.name.indexOf("遺志") < 0) return;
+var allies = simFront(units, u.side).filter(function (x) { return x.alive; });
+if (!allies.length) return;
+var lowest = allies.slice().sort(function (x, y) { return x.hp / x.power - y.hp / y.power; })[0];
+if (/回復の遺志/.test(s.name)) {
+var hm = (s.desc || "").match(/HPを(\d+)%回復/);
+var hpct = hm ? parseInt(hm[1], 10) : 50;
+lowest.hp = Math.min(lowest.power * 10, lowest.hp + lowest.power * 10 * hpct / 100);
+} else if (/天使の遺志/.test(s.name)) {
+var apct = (s.prob === null || s.prob === undefined) ? 10 : s.prob;
+lowest.hp = Math.min(lowest.power * 10, lowest.hp + lowest.power * 10 * apct / 100);
+lowest.poison = false; lowest.sleepUntil = -1;
+} else if (/浄化の遺志/.test(s.name)) {
+var sick = allies.filter(function (x) { return x.poison || x.sleepUntil > now; });
+if (sick.length) { var ct = sick[Math.floor(Math.random() * sick.length)]; ct.poison = false; ct.sleepUntil = -1; }
+} else if (/ギブターンの遺志/.test(s.name)) {
+if (simRoll(s.prob)) allies[Math.floor(Math.random() * allies.length)].nextTU = now;
 }
 });
 if (u.front) { u.front = false; enterBench(u.side, now); }
 }
-function dealDamage(src, target, dmg, now) {
-if (!target.alive) return;
-// オートガード
-var guard = target.info.live.filter(function (s) {
-return s.kind === "passive" && /オートガード/.test(s.name); })[0];
-if (guard && simRoll(guard.prob)) dmg *= 0.3;
+function dealDamage(src, target, dmg, now, single) {
+if (!target.alive) return target;
+if (single) {
+var guardians = simFront(units, target.side).filter(function (x) {
+return x !== target && x.alive && x.info.live.some(function (s) {
+return s.kind === "passive" && /オートガード/.test(s.name); }); });
+if (guardians.length) {
+guardians.sort(function (x, y) {
+var px = x.info.live.filter(function (s) { return /オートガード/.test(s.name); })[0].prob || 0;
+var py = y.info.live.filter(function (s) { return /オートガード/.test(s.name); })[0].prob || 0;
+return py - px; });
+var gskill = guardians[0].info.live.filter(function (s) { return /オートガード/.test(s.name); })[0];
+if (simRoll(gskill.prob)) target = guardians[0];
+}
+}
 // スキン系
 target.info.live.forEach(function (s) {
 if (s.kind !== "passive" || !/スキン$/.test(s.name)) return;
 var kind = statusKind(s.name);
-if (kind && simRoll(s.prob)) applyStatus(src, kind, now, target);
+if (kind && simRoll(s.prob)) applyStatus(src, kind, now, target, s.desc);
 });
+var preHp = target.hp;
 target.hp -= dmg;
 if (target.sleepUntil > now) target.sleepUntil = -1; // 攻撃で起きる
 // 反撃体勢: 追加ターン
@@ -2172,16 +2208,17 @@ if (counter && target.alive && simRoll(counter.prob)) target.nextTU = Math.min(t
 if (target.hp <= 0) {
 var konjo = target.info.live.filter(function (s) {
 return s.kind === "passive" && /根性/.test(s.name); })[0];
-if (konjo && !target.konjoUsed && simRoll(konjo.prob)) {
-target.konjoUsed = true; target.hp = 1;
+if (konjo && preHp > 1 && simRoll(konjo.prob)) {
+target.hp = 1;
 } else kill(target, now, src);
 }
 // オート系（攻撃時）
 src.info.live.forEach(function (s) {
 if (s.kind !== "passive" || s.name.indexOf("オート") !== 0) return;
 var kind = statusKind(s.name);
-if (kind && target.alive && simRoll(s.prob)) applyStatus(target, kind, now, src);
+if (kind && target.alive && simRoll(s.prob)) applyStatus(target, kind, now, src, s.desc);
 });
+return target;
 }
 function usableActives(u, now) {
 return u.info.live.filter(function (s) {
@@ -2195,6 +2232,7 @@ if (/サバイバー/.test(s.name) && now - (u.enteredAt || 0) < 300) return fal
 if (/シリアルキラー/.test(s.name) && u.kills < 2) return false;
 if (/孤軍奮闘/.test(s.name) && simFront(units, u.side).length > 1) return false;
 if (/逆境|HP反転/.test(s.name) && u.hp > u.power * 3) return false;
+if (/^(浄化|解毒)$/.test(s.name) && !simFront(units, u.side).some(function (x) { return x.sleepUntil > now || x.poison; })) return false;
 return true;
 });
 }
@@ -2230,7 +2268,7 @@ u.nextTU = now + tu;
 u.mp = Math.min(6, u.mp + 1);
 if (!skill) {
 var t0 = foes[Math.floor(Math.random() * foes.length)];
-dealDamage(u, t0, u.power * attrMod(u.attr, t0.attr), now);
+dealDamage(u, t0, u.power * attrMod(u.attr, t0.attr), now, true);
 continue;
 }
 if (/^EX/.test(skill.name)) u.exUsed[skill.name] = true;
@@ -2265,12 +2303,38 @@ if (simRoll(s.prob)) applyStatus(t, kind, now2, b);
 }
 });
 }
+// 浄化・解毒アクティブ（2026-12-09校正）
+if (/^(浄化|解毒)$/.test(name)) {
+var sickAllies = simFront(units, u.side).filter(function (x) { return x.sleepUntil > now || x.poison; });
+sickAllies.sort(function (x, y) {
+var sx = x.sleepUntil > now ? 1 : 0, sy = y.sleepUntil > now ? 1 : 0;
+return sy - sx || y.power - x.power; });
+if (sickAllies[0]) {
+if (name === "浄化") sickAllies[0].sleepUntil = -1;
+sickAllies[0].poison = false;
+}
+continue;
+}
+if (/HP反転/.test(name)) {
+var revTargets = /全体/.test(name) ? simFront(units, u.side).filter(function (x) { return x.hp <= x.power * 3; })
+: /味方/.test(name) ? [simFront(units, u.side).filter(function (x) { return x !== u && x.hp <= x.power * 3; })
+.sort(function (x, y) { return x.hp / x.power - y.hp / y.power; })[0]].filter(Boolean)
+: [u];
+revTargets.forEach(function (x) { x.hp = x.power * 10 - x.hp; });
+continue;
+}
 // 回復・支援系
 if (/ヒール|回復/.test(name) && !/ドレイン/.test(name)) {
+var hm2 = (skill.desc || "").match(/HPを?(\d+)%回復/);
+var hpct3 = hm2 ? parseInt(hm2[1], 10) : 50;
 var allies = simFront(units, u.side).slice().sort(function (x, y) {
 return x.hp / x.power - y.hp / y.power; });
 if (allies[0]) allies[0].hp = Math.min(allies[0].power * 10,
-allies[0].hp + u.power * simMult(skill) * 5);
+allies[0].hp + allies[0].power * 10 * hpct3 / 100);
+if (/デトックス/.test(name)) {
+u.hp = Math.min(u.power * 10, u.hp + u.power * 10 * hpct3 / 100);
+[u, allies[0]].forEach(function (x) { if (x) { x.poison = false; x.sleepUntil = -1; } });
+}
 continue;
 }
 if (/ギブターン/.test(name)) {
@@ -2282,10 +2346,12 @@ if (/タイムフリップ/.test(name)) { u.nextTU = now; continue; }
 if (/自爆/.test(name)) {
 var kind2 = statusKind(name);
 if (/ヒール/.test(name)) {
-simFront(units, u.side).forEach(function (x) {
-x.hp = Math.min(x.power * 10, x.hp + u.power * 5); });
+var low3 = simFront(units, u.side).filter(function (x) { return x !== u; })
+.sort(function (x, y) { return x.hp / x.power - y.hp / y.power; })[0];
+if (low3) low3.hp = Math.min(low3.power * 10, low3.hp + low3.power * 5);
 } else if (kind2) {
-foes.forEach(function (t) { if (simRoll(skill.prob)) applyStatus(t, kind2, now, u); });
+var bn = /全体/.test(name) ? foes.length : (/2体/.test(name) ? 2 : 1);
+foes.slice(0, bn).forEach(function (t) { if (simRoll(skill.prob)) applyStatus(t, kind2, now, u, skill.desc); });
 } else {
 foes.forEach(function (t) {
 dealDamage(u, t, u.power * simMult(skill) * attrMod(u.attr, t.attr), now); });
@@ -2297,11 +2363,11 @@ continue;
 var skind = statusKind(name);
 var isAttack = /アタック|ハンター|イーター|サバイバー|キラー|奮闘|ストライク|タッチ|ドレイン|反転/.test(name);
 if (skind && !isAttack) {
-var n2 = /2体/.test(name) || /全体/.test(name) ? foes.length : 1;
+var n2 = /全体/.test(name) ? foes.length : (/2体/.test(name) ? 2 : 1);
 var pool = foes.slice();
 for (var j = 0; j < Math.min(n2, pool.length); j++) {
 var tt = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
-if (simRoll(skill.prob)) applyStatus(tt, skind, now, u);
+if (simRoll(skill.prob)) applyStatus(tt, skind, now, u, skill.desc);
 }
 continue;
 }
@@ -2317,6 +2383,7 @@ if (foes.length > 1) targets.push(foes[Math.floor(Math.random() * foes.length)])
 var pref = null;
 if (/ドリーム/.test(name)) pref = foes.filter(function (t) { return t.sleepUntil > now; });
 if (/イーター/.test(name)) pref = foes.filter(function (t) { return t.poison; });
+if (/タイムストライク/.test(name)) pref = foes.filter(function (t) { return t.nextTU - now >= 130; });
 var pool2 = pref && pref.length ? pref : foes;
 targets = [pool2[Math.floor(Math.random() * pool2.length)]];
 }
@@ -2325,10 +2392,11 @@ targets.forEach(function (t) {
 var m = mult;
 if (/ドリーム/.test(name) && t.sleepUntil <= now) m = 1;
 if (/イーター/.test(name) && !t.poison) m = 1;
-dealDamage(u, t, u.power * m * attrMod(u.attr, t.attr), now);
-if (skind && t.alive && simRoll(skill.prob)) applyStatus(t, skind, now, u);
+if (/タイムストライク/.test(name) && t.nextTU - now >= 200) m = mult + 1;
+var actual = dealDamage(u, t, u.power * m * attrMod(u.attr, t.attr), now, targets.length === 1);
+if (skind && actual && actual.alive && simRoll(skill.prob)) applyStatus(actual, skind, now, u, skill.desc);
 });
-if (/ドレイン/.test(name)) u.hp = Math.min(u.power * 10, u.hp + u.power * 3);
+if (/ドレイン/.test(name)) { var dm = (skill.desc || "").match(/HPを?(\d+)%回復/); var dpct = dm ? parseInt(dm[1], 10) : 30; u.hp = Math.min(u.power * 10, u.hp + u.power * 10 * dpct / 100); }
 }
 var hpA = 0, hpB = 0, maxA = 0, maxB = 0;
 units.forEach(function (u) {
@@ -2359,6 +2427,7 @@ aceNameA: aceNameA, aceNameB: aceNameB,
 sleepPer: stats.sleepHit / trials, stunPer: stats.stunHit / trials,
 poisonPer: stats.poisonHit / trials, trials: trials };
 }
+
 function analyzeMatchup(a, b, compA, compB) {
 var infosA = compA.chars.map(charInfo);
 var infosB = compB.chars.map(charInfo);
@@ -2536,7 +2605,7 @@ var topB = infosB.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;
 var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%（" + sim.trials + "回試行、味方疲労度" + predOwnFatigue + "%・敵疲労度" + predFatigue + "%）",
 "・" + a.name + "単騎" + sim.aceNameA + "生存率 " + sim.aceAliveA.toFixed(0) + "% / " + b.name + "単騎" + sim.aceNameB + "生存率 " + sim.aceAliveB.toFixed(0) + "%",
 "・平均残HP " + sim.hpA.toFixed(0) + "% vs " + sim.hpB.toFixed(0) + "%、状態異常ヒット平均 睡眠" + sim.sleepPer.toFixed(1) + "回/スタン" + sim.stunPer.toFixed(1) + "回/毒" + sim.poisonPer.toFixed(1) + "回",
-"※仮定: 対象は前衛ランダム、スキルは使用可能からランダム（EX優先）、ダメージ=戦力×倍率×属性相性、HP=戦力×10（実戦リプレイで校正中）"];
+"※仮定: 対象は前衛ランダム、スキルは使用可能からランダム（EX優先）、ダメージ=戦力×倍率×属性相性、HP=戦力×10、根性・遺志・浄化・ドレイン回復・スタンTUはカード説明通り（実戦リプレイで校正中）"];
 ordered = ordered.slice(0, 4).concat(simLines).concat(ordered.slice(4));
 return { text: ordered.join("\n"), effA: effA, effB: effB, winRate: sim.winRate,
 aceA: topA.ch.power * attrMod(topA.ch.attr, topB.ch.attr) * (1 - predOwnFatigue / 100),
