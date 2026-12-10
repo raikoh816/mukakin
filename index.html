@@ -136,6 +136,14 @@
       .signboard .sub { text-align: center; }
       .signboard .sub .tag-line { display: block; opacity: 0; transform: translateY(4px); transition: opacity 1.3s ease, transform 1.3s ease; }
       .signboard .sub .tag-line.show { opacity: 1; transform: none; }
+      .signboard .btn-copy-url {
+        margin-top: 10px; padding: 4px 14px;
+        font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .04em;
+        color: #f0dfae; background: rgba(8, 12, 22, .45);
+        border: 1px solid rgba(200, 162, 74, .65); border-radius: 999px;
+        cursor: pointer; position: relative; z-index: 1;
+      }
+      .signboard .btn-copy-url:hover, .signboard .btn-copy-url:active { background: rgba(200, 162, 74, .25); }
       .signboard .rope {
         position: relative;
         width: min(230px, 62vw); height: 13px; margin: 2px auto 30px;
@@ -798,6 +806,7 @@
         <p class="guild-label">パラノイズ神社</p>
         <h1><span class="guild-name">《無課金の逆襲》</span>祈願所</h1>
         <p class="sub" id="guildTagline"></p>
+        <button class="btn-copy-url" id="btnCopyUrl" type="button">🔗 神社URLをコピー</button>
       </header>
 
       <!-- 参拝 -->
@@ -1225,6 +1234,34 @@
         if (typeof store.seq !== "number") store.seq = 1;
         function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) {} }
         function nextId(prefix) { return prefix + (store.seq++); }
+
+        /* ---------- 神社URLコピー ---------- */
+        (function () {
+          var btn = document.getElementById("btnCopyUrl");
+          if (!btn) return;
+          var url = "https://raikoh816.github.io/mukakin/";
+          var label = btn.textContent;
+          var timer = null;
+          function done() {
+            btn.textContent = "コピーしました！";
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(function () { btn.textContent = label; }, 1800);
+          }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = url;
+            ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { if (document.execCommand("copy")) done(); } catch (e) {}
+            document.body.removeChild(ta);
+          }
+          btn.addEventListener("click", function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(url).then(done, fallback);
+            } else { fallback(); }
+          });
+        })();
 
         /* ---------- JST日付ユーティリティ ---------- */
         function pad2(n) { return (n < 10 ? "0" : "") + n; }
