@@ -136,8 +136,12 @@
       .signboard .sub { text-align: center; }
       .signboard .sub .tag-line { display: block; opacity: 0; transform: translateY(4px); transition: opacity 1.3s ease, transform 1.3s ease; }
       .signboard .sub .tag-line.show { opacity: 1; transform: none; }
+      .signboard .top-links {
+        margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;
+        justify-content: center; position: relative; z-index: 1;
+      }
       .signboard .btn-copy-url {
-        margin-top: 10px; padding: 4px 14px;
+        padding: 4px 14px; display: inline-block; text-decoration: none;
         font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .04em;
         color: #f0dfae; background: rgba(8, 12, 22, .45);
         border: 1px solid rgba(200, 162, 74, .65); border-radius: 999px;
@@ -806,7 +810,10 @@
         <p class="guild-label">パラノイズ神社</p>
         <h1><span class="guild-name">《無課金の逆襲》</span>祈願所</h1>
         <p class="sub" id="guildTagline"></p>
-        <button class="btn-copy-url" id="btnCopyUrl" type="button">🔗 神社URLをコピー</button>
+        <div class="top-links">
+          <button class="btn-copy-url" id="btnCopyUrl" type="button">🔗 神社URLをコピー</button>
+          <a class="btn-copy-url" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">💬 Discordへ</a>
+        </div>
       </header>
 
       <!-- 参拝 -->
