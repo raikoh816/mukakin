@@ -938,7 +938,7 @@
 
           <div class="visit-area">
             <button class="btn-visit" id="btnVisit" type="button">参拝する</button>
-            <p class="visit-msg" id="visitMsg">祠の前に立ち、心を静めて参拝しましょう。</p>
+            <p class="visit-msg" id="visitMsg">祠の前に立ち、<br />心を静めて参拝しましょう。</p>
           </div>
 
           <div class="record-panel sub-acc closed" data-acc-key="visit-record">
@@ -1598,7 +1598,7 @@
 
         var stepTexts = [
           "二礼――二度、深く頭を下げます。",
-          "二拍手――パン、パン。願いを音に乗せます。",
+          "二拍手――パン、パン。<br />願いを音に乗せます。",
           "一礼――最後に静かに頭を下げます。"
         ];
 
@@ -1692,7 +1692,7 @@
               stepEls.forEach(function (el, j) {
                 el.className = j < i ? "done" : (j === i ? "active" : "");
               });
-              visitMsg.textContent = text;
+              visitMsg.innerHTML = text;
               if (i === 1) {
                 sceneCard.classList.remove("swinging");
                 void sceneCard.offsetWidth;
@@ -1714,9 +1714,9 @@
               store.visits[tk] = true;
               save();
               renderRecords();
-              visitMsg.innerHTML = "<span class=\"done-line\">参拝しました。祠に灯がともっています。</span><br />本日の参拝を記録しました（連続" + computeStreak() + "日目）。<br />ギルド《無課金の逆襲》の皆に、今日も良い運が巡りますように。";
+              visitMsg.innerHTML = "<span class=\"done-line\">参拝しました。<br />祠に灯がともっています。</span><br />本日の参拝を記録しました（連続" + computeStreak() + "日目）。<br />ギルド《無課金の逆襲》の皆に、<br />今日も良い運が巡りますように。";
             } else {
-              visitMsg.innerHTML = "<span class=\"done-line\">参拝しました。祠に灯がともっています。</span><br />本日の参拝は記録済みです。参拝は何度でもできます。<br />ギルド《無課金の逆襲》の皆に、今日も良い運が巡りますように。";
+              visitMsg.innerHTML = "<span class=\"done-line\">参拝しました。<br />祠に灯がともっています。</span><br />本日の参拝は記録済みです。<br />参拝は何度でもできます。<br />ギルド《無課金の逆襲》の皆に、<br />今日も良い運が巡りますように。";
             }
           });
         });
@@ -1728,7 +1728,7 @@
           sceneCard.classList.add("lit");
           stepEls.forEach(function (el) { el.className = "done"; });
           btnVisit.textContent = "もう一度参拝する";
-          visitMsg.innerHTML = "<span class=\"done-line\">本日は参拝済みです。</span><br />連続" + computeStreak() + "日参拝中。もう一度お参りもできます。";
+          visitMsg.innerHTML = "<span class=\"done-line\">本日は参拝済みです。</span><br />連続" + computeStreak() + "日参拝中。<br />もう一度お参りもできます。";
         }
 
         /* ---------- おみくじ ---------- */
