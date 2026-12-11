@@ -869,7 +869,6 @@
           <div class="menu-tree">
             <button type="button" data-goto="visit-h">⛩ 参拝</button>
             <button type="button" data-goto="omikuji-h">🔮 おみくじ</button>
-            <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
             <button type="button" data-goto="whale-h">🐋 クジラ殿堂</button>
             <button type="button" data-goto="hall-h">🏆 殿堂入り</button>
           </div>
@@ -887,6 +886,7 @@
         <div class="menu-group">
           <div class="menu-group-title">📦 その他</div>
           <div class="menu-tree">
+            <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
             <button type="button" data-goto="gacha-h">🎰 ガチャ天井カウンタ</button>
             <button type="button" data-goto="chie-h">💡 NOIRママのちえ袋</button>
             <button type="button" data-goto="growth-h">📈 成長記録</button>
@@ -1168,35 +1168,8 @@
         </div>
       </section>
 
-      <!-- ガチャ天井カウンタ -->
-      <section class="accordion" aria-labelledby="gacha-h" data-tab-group="other">
-        <div class="sec-head">
-          <h2 id="gacha-h">ガチャ天井カウンタ</h2>
-          <div class="rule"></div>
-          <span class="note">天井 500連</span>
-        </div>
-        <div id="gachaList"></div>
-        <div class="card gacha-add">
-          <label class="gacha-add-label" for="newBannerName">バナーを追加</label>
-          <div class="gacha-add-row">
-            <input type="text" id="newBannerName" placeholder="バナー名（例：期間限定ピックアップ）" maxlength="40" />
-            <button class="btn-sub" id="btnAddBanner" type="button">追加する</button>
-          </div>
-        </div>
-        <div class="card gacha-howto">
-          <h3>使い方</h3>
-          <ul>
-            <li>天井は<b>バナーごとに500連</b>。バナーが変わったら、「バナーを追加」から新しいカウンターを作ります。</li>
-            <li>ガチャを1回引いたら<b>「+1」</b>、10連を引いたら<b>「+10」</b>を押して数えます。</li>
-            <li>押し間違えたら<b>「-1」</b>で戻すか、右の数字欄に連数を入れて<b>「設定」</b>を押せば直せます。</li>
-            <li>ピックアップのSSRが出たら、そのカウンターは<b>0に戻す</b>か<b>「削除」</b>します。</li>
-            <li><b>「天井まで あと◯連」</b>の表示とバーで、天井までの近さが分かります。</li>
-          </ul>
-        </div>
-      </section>
-
       <!-- ワニナシ金融 -->
-      <section class="accordion" aria-labelledby="finance-h" data-tab-group="shrine">
+      <section class="accordion" aria-labelledby="finance-h" data-tab-group="other">
         <div class="sec-head">
           <h2 id="finance-h">ワニナシ金融 記録</h2>
           <div class="rule"></div>
@@ -1242,6 +1215,33 @@
           </div>
         </div>
         <div id="financeRanking"></div>
+      </section>
+
+      <!-- ガチャ天井カウンタ -->
+      <section class="accordion" aria-labelledby="gacha-h" data-tab-group="other">
+        <div class="sec-head">
+          <h2 id="gacha-h">ガチャ天井カウンタ</h2>
+          <div class="rule"></div>
+          <span class="note">天井 500連</span>
+        </div>
+        <div id="gachaList"></div>
+        <div class="card gacha-add">
+          <label class="gacha-add-label" for="newBannerName">バナーを追加</label>
+          <div class="gacha-add-row">
+            <input type="text" id="newBannerName" placeholder="バナー名（例：期間限定ピックアップ）" maxlength="40" />
+            <button class="btn-sub" id="btnAddBanner" type="button">追加する</button>
+          </div>
+        </div>
+        <div class="card gacha-howto">
+          <h3>使い方</h3>
+          <ul>
+            <li>天井は<b>バナーごとに500連</b>。バナーが変わったら、「バナーを追加」から新しいカウンターを作ります。</li>
+            <li>ガチャを1回引いたら<b>「+1」</b>、10連を引いたら<b>「+10」</b>を押して数えます。</li>
+            <li>押し間違えたら<b>「-1」</b>で戻すか、右の数字欄に連数を入れて<b>「設定」</b>を押せば直せます。</li>
+            <li>ピックアップのSSRが出たら、そのカウンターは<b>0に戻す</b>か<b>「削除」</b>します。</li>
+            <li><b>「天井まで あと◯連」</b>の表示とバーで、天井までの近さが分かります。</li>
+          </ul>
+        </div>
       </section>
 
       <!-- NOIRママのちえ袋 -->
