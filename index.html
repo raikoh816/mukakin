@@ -1116,7 +1116,15 @@
             <input type="range" id="predFatigue" min="0" max="100" step="1.25" value="0" style="width:100%;height:36px;margin:2px 0 0">
           </div>
           <p id="predReverse" style="margin:2px 0 8px;text-align:center;font-weight:700"></p>
-          <div class="pred-logic" id="predLogic" style="display:none"></div>
+          <div class="sub-acc closed" id="predLogicAcc" data-acc-key="pred-logic" style="display:none;margin-top:10px">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="record-acc-title">分析の詳細</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body" style="margin-top:10px">
+              <div class="pred-logic" id="predLogic" style="margin-top:0"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -2005,6 +2013,7 @@
         var predResultEl = document.getElementById("predResult");
         var predNoteEl = document.getElementById("predNote");
         var predLogicEl = document.getElementById("predLogic");
+        var predLogicAccEl = document.getElementById("predLogicAcc");
         var predData = { own: [], enemyGuilds: [] };
         var predSide = "attack"; var predFatigue = 0; var predOwnFatigue = 0; // attack=自ギルド攻め / defense=自ギルド守り // own: [{name, squads:[{total,attr,label}]}], enemyGuilds: [{label, members:[...]}]
         var ATTR_BEATS = { "緑": "光", "闇": "緑", "光": "闇" }; // 光<緑<闇<光
@@ -2116,7 +2125,7 @@
           var b = predSelected(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers());
           if (!a || !b) {
             predResultEl.textContent = a ? "対戦相手を選んでください" : "自ギルドの部隊を登録すると予想できます";
-            predLogicEl.style.display = "none";
+            predLogicAccEl.style.display = "none";
             return;
           }
           var modA = attrMod(a.attr, b.attr);
@@ -2166,7 +2175,7 @@
             logic += baseNeedLine;
           }
           predLogicEl.innerHTML = formatPredLogic(logic);
-          predLogicEl.style.display = "";
+          predLogicAccEl.style.display = logic.trim() ? "" : "none";
         }
 /* ---------- キャラ単位分析 ---------- */
 var analysisData = null, analysisLoading = false;
