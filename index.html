@@ -1149,7 +1149,7 @@
           <button type="button" class="rev-btn" id="revCalcBtn">この敵で逆引き計算する</button>
           <p class="rev-status" id="revStatus">敵の部隊を選ぶと計算します</p>
           <div id="revList"></div>
-          <p class="rev-note">※各部隊300回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。</p>
+          <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。</p>
         </div>
       </section>
 
@@ -2920,7 +2920,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var revStatusEl = document.getElementById("revStatus");
         var revListEl = document.getElementById("revList");
         var revCalcBtnEl = document.getElementById("revCalcBtn");
-        var REV_TRIALS = 300;
+        var REV_TRIALS = 1000;
         var revFatigue = 0; // 敵疲労度%（1.25刻み）
         var revComputed = false;
         var revPending = false;
