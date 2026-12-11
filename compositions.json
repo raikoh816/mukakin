@@ -8200,16 +8200,16 @@
   ],
   "無課金の逆襲|RAIKOH": [
    {
-    "total": 1038,
+    "total": 1069,
     "chars": [
      {
-      "card": "SR_dreshat_whip_tail.webp",
-      "name": "ドレシャット「踊るシッポを鞭にして」",
-      "rarity": "SR",
+      "card": "SSR_hourly_reika_midnight_cruise.webp",
+      "name": "鳳梨麗華「豪華客船の夜」",
+      "rarity": "SSR",
       "attr": "緑",
       "stars": 0,
-      "lv": 25,
-      "power": 2.5
+      "lv": 77,
+      "power": 55
      },
      {
       "card": "SSR_yanagiba_ryu_late_man.webp",
@@ -8218,7 +8218,7 @@
       "attr": "緑",
       "stars": 0,
       "lv": 200,
-      "power": 720
+      "power": 723
      },
      {
       "card": "SSR_honda_minami_misunderstood.webp",
@@ -8236,16 +8236,7 @@
       "attr": "闇",
       "stars": 0,
       "lv": 101,
-      "power": 91
-     },
-     {
-      "card": "SSR_hourly_reika_midnight_cruise.webp",
-      "name": "鳳梨麗華「豪華客船の夜」",
-      "rarity": "SSR",
-      "attr": "緑",
-      "stars": 0,
-      "lv": 65,
-      "power": 34
+      "power": 97
      },
      {
       "card": "SR_hourly_reika_girl_of_hourly.webp",
@@ -8255,11 +8246,20 @@
       "stars": 0,
       "lv": 75,
       "power": 29
+     },
+     {
+      "card": "SR_holycow_sacred_cow.webp",
+      "name": "ホーリーカウ「聖なる乳牛」",
+      "rarity": "SR",
+      "attr": "光",
+      "stars": 1,
+      "lv": 25,
+      "power": 4.7
      }
     ]
    },
    {
-    "total": 73,
+    "total": 74,
     "chars": [
      {
       "card": "SR_intoyou_monochrome_spin.webp",
@@ -8268,7 +8268,7 @@
       "attr": "光",
       "stars": 0,
       "lv": 50,
-      "power": 7.9
+      "power": 8.3
      },
      {
       "card": "SSR_tachibana_tomoya_as_brother.webp",
@@ -8336,7 +8336,7 @@
       "attr": "緑",
       "stars": 0,
       "lv": 50,
-      "power": 9.8
+      "power": 11
      },
      {
       "card": "SR_yanagiba_ryu_outlaw.webp",
@@ -8366,13 +8366,13 @@
       "power": 6.2
      },
      {
-      "card": "SR_holycow_sacred_cow.webp",
-      "name": "ホーリーカウ「聖なる乳牛」",
+      "card": null,
+      "name": null,
       "rarity": "SR",
-      "attr": "光",
-      "stars": 1,
+      "attr": "緑",
+      "stars": 0,
       "lv": 25,
-      "power": 4.4
+      "power": 2.5
      }
     ]
    },
