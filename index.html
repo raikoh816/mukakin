@@ -390,6 +390,9 @@
       .hall-thanks { font-size: .9rem; line-height: 1.9; margin: 14px 0 0; }
       .hall-growth { margin-top: 16px; text-align: left; }
       .hall-growth h3 { text-align: center; margin: 0 0 8px; }
+      .hall-squads { cursor: pointer; }
+      .hall-squads:active td { opacity: .65; }
+      .hall-img-note { font-size: .8rem; opacity: .75; margin: 8px 0 0; }
       .chie-card { padding: 18px 18px 20px; }
       .chie-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
       .chie-tab { flex: 1 1 0; padding: 10px 6px; border-radius: 999px; border: 1.5px solid #b3543f; background: transparent; color: #b3543f; font-weight: 700; font-size: .92rem; cursor: pointer; white-space: nowrap; }
@@ -1217,13 +1220,14 @@
         <div class="card hall-card">
           <div class="hall-name">🏆 マル</div>
           <p class="hall-title">無課金の逆襲・歴代最強</p>
-          <table class="rank-table">
+          <table class="rank-table hall-squads" id="hallSquads" role="button" tabindex="0" aria-label="マルさんの部隊スクショを見る" data-scout-img="1TwggE-mysg391iGOakoA1tedkNJe7tfB" data-scout-member="マル">
             <tr><th>部隊</th><th class="gain">戦力</th></tr>
             <tr><td>第1部隊</td><td class="gain">7,431万</td></tr>
             <tr><td>第2部隊</td><td class="gain">10,536万</td></tr>
             <tr><td>第3部隊</td><td class="gain">7,204万</td></tr>
             <tr><td>第4部隊</td><td class="gain">3,659万</td></tr>
           </table>
+          <p class="hall-img-note">📷 部隊をタップするとスクショが見られます</p>
           <div class="hall-total">部隊合計 288,299,444</div>
           <p class="hall-sub">2026年12月11日登録時点の最終記録（各部隊は概数）<br />ギルド最強として、野望・統一の最前線を支え続けてくれました。</p>
           <div class="hall-growth" id="hallGrowth">
@@ -3862,10 +3866,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             }
           });
         }
-        function openScoutImg(fileId, member) {
+        function openScoutImg(fileId, member, single) {
           var g = scoutGroups[scoutSelKey];
           scoutImgList = [];
-          if (g) {
+          if (single) {
+            scoutImgList = [{ img: fileId, member: member || "" }];
+          } else if (g) {
             scoutImgList = g.rows.slice().sort(function (a, b) {
               function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
               return top(b) - top(a);
@@ -3885,6 +3891,16 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             if (!scoutImgCache[n.img]) fetchScoutImg(n.img, function () {});
           });
           showScoutImg(0);
+        }
+        var hallSquadsEl = document.getElementById("hallSquads");
+        if (hallSquadsEl) {
+          function openHallImg() {
+            openScoutImg(hallSquadsEl.getAttribute("data-scout-img"), hallSquadsEl.getAttribute("data-scout-member"), true);
+          }
+          hallSquadsEl.addEventListener("click", openHallImg);
+          hallSquadsEl.addEventListener("keydown", function (ev) {
+            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openHallImg(); }
+          });
         }
         document.getElementById("btnScoutImgPrev").addEventListener("click", function () {
           if (!scoutImgList.length) return;
