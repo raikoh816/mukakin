@@ -1,9 +1,9 @@
 {
- "updated": "2026-12-10",
+ "updated": "2026-12-11",
  "squads": {
   "無課金の逆襲|湖柳": [
    {
-    "total": 4468,
+    "total": 5416,
     "chars": [
      {
       "card": "SSR_tachibana_yui_that_gaze.webp",
@@ -12,7 +12,7 @@
       "attr": "緑",
       "stars": 4,
       "lv": 105,
-      "power": 194
+      "power": 197
      },
      {
       "card": "SR_intoyou_monochrome_spin.webp",
@@ -24,22 +24,13 @@
       "power": 18
      },
      {
-      "card": "R_moflame_2000_mane.webp",
-      "name": "モフレイム「2000℃のたてがみ」",
-      "rarity": "R",
-      "attr": "光",
-      "stars": 4,
-      "lv": 1,
-      "power": 17
-     },
-     {
-      "card": "SSR_rosa_returning_tides.webp",
-      "name": "ローサ「やがて海に還るとき」",
+      "card": "SSR_mikage_meisa_tonights_last_target.webp",
+      "name": "美影メイサ「今宵最後のターゲット」",
       "rarity": "SSR",
       "attr": "闇",
-      "stars": 1,
-      "lv": 200,
-      "power": 1649
+      "stars": 4,
+      "lv": 170,
+      "power": 922
      },
      {
       "card": "SSR_amakusa_jin_silent_blade.webp",
@@ -48,31 +39,31 @@
       "attr": "光",
       "stars": 4,
       "lv": 200,
-      "power": 2449
+      "power": 2472
      },
      {
-      "card": "SSR_miyamoto_renji_secret_told.webp",
-      "name": "宮本蓮士「打ち明けた秘密」",
+      "card": "SSR_rosa_returning_tides.webp",
+      "name": "ローサ「やがて海に還るとき」",
       "rarity": "SSR",
-      "attr": "緑",
+      "attr": "闇",
+      "stars": 1,
+      "lv": 200,
+      "power": 1653
+     },
+     {
+      "card": "SSR_reika_roommate_warmth.webp",
+      "name": "鳳梨麗華「ルームメイトの温もり」",
+      "rarity": "SSR",
+      "attr": "光",
       "stars": 4,
-      "lv": 103,
-      "power": 140
+      "lv": 110,
+      "power": 154
      }
     ]
    },
    {
-    "total": 2247,
+    "total": 2185,
     "chars": [
-     {
-      "card": "SSR_tachibana_tomoya_as_brother.webp",
-      "name": "橘智弥「兄として、友として」",
-      "rarity": "SSR",
-      "attr": "光",
-      "stars": 4,
-      "lv": 108,
-      "power": 147
-     },
      {
       "card": "SSR_mikage_meisa_private_lesson.webp",
       "name": "美影メイサ「秘密のレッスン」",
@@ -80,16 +71,7 @@
       "attr": "緑",
       "stars": 4,
       "lv": 175,
-      "power": 1886
-     },
-     {
-      "card": "SSR_yoko_fatal_attraction.webp",
-      "name": "ヨーコ「危険な誘惑」",
-      "rarity": "SSR",
-      "attr": "光",
-      "stars": 4,
-      "lv": 1,
-      "power": 35
+      "power": 1904
      },
      {
       "card": "R_nyalnade_tiny_tornado.webp",
@@ -101,13 +83,31 @@
       "power": 25
      },
      {
+      "card": "SR_goldmedal_luxury.webp",
+      "name": "ゴルメタル「ハンパじゃない高級感」",
+      "rarity": "SR",
+      "attr": "緑",
+      "stars": 4,
+      "lv": 25,
+      "power": 34
+     },
+     {
+      "card": "SSR_yoko_fatal_attraction.webp",
+      "name": "ヨーコ「危険な誘惑」",
+      "rarity": "SSR",
+      "attr": "光",
+      "stars": 3,
+      "lv": 1,
+      "power": 35
+     },
+     {
       "card": "SSR_tachibana_tomoya_apex_predator_.webp",
       "name": "橘智弥「頂点捕食者」",
       "rarity": "SSR",
       "attr": "闇",
       "stars": 4,
-      "lv": 110,
-      "power": 114
+      "lv": 111,
+      "power": 146
      },
      {
       "card": "SSR_mikage_meisa_hanazono.webp",
@@ -121,17 +121,8 @@
     ]
    },
    {
-    "total": 5952,
+    "total": 6229,
     "chars": [
-     {
-      "card": "SSR_sakakibara_daichi_kessen_zenjitsu.webp",
-      "name": "榊原大地「決戦前日」",
-      "rarity": "SSR",
-      "attr": "光",
-      "stars": 0,
-      "lv": 151,
-      "power": 199
-     },
      {
       "card": "SSR_hourly_reika_maybe_me.webp",
       "name": "鳳梨麗華「私、もしかして？」",
@@ -139,25 +130,16 @@
       "attr": "闇",
       "stars": 4,
       "lv": 200,
-      "power": 3333
+      "power": 3350
      },
      {
-      "card": "SR_goldmedal_luxury.webp",
-      "name": "ゴルメタル「ハンパじゃない高級感」",
-      "rarity": "SR",
-      "attr": "緑",
-      "stars": 4,
-      "lv": 25,
-      "power": 34
-     },
-     {
-      "card": "SSR_honda_minami_not_a_date.webp",
-      "name": "本田美波「デートじゃないよね？」",
+      "card": "SSR_sakakibara_daichi_kessen_zenjitsu.webp",
+      "name": "榊原大地「決戦前日」",
       "rarity": "SSR",
       "attr": "光",
-      "stars": 4,
-      "lv": 191,
-      "power": 1264
+      "stars": 0,
+      "lv": 151,
+      "power": 200
      },
      {
       "card": "SSR_rosa_moonlit_philosopher.webp",
@@ -166,30 +148,16 @@
       "attr": "闇",
       "stars": 4,
       "lv": 150,
-      "power": 512
+      "power": 516
      },
      {
-      "card": "SSR_mochizuki_nayuta_ima_mimashita.webp",
-      "name": "望月那由多「今…見ましたよね？」",
+      "card": "SSR_honda_minami_not_a_date.webp",
+      "name": "本田美波「デートじゃないよね？」",
       "rarity": "SSR",
       "attr": "光",
       "stars": 4,
-      "lv": 149,
-      "power": 611
-     }
-    ]
-   },
-   {
-    "total": 1489,
-    "chars": [
-     {
-      "card": "SSR_mikage_meisa_tonights_last_target.webp",
-      "name": "美影メイサ「今宵最後のターゲット」",
-      "rarity": "SSR",
-      "attr": "闇",
-      "stars": 4,
-      "lv": 167,
-      "power": 912
+      "lv": 193,
+      "power": 1281
      },
      {
       "card": "SSR_honda_minami_beach_patrol.webp",
@@ -197,8 +165,31 @@
       "rarity": "SSR",
       "attr": "光",
       "stars": 4,
-      "lv": 131,
-      "power": 247
+      "lv": 132,
+      "power": 253
+     },
+     {
+      "card": "SSR_mochizuki_nayuta_ima_mimashita.webp",
+      "name": "望月那由多「今…見ましたよね？」",
+      "rarity": "SSR",
+      "attr": "光",
+      "stars": 4,
+      "lv": 150,
+      "power": 628
+     }
+    ]
+   },
+   {
+    "total": 383,
+    "chars": [
+     {
+      "card": "R_moflame_2000_mane.webp",
+      "name": "モフレイム「2000℃のたてがみ」",
+      "rarity": "R",
+      "attr": "光",
+      "stars": 4,
+      "lv": 1,
+      "power": 17
      },
      {
       "card": "SR_hourly_erihana_sister_in_flames.webp",
@@ -210,13 +201,31 @@
       "power": 30
      },
      {
+      "card": "SR_mokumal_reliable_partner.webp",
+      "name": "モクマル「レンジの頼れる？相棒」",
+      "rarity": "SR",
+      "attr": "光",
+      "stars": 4,
+      "lv": 38,
+      "power": 34
+     },
+     {
       "card": "SSR_yoko_flight.webp",
       "name": "ヨーコ「フライトの前に」",
       "rarity": "SSR",
       "attr": "闇",
       "stars": 0,
       "lv": 117,
-      "power": 93
+      "power": 95
+     },
+     {
+      "card": "SSR_tachibana_tomoya_as_brother.webp",
+      "name": "橘智弥「兄として、友として」",
+      "rarity": "SSR",
+      "attr": "光",
+      "stars": 4,
+      "lv": 108,
+      "power": 150
      },
      {
       "card": "SSR_miyamoto_renji_watching_father.webp",
@@ -226,15 +235,6 @@
       "stars": 0,
       "lv": 52,
       "power": 56
-     },
-     {
-      "card": "SSR_reika_roommate_warmth.webp",
-      "name": "鳳梨麗華「ルームメイトの温もり」",
-      "rarity": "SSR",
-      "attr": "光",
-      "stars": 4,
-      "lv": 110,
-      "power": 151
      }
     ]
    }
@@ -2029,7 +2029,7 @@
   ],
   "無課金の逆襲|マル": [
    {
-    "total": 7232,
+    "total": 7431,
     "chars": [
      {
       "card": "SSR_tachibana_yui_that_gaze.webp",
@@ -2038,7 +2038,7 @@
       "attr": "緑",
       "stars": 4,
       "lv": 125,
-      "power": 264
+      "power": 273
      },
      {
       "card": "SSR_yanagiba_ryu_late_man.webp",
@@ -2047,7 +2047,7 @@
       "attr": "緑",
       "stars": 4,
       "lv": 200,
-      "power": 2012
+      "power": 2069
      },
      {
       "card": "SSR_tachibana_yui_for_your_eyes_only.webp",
@@ -2056,7 +2056,7 @@
       "attr": "緑",
       "stars": 4,
       "lv": 101,
-      "power": 209
+      "power": 223
      },
      {
       "card": "SSR_hourly_reika_evening_shower.webp",
@@ -2065,7 +2065,7 @@
       "attr": "緑",
       "stars": 4,
       "lv": 200,
-      "power": 3679
+      "power": 3744
      },
      {
       "card": "SSR_miyamoto_ryoko_cigarette_elegy.webp",
@@ -2074,7 +2074,7 @@
       "attr": "光",
       "stars": 4,
       "lv": 175,
-      "power": 860
+      "power": 878
      },
      {
       "card": "SSR_miyamoto_renji_secret_told.webp",
@@ -2082,13 +2082,13 @@
       "rarity": "SSR",
       "attr": "緑",
       "stars": 4,
-      "lv": 82,
-      "power": 207
+      "lv": 101,
+      "power": 244
      }
     ]
    },
    {
-    "total": 10013,
+    "total": 10536,
     "chars": [
      {
       "card": "SSR_mochizuki_nayuta_ima_mimashita.webp",
@@ -2096,8 +2096,8 @@
       "rarity": "SSR",
       "attr": "光",
       "stars": 4,
-      "lv": 195,
-      "power": 1135
+      "lv": 200,
+      "power": 1162
      },
      {
       "card": "SSR_rosa_returning_tides.webp",
@@ -2106,7 +2106,7 @@
       "attr": "闇",
       "stars": 4,
       "lv": 200,
-      "power": 4018
+      "power": 4078
      },
      {
       "card": "SSR_mikage_meisa_tonights_last_target.webp",
@@ -2115,7 +2115,7 @@
       "attr": "闇",
       "stars": 4,
       "lv": 200,
-      "power": 2341
+      "power": 2368
      },
      {
       "card": "SSR_sakakibara_daichi_kessen_zenjitsu.webp",
@@ -2124,7 +2124,7 @@
       "attr": "光",
       "stars": 4,
       "lv": 101,
-      "power": 205
+      "power": 212
      },
      {
       "card": "SSR_honda_minami_beach_patrol.webp",
@@ -2132,32 +2132,23 @@
       "rarity": "SSR",
       "attr": "光",
       "stars": 4,
-      "lv": 140,
-      "power": 802
+      "lv": 150,
+      "power": 834
      },
      {
       "card": "SSR_honda_minami_not_a_date.webp",
       "name": "本田美波「デートじゃないよね？」",
       "rarity": "SSR",
       "attr": "光",
-      "stars": 2,
+      "stars": 4,
       "lv": 200,
-      "power": 1513
+      "power": 1881
      }
     ]
    },
    {
-    "total": 7046,
+    "total": 7204,
     "chars": [
-     {
-      "card": "SSR_tachibana_tomoya_as_brother.webp",
-      "name": "橘智弥「兄として、友として」",
-      "rarity": "SSR",
-      "attr": "光",
-      "stars": 4,
-      "lv": 200,
-      "power": 1613
-     },
      {
       "card": "SSR_hourly_reika_maybe_me.webp",
       "name": "鳳梨麗華「私、もしかして？」",
@@ -2165,16 +2156,7 @@
       "attr": "闇",
       "stars": 4,
       "lv": 200,
-      "power": 3138
-     },
-     {
-      "card": "SSR_aoki_shoko_konrei.webp",
-      "name": "蒼木祥子「婚礼の供物」",
-      "rarity": "SSR",
-      "attr": "光",
-      "stars": 4,
-      "lv": 140,
-      "power": 664
+      "power": 3202
      },
      {
       "card": "SSR_rosa_moonlit_philosopher.webp",
@@ -2183,7 +2165,25 @@
       "attr": "闇",
       "stars": 4,
       "lv": 101,
-      "power": 217
+      "power": 226
+     },
+     {
+      "card": "SSR_tachibana_tomoya_as_brother.webp",
+      "name": "橘智弥「兄として、友として」",
+      "rarity": "SSR",
+      "attr": "光",
+      "stars": 4,
+      "lv": 200,
+      "power": 1633
+     },
+     {
+      "card": "SSR_aoki_shoko_konrei.webp",
+      "name": "蒼木祥子「婚礼の供物」",
+      "rarity": "SSR",
+      "attr": "光",
+      "stars": 4,
+      "lv": 150,
+      "power": 698
      },
      {
       "card": "SSR_tachibana_tomoya_apex_predator_.webp",
@@ -2192,7 +2192,7 @@
       "attr": "闇",
       "stars": 4,
       "lv": 200,
-      "power": 1190
+      "power": 1213
      },
      {
       "card": "SSR_reika_roommate_warmth.webp",
@@ -2201,12 +2201,12 @@
       "attr": "光",
       "stars": 4,
       "lv": 101,
-      "power": 223
+      "power": 233
      }
     ]
    },
    {
-    "total": 3313,
+    "total": 3659,
     "chars": [
      {
       "card": "SSR_amakusa_jin_silent_blade.webp",
@@ -2215,16 +2215,16 @@
       "attr": "光",
       "stars": 4,
       "lv": 200,
-      "power": 1125
+      "power": 1142
      },
      {
-      "card": "SSR_yoko_flight.webp",
-      "name": "ヨーコ「フライトの前に」",
+      "card": "SSR_amakusa_jin_worlds_apart.webp",
+      "name": "天草仁「それぞれの航路」",
       "rarity": "SSR",
       "attr": "闇",
       "stars": 4,
-      "lv": 121,
-      "power": 275
+      "lv": 101,
+      "power": 542
      },
      {
       "card": "SSR_tachibana_yui_pure_game.webp",
@@ -2233,7 +2233,7 @@
       "attr": "光",
       "stars": 1,
       "lv": 101,
-      "power": 151
+      "power": 157
      },
      {
       "card": "SSR_Glowling_Tiger.webp",
@@ -2242,7 +2242,7 @@
       "attr": "闇",
       "stars": 4,
       "lv": 200,
-      "power": 1364
+      "power": 1404
      },
      {
       "card": "SSR_mikage_meisa_hanazono.webp",
@@ -2251,7 +2251,7 @@
       "attr": "光",
       "stars": 4,
       "lv": 101,
-      "power": 205
+      "power": 213
      },
      {
       "card": "SSR_alice_shinjin_kun.webp",
@@ -2260,7 +2260,7 @@
       "attr": "緑",
       "stars": 4,
       "lv": 101,
-      "power": 194
+      "power": 202
      }
     ]
    }
