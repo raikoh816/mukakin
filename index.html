@@ -204,6 +204,14 @@
       section.accordion .sec-head { cursor: pointer; }
       section.accordion.closed > *:not(.sec-head) { display: none; }
       .acc-mark { font-size: .9rem; color: var(--ink-soft); white-space: nowrap; }
+      .sub-acc-head {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+        width: 100%; background: none; border: none; padding: 0;
+        cursor: pointer; color: inherit; font: inherit; text-align: left;
+      }
+      .sub-acc.closed > .sub-acc-body { display: none; }
+      .sub-acc-body { margin-top: 16px; }
+      .record-acc-title { font-family: "Shippori Mincho", serif; font-weight: 700; font-size: 1rem; }
       .card {
         background: var(--card);
         border: 1px solid var(--card-edge);
@@ -524,7 +532,7 @@
       /* ---------- おみくじコレクション ---------- */
       .collection { margin-top: 26px; padding-top: 18px; border-top: 1px dashed #c9b078; text-align: left; }
       .collection-head {
-        margin: 0 0 10px; font-family: "Shippori Mincho", serif; font-weight: 700; font-size: 1rem;
+        margin: 0; font-family: "Shippori Mincho", serif; font-weight: 700; font-size: 1rem;
         display: flex; justify-content: space-between; align-items: baseline;
       }
       .collection-count { font-family: "Zen Kaku Gothic New", sans-serif; font-size: .85rem; color: var(--gold); font-weight: 700; }
@@ -845,7 +853,12 @@
             <p class="visit-msg" id="visitMsg">祠の前に立ち、心を静めて参拝しましょう。</p>
           </div>
 
-          <div class="record-panel">
+          <div class="record-panel sub-acc closed" data-acc-key="visit-record">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="record-acc-title">参拝記録を見る</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body">
             <div class="record-stats">
               <div class="rstat"><span class="rstat-num" id="statStreak">0</span><span class="rstat-label">連続参拝（日）</span></div>
               <div class="rstat"><span class="rstat-num" id="statTotal">0</span><span class="rstat-label">通算参拝（日）</span></div>
@@ -858,6 +871,7 @@
             </div>
             <div class="calendar" id="calendar" aria-label="今月の参拝カレンダー"></div>
             <p class="record-note">記録はこの端末のブラウザに保存されます。参拝の記録は1日1回だけつきます。</p>
+            </div>
           </div>
         </div>
       </section>
@@ -874,9 +888,15 @@
           <div class="omikuji-box" aria-hidden="true"><span>御神籤</span></div>
           <button class="btn-omikuji" id="btnOmikuji" type="button">おみくじを引く</button>
           <div class="fortune" id="fortune" aria-live="polite"></div>
-          <div class="collection">
-            <p class="collection-head">運勢コレクション <span class="collection-count" id="collectionCount">0 / 7</span></p>
-            <ul class="collection-list" id="collectionList"></ul>
+          <div class="collection sub-acc closed" data-acc-key="fortune-collection">
+            <button type="button" class="collection-head sub-acc-head" aria-expanded="false">
+              <span>運勢コレクション</span>
+              <span class="collection-count" id="collectionCount">0 / 7</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body">
+              <ul class="collection-list" id="collectionList"></ul>
+            </div>
           </div>
           <p class="post-note">※ 本おみくじは占いです。当たるも八卦、当たらぬも八卦。<br />信じるか信じないかは、あなた次第です。</p>
         </div>
@@ -4020,6 +4040,28 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             apply();
           });
           sec._setAcc = function (v) { open = v; apply(); };
+        });
+
+        /* ---------- サブアコーディオン（参拝記録／運勢コレクション） ---------- */
+        document.querySelectorAll(".sub-acc").forEach(function (box) {
+          var head = box.querySelector(".sub-acc-head");
+          if (!head) return;
+          var key = box.getAttribute("data-acc-key");
+          var mark = head.querySelector(".acc-mark");
+          var open = !!(store.accOpen && store.accOpen[key]);
+          function apply() {
+            box.classList.toggle("closed", !open);
+            head.setAttribute("aria-expanded", open ? "true" : "false");
+            if (mark) mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
+          }
+          apply();
+          head.addEventListener("click", function () {
+            open = !open;
+            if (!store.accOpen) store.accOpen = {};
+            store.accOpen[key] = open;
+            save();
+            apply();
+          });
         });
 
         /* ---------- 固定メニュー ---------- */
