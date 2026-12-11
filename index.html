@@ -1217,7 +1217,7 @@
         <div class="sec-head">
           <h2 id="roster-h">ギルド員名簿</h2>
           <div class="rule"></div>
-          <span class="note">全44名</span>
+          <span class="note">全39名</span>
         </div>
         <div class="featured">
           <div class="ema-feature">
@@ -1343,22 +1343,21 @@
         function dateKey(d) { return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate()); }
         function todayKey() { return dateKey(jstNow()); }
 
-        /* ---------- 名簿（43名） ---------- */
+        /* ---------- 名簿（38名＋盟主） ---------- */
         var members = [
           "RAIKOH", "マル", "NOIR", "優蒼", "トウカ", "ちょす", "kajin1116", "河田陽菜",
           "鶴鴿眼の刹那", "アノリュー", "無一郎", "738", "ocean822839", "茉莉花",
           "むー", "ひろ", "ヤン", "HIRO", "こき", "ちあ", "ろっく", "Anne",
-          "りょうせい", "sim", "シーサー", "ここあ", "レガーレ", "かなた",
-          "ケン", "たにちゃん", "ナツトラ", "た", "みふぁ", "なまけもの",
-          "太鼓人", "奥菜 晴", "やのこう", "B2スピリット", "シンディ",
+          "りょうせい", "sim", "ここあ", "レガーレ", "かなた",
+          "ケン", "たにちゃん", "ナツトラ", "なまけもの",
+          "太鼓人", "奥菜 晴", "やのこう",
           "ぱくぱく", "サブイボ", "藤次郎", "あきら"
         ];
-        var tags = { "みふぁ": "無課金" };
+        var tags = {};
 
         /* ---------- メンバーアイコン（ゲーム内アイコンの再現） ---------- */
         var iconTypes = {
           "湖柳": "penguin-dark",
-          "みふぁ": "penguin-light",
           "NOIR": "anime-purple",
           "優蒼": "anime-green",
           "ちょす": "anime-blackred",
@@ -3589,7 +3588,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         var scoutGroups = null, scoutOrder = [], scoutSelKey = null, scoutShowAllEv = {}, scoutTab = null;
         function renderScout(rows) {
-          rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length; });
+          var REMOVED = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1 };
+          rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length && !(r.event === "自ギルド" && REMOVED[r.member]); });
           if (!rows.length) {
             scoutEl.innerHTML = "<div class=\"card finance-rank\"><p class=\"finance-desc\">まだデータがありません。</p></div>";
             scoutGuildsEl.innerHTML = "<p class=\"finance-desc\">登録済みギルド：まだありません</p>";
@@ -3966,6 +3966,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         /* ---------- 成長記録（GAS経由でスプシに保存） ---------- */
         var growthEl = document.getElementById("growthList");
         function renderGrowth(rows) {
+          var REMOVED_G = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1 };
+          rows = (rows || []).filter(function (r) { return r && !REMOVED_G[r.name]; });
           if (!rows || !rows.length) {
             growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>伸び率ランキング</h3><p class=\"finance-desc\">まだ記録がありません。最初の登録をお待ちしています。</p></div>";
             return;
