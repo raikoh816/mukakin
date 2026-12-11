@@ -4344,24 +4344,63 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
   <!-- build Tue Dec  8 04:19:23 JST 2026 -->
 <button type="button" id="refreshFab" aria-label="更新する" title="更新する" style="position:fixed;right:14px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid rgba(212,175,55,.55);background:rgba(20,16,10,.55);color:#e8d9a8;font-size:20px;line-height:1;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 2px 10px rgba(0,0,0,.35)">&#8635;</button>
 <script>
-try {
-  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  var savedRaw = localStorage.getItem("shrineScrollY");
-  if (savedRaw) {
-    localStorage.removeItem("shrineScrollY");
-    var saved = JSON.parse(savedRaw);
-    if (Date.now() - saved.t < 30000 && saved.y > 0) {
-      var targetY = saved.y;
-      var restoreY = function () { window.scrollTo(0, targetY); };
-      restoreY();
-      window.addEventListener("load", function () { restoreY(); setTimeout(restoreY, 600); });
-    }
+/* タブ＋スクロール位置の保存・復元（↻更新／自動リロード／ブラウザ更新で元の場所に戻る） */
+(function () {
+  function savePos() {
+    try {
+      var tab = document.body.getAttribute("data-active-tab") || "shrine";
+      localStorage.setItem("shrineActiveTab", tab);
+      localStorage.setItem("shrineScrollY", JSON.stringify({ y: window.scrollY, t: Date.now(), tab: tab }));
+    } catch (e) {}
   }
-} catch (e) {}
-document.getElementById("refreshFab").addEventListener("click", function () {
-  try { localStorage.setItem("shrineScrollY", JSON.stringify({ y: window.scrollY, t: Date.now() })); } catch (e) {}
-  location.replace(location.pathname + "?v=" + Date.now());
-});
+  var restoreCancelled = false;
+  ["touchstart", "wheel", "keydown"].forEach(function (ev) {
+    window.addEventListener(ev, function () { restoreCancelled = true; }, { passive: true, once: true });
+  });
+  try {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    var savedRaw = localStorage.getItem("shrineScrollY");
+    if (savedRaw) {
+      var saved = JSON.parse(savedRaw);
+      var navType = "";
+      try {
+        var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+        if (nav) navType = nav.type;
+      } catch (e2) {}
+      /* ブラウザ更新、または直近5分以内の再読み込み（↻／自動リロード）なら位置を戻す */
+      if (saved && saved.y > 0 && (navType === "reload" || Date.now() - saved.t < 5 * 60 * 1000)) {
+        if (saved.tab && saved.tab !== document.body.getAttribute("data-active-tab")) {
+          document.body.setAttribute("data-active-tab", saved.tab);
+          document.querySelectorAll(".bottom-tab").forEach(function (b) {
+            var on = b.getAttribute("data-tab") === saved.tab;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+          });
+        }
+        var targetY = saved.y;
+        var restoreY = function () { if (!restoreCancelled) window.scrollTo(0, targetY); };
+        restoreY();
+        window.addEventListener("load", function () {
+          restoreY(); setTimeout(restoreY, 600); setTimeout(restoreY, 1500);
+        });
+      }
+    }
+  } catch (e) {}
+  var saveTimer = null;
+  window.addEventListener("scroll", function () {
+    if (saveTimer) return;
+    saveTimer = setTimeout(function () { saveTimer = null; savePos(); }, 250);
+  }, { passive: true });
+  window.addEventListener("pagehide", savePos);
+  window.addEventListener("beforeunload", savePos);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") savePos();
+  });
+  document.getElementById("refreshFab").addEventListener("click", function () {
+    savePos();
+    location.replace(location.pathname + "?v=" + Date.now());
+  });
+})();
 </script>
 </body>
 </html>
