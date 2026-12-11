@@ -382,6 +382,14 @@
       .whale-more { display: none; margin-top: 10px; padding: 12px 10px; border-radius: 8px; text-align: center; background: linear-gradient(160deg, #d99a68, #b06a38 60%, #9a5527); box-shadow: inset 0 1px 0 rgba(255, 230, 190, .7), inset 0 -2px 6px rgba(60, 28, 6, .45); }
       .whale-more .whale-entry { font-size: 1.05rem; }
       .whale-note { font-size: .8rem; color: var(--ink-soft); margin: 12px 0 0; text-align: center; line-height: 1.7; }
+      .hall-card { padding: 22px 18px 20px; text-align: center; border: 2px solid var(--gold-bright); }
+      .hall-name { font-size: 1.9rem; font-weight: 800; letter-spacing: .12em; margin: 2px 0 4px; }
+      .hall-title { font-size: .85rem; font-weight: 700; opacity: .8; margin: 0 0 14px; }
+      .hall-total { font-size: 1.5rem; font-weight: 800; margin: 10px 0 2px; }
+      .hall-sub { font-size: .8rem; opacity: .75; margin: 0 0 14px; line-height: 1.7; }
+      .hall-thanks { font-size: .9rem; line-height: 1.9; margin: 14px 0 0; }
+      .hall-growth { margin-top: 16px; text-align: left; }
+      .hall-growth h3 { text-align: center; margin: 0 0 8px; }
       .chie-card { padding: 18px 18px 20px; }
       .chie-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
       .chie-tab { flex: 1 1 0; padding: 10px 6px; border-radius: 999px; border: 1.5px solid #b3543f; background: transparent; color: #b3543f; font-weight: 700; font-size: .92rem; cursor: pointer; white-space: nowrap; }
@@ -839,6 +847,7 @@
         <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
         <button type="button" data-goto="chie-h">💡 NOIRママのちえ袋</button>
         <button type="button" data-goto="whale-h">🐋 クジラ殿堂</button>
+        <button type="button" data-goto="hall-h">🏆 殿堂入り</button>
         <button type="button" data-goto="growth-h">📈 成長記録</button>
         <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
         <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
@@ -1198,6 +1207,37 @@
         <div class="whale-more" id="whaleMore"></div>
         <p class="whale-note">クジラを釣り上げたら、この盾に日付と名前が刻まれます。</p>
       </section>
+      <!-- 殿堂入り -->
+      <section aria-labelledby="hall-h" data-tab-group="shrine">
+        <div class="sec-head">
+          <h2 id="hall-h">殿堂入り</h2>
+          <div class="rule"></div>
+          <span class="note">ギルドの誇りを祀る</span>
+        </div>
+        <div class="card hall-card">
+          <div class="hall-name">🏆 マル</div>
+          <p class="hall-title">無課金の逆襲・歴代最強</p>
+          <table class="rank-table">
+            <tr><th>部隊</th><th class="gain">戦力</th></tr>
+            <tr><td>第1部隊</td><td class="gain">7,431万</td></tr>
+            <tr><td>第2部隊</td><td class="gain">10,536万</td></tr>
+            <tr><td>第3部隊</td><td class="gain">7,204万</td></tr>
+            <tr><td>第4部隊</td><td class="gain">3,659万</td></tr>
+          </table>
+          <div class="hall-total">部隊合計 288,299,444</div>
+          <p class="hall-sub">2026年12月11日登録時点の最終記録（各部隊は概数）<br />ギルド最強として、野望・統一の最前線を支え続けてくれました。</p>
+          <div class="hall-growth" id="hallGrowth">
+            <h3>成長の記録</h3>
+            <table class="rank-table">
+              <tr><th>記録日</th><th class="gain">部隊合計</th><th class="delta">前回比</th></tr>
+              <tr><td>12/8</td><td class="gain">276,044,435</td><td class="delta">—</td></tr>
+              <tr><td>12/11</td><td class="gain">288,299,444</td><td class="delta"><span class="delta-up">+12,255,009</span></td></tr>
+            </table>
+          </div>
+          <p class="hall-thanks">マルさん、今まで本当にありがとうございました。<br />またいつか戻ってこられる日を、神社はいつでもお待ちしています。</p>
+        </div>
+      </section>
+
 
       <!-- 成長記録（GAS再デプロイ後に公開する。それまで非表示） -->
       <section class="accordion" aria-labelledby="growth-h" data-tab-group="other">
@@ -1221,10 +1261,10 @@
         </div>
         <div class="featured">
           <div class="ema-feature">
-            <span class="role">盟主・代理盟主</span>
+            <span class="role">盟主</span>
             <span data-avatar="penguin-dark" data-size="lg"></span>
             <div class="name">湖柳</div>
-            <div class="desc">みふぁさんが戻られるまでの代理盟主</div>
+            <div class="desc">みんなを率いるペンギン盟主</div>
           </div>
         </div>
         <div class="roster" id="roster"></div>
@@ -1271,7 +1311,7 @@
 
       <footer>
         <p class="f-guild">ギルド《無課金の逆襲》祈願所<br />― パラノイズ神社 ―</p>
-        <p>奉納：RAIKOH　／　盟主：湖柳（代理盟主）</p>
+        <p>奉納：RAIKOH　／　盟主：湖柳</p>
         <p>パラノイズ非公式ファンページです。</p>
       </footer>
     </div>
@@ -1627,13 +1667,13 @@
         var drawn = false;
 
         var fortunes = [
-          { rank: "大吉", cls: "great", w: 12, msgs: ["雲ひとつない快晴の運気。<br />狙うものは今日、手に入ります。", "ペングラスが三度見する大吉。<br />今日はSSRも大物も逃げません。", "湖柳も思わず二度見する運気。<br />ガチャの神様が味方です。", "今日のあなたは歩く天井回避。<br />引けば出る、出れば当たる。", "ザトウクジラが挨拶に来る日。<br />釣りもガチャも遠慮は無用。", "確変突入の大吉。<br />激熱リーチは今日、必ず当たります。", "マルも認める本鯖最強運。<br />今日のあなたは無双状態。"],
+          { rank: "大吉", cls: "great", w: 12, msgs: ["雲ひとつない快晴の運気。<br />狙うものは今日、手に入ります。", "マルさんの背中を思い出す日。<br />最強の記録は、今も神社に残っています。", "ペングラスが三度見する大吉。<br />今日はSSRも大物も逃げません。", "湖柳も思わず二度見する運気。<br />ガチャの神様が味方です。", "今日のあなたは歩く天井回避。<br />引けば出る、出れば当たる。", "ザトウクジラが挨拶に来る日。<br />釣りもガチャも遠慮は無用。", "確変突入の大吉。<br />激熱リーチは今日、必ず当たります。", "マルも認める本鯖最強運。<br />今日のあなたは無双状態。"],
             stats: [["ガチャ運", "絶好調"], ["育成運", "大成長"], ["レイド運", "MVP級"], ["ギルド運", "結束◎"], ["ギルメン対決", ""]] },
           { rank: "中吉", cls: "", w: 20, msgs: ["追い風は穏やかながら確か。<br />地道な一手が実を結びます。", "マルと目が合ったら吉兆。<br />穏やかに、でも確実に前進。", "10連で金色の光が見える予感。<br />深追いしなければ勝ちです。", "今日の合言葉は「堅実」。<br />レイドも釣りも安定運行。", "シャチが遠くで跳ねた日。<br />大物の気配、少しあり。", "りふぁが漢字を一発で読めた日。<br />地味にすごい中吉です。", "ペングラスが頷く中吉。<br />穏やかな大当たり待ち。"],
             stats: [["ガチャ運", "好調"], ["育成運", "順調"], ["レイド運", "安定"], ["ギルド運", "良好"], ["ギルメン対決", ""]] },
           { rank: "小吉", cls: "", w: 20, msgs: ["小さな幸運が重なる日。<br />デイリーの取りこぼしに注意。", "小さいけれど確かな吉。<br />ぱくぱくの食欲くらい確かです。", "リュウグウノツカイ未遂の日。<br />珍しいものに少しだけ近い。", "コツコツが実る日。<br />育成素材、今日はケチらない。", "ナツトラの寝顔を見たら吉。<br />のんびり行くのが正解です。", "小さな当たりが続く日。<br />単発でも、当たれば勝ちです。", "小さな勝ちを積み重ねる日。<br />コツコツが今日の正解です。"],
             stats: [["ガチャ運", "まずまず"], ["育成運", "小進歩"], ["レイド運", "堅実"], ["ギルド運", "和やか"], ["ギルメン対決", ""]] },
-          { rank: "吉", cls: "", w: 20, msgs: ["平穏無事が何よりの吉。<br />無理な深追いは禁物です。", "可もなく不可もなく、でも平和。<br />それが一番の贅沢です。", "太鼓人の太鼓が遠くで鳴る日。<br />普通の一日を楽しみましょう。", "今日は守りの日。<br />石は温存、竿はほどほどに。", "みふぁの帰りを待つような日。<br />焦らず、のんびりいきましょう。", "平和な一日。パチンコで言えば通常営業、<br />それもまた良し。", "りふぁの自己紹介が平和な日。<br />煽りなし、平穏無事。"],
+          { rank: "吉", cls: "", w: 20, msgs: ["平穏無事が何よりの吉。<br />無理な深追いは禁物です。", "可もなく不可もなく、でも平和。<br />それが一番の贅沢です。", "太鼓人の太鼓が遠くで鳴る日。<br />普通の一日を楽しみましょう。", "今日は守りの日。<br />石は温存、竿はほどほどに。", "静かな水面のような日。<br />焦らず、のんびりいきましょう。", "平和な一日。パチンコで言えば通常営業、<br />それもまた良し。", "りふぁの自己紹介が平和な日。<br />煽りなし、平穏無事。"],
             stats: [["ガチャ運", "平常"], ["育成運", "平常"], ["レイド運", "平常"], ["ギルド運", "平常"], ["ギルメン対決", ""]] },
           { rank: "末吉", cls: "", w: 14, msgs: ["運気はこれから上向き。<br />焦らず機を待ちましょう。", "最初は凶、途中から吉。<br />後半戦に全部かかっています。", "なまけものも今日は動く日。<br />遅れて運気が追いつきます。", "朝のガチャは我慢。<br />夜レイドで取り返しましょう。", "竿を出せば何かは来る。<br />大物は次回に持ち越しです。", "リーチはかかるが今日は外れる気配。<br />後半の確変に期待。", "漢字が読めなくても運は来る。<br />りふぁ式に、焦らず待とう。"],
             stats: [["ガチャ運", "様子見"], ["育成運", "仕込み時"], ["レイド運", "後半勝負"], ["ギルド運", "静観"], ["ギルメン対決", ""]] },
@@ -4009,10 +4049,26 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>伸び率ランキング</h3>" +
             "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">部隊合計</th><th class=\"delta\">前回比</th><th class=\"date\">記録日</th></tr>" + trs + "</table></div>";
         }
+        function renderHallGrowth(rows) {
+          var el = document.getElementById("hallGrowth");
+          if (!el) return;
+          var arr = (rows || []).filter(function (r) { return r && r.name === "マル"; })
+            .slice().sort(function (a, b) { return a.t - b.t; });
+          if (!arr.length) return;
+          var trs = arr.map(function (r, i) {
+            var d = new Date(r.t);
+            var ds = (d.getMonth() + 1) + "/" + d.getDate();
+            var delta = i === 0 ? "—" : (r.power - arr[i - 1].power > 0
+              ? "<span class=\"delta-up\">+" + fmtNum(r.power - arr[i - 1].power) + "</span>"
+              : fmtNum(r.power - arr[i - 1].power));
+            return "<tr><td>" + ds + "</td><td class=\"gain\">" + fmtNum(r.power) + "</td><td class=\"delta\">" + delta + "</td></tr>";
+          }).join("");
+          el.innerHTML = "<h3>成長の記録</h3><table class=\"rank-table\"><tr><th>記録日</th><th class=\"gain\">部隊合計</th><th class=\"delta\">前回比</th></tr>" + trs + "</table>";
+        }
         function loadGrowth() {
           var cb = "growthCb" + new Date().getTime();
           window[cb] = function (data) {
-            try { renderGrowth(data && data.rows ? data.rows : []); } catch (e) {}
+            try { renderGrowth(data && data.rows ? data.rows : []); renderHallGrowth(data && data.rows ? data.rows : []); } catch (e) {}
             delete window[cb];
           };
           var sc = document.createElement("script");
