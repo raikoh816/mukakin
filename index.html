@@ -3967,7 +3967,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var growthEl = document.getElementById("growthList");
         function renderGrowth(rows) {
           if (!rows || !rows.length) {
-            growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>ギルド内ランキング</h3><p class=\"finance-desc\">まだ記録がありません。最初の登録をお待ちしています。</p></div>";
+            growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>伸び率ランキング</h3><p class=\"finance-desc\">まだ記録がありません。最初の登録をお待ちしています。</p></div>";
             return;
           }
           var byName = {};
@@ -4004,7 +4004,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             else delta = "<span style=\"opacity:.65\">±0</span>";
             return "<tr><td>" + rank + "</td><td>" + escHtml(m.name) + "</td><td class=\"gain\">" + fmtNum(m.power) + "</td><td class=\"delta\">" + delta + "</td><td class=\"date\">" + ds + "</td></tr>";
           }).join("");
-          growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>ギルド内ランキング（" + list.length + "名）</h3>" +
+          growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>伸び率ランキング</h3>" +
             "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">部隊合計</th><th class=\"delta\">前回比</th><th class=\"date\">記録日</th></tr>" + trs + "</table></div>";
         }
         function loadGrowth() {
