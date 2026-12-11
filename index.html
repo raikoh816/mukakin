@@ -966,9 +966,12 @@
       </section>
 
       <!-- 勝負予想 -->
-      <section aria-label="勝負予想" id="pred-h">
+      <section aria-labelledby="pred-title" id="pred-h">
+        <div class="sec-head">
+          <h2 id="pred-title">勝負予想</h2>
+          <div class="rule"></div>
+        </div>
         <div class="card pred-card">
-          <h3>勝負予想</h3>
           <p class="pred-desc">自ギルドの部隊と対戦相手の部隊を選ぶと、属性相性込みで勝敗を予想します。</p>
           <details style="margin:0 0 10px;font-size:.82rem;color:var(--muted,#8a7a5f)"><summary style="cursor:pointer">属性相性Tips</summary><p style="margin:6px 0 0">光＜緑＜闇＜光。有利属性のダメージ1.25倍、不利0.8倍。単騎実効とシミュレーションに反映済みです。</p></details>
           <div class="pred-side" role="group" aria-label="攻め守り">
@@ -995,9 +998,12 @@
       </section>
 
       <!-- 逆引き勝敗予想 -->
-      <section aria-label="逆引き勝敗予想" id="rev-h">
+      <section aria-labelledby="rev-title" id="rev-h">
+        <div class="sec-head">
+          <h2 id="rev-title">逆引き勝敗予想</h2>
+          <div class="rule"></div>
+        </div>
         <div class="card rev-card">
-          <h3>逆引き勝敗予想</h3>
           <p class="pred-desc">敵の部隊を選ぶと、自ギルドの2,000万超部隊を全部当てて、勝率と「勝率80%になる敵疲労度」を出します。攻め／守りは勝負予想の切替を共用、味方の疲労度は0%固定です。</p>
           <div class="pred-row"><label for="revEnemyGuild">敵ギルド</label><select id="revEnemyGuild"></select></div>
           <div class="pred-row"><label for="revEnemyName">敵 名前</label><select id="revEnemyName"></select></div>
