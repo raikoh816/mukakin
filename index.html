@@ -715,6 +715,13 @@
       .scout-img-count { font-size: .85rem; opacity: .75; }
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
       .scout-intro { padding: 16px 18px; }
+      .scout-btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 6px; }
+      .btn-tips { padding: 8px 14px; }
+      .tips-card h4 { margin: 16px 0 6px; font-size: .95rem; }
+      .tips-card h4:first-of-type { margin-top: 10px; }
+      .tips-card p, .tips-card li { font-size: .9rem; line-height: 1.65; }
+      .tips-card p { margin: 0 0 8px; }
+      .tips-card ol, .tips-card ul { margin: 0 0 8px; padding-left: 1.4em; }
       .scout-guild-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
       .scout-guild-btn { font: inherit; background: #fffdf6; border: 1.5px solid #c8ab63; color: #7a5c14; border-radius: 12px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; flex: 1 1 calc(33.333% - 6px); max-width: calc(33.333% - 6px); box-sizing: border-box; }
       .scout-head-big { font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.22rem; margin: 18px 0 2px; padding-left: 10px; border-left: 4px solid var(--vermillion, #b3543f); line-height: 1.3; }
@@ -989,9 +996,7 @@
           <span class="note">偵察</span>
         </div>
         <div class="card scout-intro">
-          <p class="finance-desc">野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
-          <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、こちらからアップロードしてください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
-          <p><button class="btn-sub" id="scoutUploadBtn" type="button">🔭 スクショをアップロード</button></p>
+          <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadBtn" type="button">🔭 スクショをアップロード</button><button class="btn-sub btn-tips" id="scoutTipsBtn" type="button" aria-label="説明（Tips）を開く">ⓘ Tips</button></p>
           <div id="scoutGuilds" style="min-height:180px"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
           <div id="scoutList" style="min-height:420px"></div>
         </div>
@@ -1016,6 +1021,26 @@
               <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
               <button class="btn-sub" id="btnUpClose" type="button">閉じる</button>
               <span class="finance-send-msg" id="upMsg"></span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-overlay" id="scoutTipsModal" aria-hidden="true">
+          <div class="modal-card tips-card">
+            <h3>ⓘ 対戦相手データとスクショのTips</h3>
+            <h4>このデータについて</h4>
+            <p>野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
+            <h4>対戦相手のスクショを送る</h4>
+            <p>対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、「スクショをアップロード」から送ってください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
+            <h4>自分の無課金データを更新する</h4>
+            <ol>
+              <li>ゲームで自分の「第1 - 第4部隊」画面を開いてスクショを撮る</li>
+              <li>「スクショをアップロード」を押す</li>
+              <li>イベントで「自ギルド（無課金の逆襲）」を選ぶ（ギルド名の入力は不要です）</li>
+              <li>スクショを選んで「送信する」（複数枚まとめて送れます）</li>
+            </ol>
+            <p>名前はスクショから読み取って、確認後に自ギルドデータへ反映されます。第1〜第4部隊の合計は成長記録（伸び率ランキング）にも反映されるので、定期的に送ると伸びが記録されます。自ギルドは2,000万以上の部隊が全部、なければ一番強い部隊が登録されます。</p>
+            <div class="modal-actions">
+              <button class="btn-sub" id="btnScoutTipsClose" type="button">閉じる</button>
             </div>
           </div>
         </div>
@@ -3582,6 +3607,17 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         document.getElementById("btnUpClose").addEventListener("click", closeScoutModal);
         scoutModal.addEventListener("click", function (ev) { if (ev.target === scoutModal) closeScoutModal(); });
+        var scoutTipsModal = document.getElementById("scoutTipsModal");
+        document.getElementById("scoutTipsBtn").addEventListener("click", function () {
+          scoutTipsModal.classList.add("open");
+          scoutTipsModal.setAttribute("aria-hidden", "false");
+        });
+        function closeScoutTipsModal() {
+          scoutTipsModal.classList.remove("open");
+          scoutTipsModal.setAttribute("aria-hidden", "true");
+        }
+        document.getElementById("btnScoutTipsClose").addEventListener("click", closeScoutTipsModal);
+        scoutTipsModal.addEventListener("click", function (ev) { if (ev.target === scoutTipsModal) closeScoutTipsModal(); });
         function compressImageFile(file, cb) {
           function fallback() {
             var r = new FileReader();
