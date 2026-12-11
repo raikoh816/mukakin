@@ -405,7 +405,10 @@
       .chie-empty { color: var(--ink-soft); font-size: .9rem; text-align: center; padding: 14px 0 6px; }
       .chie-item { padding: 12px 2px; border-top: 1px dashed rgba(120, 84, 50, .35); }
       .chie-item:first-child { border-top: none; padding-top: 2px; }
-      .chie-item h3 { margin: 0 0 5px; font-size: 1rem; }
+      .chie-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; background: none; border: none; padding: 0; cursor: pointer; color: inherit; font: inherit; text-align: left; }
+      .chie-item-title { margin: 0; font-size: 1rem; font-weight: 700; }
+      .chie-item.closed > .chie-item-body { display: none; }
+      .chie-item-body { margin-top: 8px; }
       .chie-item p { margin: 0; font-size: .92rem; line-height: 1.75; white-space: pre-line; }
       .growth-card { padding: 18px; text-align: center; }
       .rank-table td.delta, .rank-table th.delta { text-align: right; font-weight: 700; }
@@ -4080,7 +4083,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           }
           var bHtml = "";
           items.forEach(function (it) {
-            bHtml += '<article class="chie-item">' + (it.t ? "<h3>" + escHtml(it.t) + "</h3>" : "") + "<p>" + escHtml(it.b || "") + "</p></article>";
+            bHtml += '<article class="chie-item closed">' +
+              '<button type="button" class="chie-item-head" aria-expanded="false">' +
+              '<span class="chie-item-title">' + escHtml(it.t || "（無題）") + "</span>" +
+              '<span class="acc-mark">▾ 開く</span></button>' +
+              '<div class="chie-item-body"><p>' + escHtml(it.b || "") + "</p></div></article>";
           });
           body.innerHTML = bHtml;
         }
@@ -4098,6 +4105,17 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             if (!b) return;
             chieState.sub[chieState.tab] = b.getAttribute("data-chie-sub");
             renderChie();
+          });
+          var bodyBox = document.getElementById("chieBody");
+          if (bodyBox) bodyBox.addEventListener("click", function (ev) {
+            var head = ev.target.closest ? ev.target.closest(".chie-item-head") : null;
+            if (!head) return;
+            var item = head.closest ? head.closest(".chie-item") : null;
+            if (!item) return;
+            var open = item.classList.toggle("closed") === false;
+            head.setAttribute("aria-expanded", open ? "true" : "false");
+            var mark = head.querySelector(".acc-mark");
+            if (mark) mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
           });
           renderChie();
         })();
