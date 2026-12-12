@@ -3711,6 +3711,13 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         function renderScout(rows) {
           var REMOVED = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1 };
           rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length && !(r.event === "自ギルド" && REMOVED[r.member]); });
+          // 表示名の個別指定（平井さん指示 2026-12-12）: ひまわり「らくしゅみー」は「らく」ではなく「らくしゅみ」
+          rows.forEach(function (r) {
+            if (r.guild === "ひまわり" && (r.short === "らく" || r.member === "らく" || r.member === "らくしゅみー")) {
+              r.short = "らくしゅみ";
+              if (r.member === "らく") r.member = "らくしゅみー";
+            }
+          });
           if (!rows.length) {
             scoutEl.innerHTML = "<div class=\"card finance-rank\"><p class=\"finance-desc\">まだデータがありません。</p></div>";
             scoutGuildsEl.innerHTML = "<p class=\"finance-desc\">登録済みギルド：まだありません</p>";
