@@ -2304,7 +2304,7 @@ var _mh = 10 * Math.pow(500, 0.30000000000000004) * Math.pow(_p, 0.7);
 return { info: info, side: side, idx: idx, name: shortName(info.ch.name),
 attr: info.ch.attr, power: _p, maxHp: _mh, hp: _mh,
 alive: true, front: idx < 4, enteredAt: idx < 4 ? 0 : null, nextTU: idx * 10,
-mp: 0, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
+mp: 0, exCounterUsed: false, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
 exUsed: {}, entered: idx < 4 };
 }
 function simFront(units, side) {
@@ -2430,13 +2430,18 @@ if (target.sleepUntil > now) target.sleepUntil = -1; // 攻撃で起きる
 // 反撃体勢: 追加ターン
 var counter = target.info.live.filter(function (s) {
 return s.kind === "passive" && /反撃体勢/.test(s.name) && !/EX/.test(s.name); })[0];
-if (counter && target.alive && simRoll(counter.prob)) target.nextTU = Math.min(target.nextTU, now);
+var exCounter = target.info.live.filter(function (s) {
+return s.kind === "passive" && /EX反撃体勢/.test(s.name); })[0];
 if (target.hp <= 0) {
 var konjo = target.info.live.filter(function (s) {
 return s.kind === "passive" && /根性/.test(s.name); })[0];
 if (konjo && preHp > 1 && simRoll(konjo.prob)) {
 target.hp = 1;
 } else kill(target, now, src);
+}
+if (target.alive) {
+if (counter && simRoll(counter.prob)) target.nextTU = Math.min(target.nextTU, now);
+if (exCounter && !target.exCounterUsed) { target.exCounterUsed = true; target.nextTU = Math.min(target.nextTU, now); }
 }
 // オート系（攻撃時）
 src.info.live.forEach(function (s) {
