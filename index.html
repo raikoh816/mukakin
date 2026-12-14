@@ -378,9 +378,11 @@
       .whale-wrap { position: relative; container-type: inline-size; }
       .whale-img { display: block; width: 100%; height: auto; filter: drop-shadow(0 22px 26px rgba(30, 16, 4, .45)) drop-shadow(0 6px 8px rgba(30, 16, 4, .35)); }
       .whale-entries { position: absolute; left: 15%; width: 70%; top: 68.5%; text-align: center; }
-      .whale-entry { font-size: 4.6cqw; font-weight: 700; letter-spacing: .05em; white-space: nowrap; line-height: 1.55; color: #4a2a12; text-shadow: 0 1px 0 rgba(255, 226, 178, .65), 0 -1px 1px rgba(43, 20, 4, .5); }
+      .whale-entry { font-size: 3.4cqw; font-weight: 700; letter-spacing: .05em; white-space: nowrap; line-height: 1.55; color: #4a2a12; text-shadow: 0 1px 0 rgba(255, 226, 178, .65), 0 -1px 1px rgba(43, 20, 4, .5); }
+      .whale-entry-latest { font-size: 4.9cqw; font-weight: 800; }
       .whale-more { display: none; margin-top: 10px; padding: 12px 10px; border-radius: 8px; text-align: center; background: linear-gradient(160deg, #d99a68, #b06a38 60%, #9a5527); box-shadow: inset 0 1px 0 rgba(255, 230, 190, .7), inset 0 -2px 6px rgba(60, 28, 6, .45); }
       .whale-more .whale-entry { font-size: 1.05rem; }
+      .whale-more .whale-entry-latest { font-size: 1.35rem; }
       .whale-note { font-size: .8rem; color: var(--ink-soft); margin: 12px 0 0; text-align: center; line-height: 1.7; }
       .hall-card { padding: 22px 18px 20px; text-align: center; border: 2px solid var(--gold-bright); }
       .hall-name { font-size: 1.9rem; font-weight: 800; letter-spacing: .12em; margin: 2px 0 4px; }
@@ -4048,8 +4050,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
 
         /* ---------- クジラ殿堂 ----------
            1人目（ちあ・2026年12月6日）は盾の画像に刻印済み。
-           2人目以降はここへ { date: "YYYY-MM-DD", name: "名前" } を追加すると盾の中に刻まれる。 */
-        var WHALE_ENTRIES = [{ date: "2026-12-08", name: "あきら" }];
+           2人目以降はここへ { date: "YYYY-MM-DD", name: "名前" } を追加すると盾の中に刻まれる。
+           直近に釣った人（配列の最後）を大きく表示する仕様。 */
+        var WHALE_ENTRIES = [{ date: "2026-12-08", name: "あきら" }, { date: "2026-12-14", name: "ここあ" }];
         (function renderWhale() {
           var box = document.getElementById("whaleEntries");
           var more = document.getElementById("whaleMore");
@@ -4057,7 +4060,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           var html = "", htmlMore = "";
           WHALE_ENTRIES.forEach(function (e, i) {
             var d = String(e.date).split("-");
-            var line = '<div class="whale-entry">' + Number(d[0]) + "年" + Number(d[1]) + "月" + Number(d[2]) + "日　" + escHtml(e.name) + "</div>";
+            var cls = (i === WHALE_ENTRIES.length - 1) ? "whale-entry whale-entry-latest" : "whale-entry";
+            var line = '<div class="' + cls + '">' + Number(d[0]) + "年" + Number(d[1]) + "月" + Number(d[2]) + "日　" + escHtml(e.name) + "</div>";
             if (i < 3) html += line; else htmlMore += line;
           });
           box.innerHTML = html;
