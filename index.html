@@ -384,6 +384,15 @@
       .ace-acc.open .ace-acc-body { display: block; }
       .ace-acc-body ul { margin: 0; padding-left: 1.2em; }
       .ace-empty { color: var(--ink-soft); font-size: .92rem; }
+      /* ---------- 組み合わせランキング ---------- */
+      .combo-rank-item { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--bg); }
+      .combo-rank-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .combo-rank-no { font-weight: 900; color: #b3543f; font-size: 1.05rem; }
+      .combo-rank-name { font-weight: 800; }
+      .combo-rank-meta { font-size: .82rem; color: var(--ink-soft); }
+      .combo-rank-why { margin: 8px 0 0; font-size: .88rem; line-height: 1.75; }
+      .combo-bar { height: 6px; border-radius: 999px; background: rgba(120, 84, 50, .15); margin-top: 8px; overflow: hidden; }
+      .combo-bar-fill { height: 100%; border-radius: 999px; background: #b3543f; }
 
       /* ---------- 潮汐 ---------- */
       .tide-card { padding: 24px 18px 26px; text-align: center; }
@@ -909,6 +918,7 @@
             <button type="button" data-goto="pred-h">🎯 勝負予想</button>
             <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
             <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
+            <button type="button" data-goto="combo-h">🧩 組み合わせランキング</button>
           </div>
         </div>
         <div class="menu-group">
@@ -1181,6 +1191,25 @@
           </div>
           <div id="aceCharList"><p class="ace-empty">属性を選んでください。</p></div>
           <div id="aceDetail" class="ace-detail"></div>
+        </div>
+      </section>
+
+      <!-- 組み合わせランキング -->
+      <section aria-labelledby="combo-h" data-tab-group="battle">
+        <div class="sec-head">
+          <h2 id="combo-h">組み合わせランキング</h2>
+          <div class="rule"></div>
+          <span class="note">相性の良い相方探し</span>
+        </div>
+        <div class="card ace-card">
+          <p class="ace-lead">属性とキャラを選ぶと、今アップされている全データ（マルさん含む）の中で、そのキャラと一緒に組まれている他のキャラを多い順にランキング表示します。各組み合わせには「なぜこの組み合わせか」の理由も付けました。自分が育てているキャラの相方として、次に取るべき・育てるべきキャラの参考にしてください。</p>
+          <div class="ace-attrs" id="comboAttrs">
+            <button type="button" class="ace-attr-btn" data-combo-attr="闇">🌑 闇</button>
+            <button type="button" class="ace-attr-btn" data-combo-attr="緑">🌿 緑</button>
+            <button type="button" class="ace-attr-btn" data-combo-attr="光">✨ 光</button>
+          </div>
+          <div id="comboCharList"><p class="ace-empty">属性を選んでください。</p></div>
+          <div id="comboDetail" class="ace-detail"></div>
         </div>
       </section>
 
@@ -2255,6 +2284,7 @@ analysisData = { cards: byImage, squads: res[1].squads || {}};
 renderPrediction();
 if (typeof revOnDataReady === "function") revOnDataReady();
 if (typeof renderAceSearch === "function") renderAceSearch();
+if (typeof renderComboRanking === "function") renderComboRanking();
 }).catch(function () { analysisLoading = false;});
 }
 function findComp(guild, member, total) {
@@ -3814,6 +3844,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           renderScoutCard(0);
           renderPredictionOptions();
           if (typeof renderAceSearch === "function") renderAceSearch();
+          if (typeof renderComboRanking === "function") renderComboRanking();
         }
         function scoutTabKeys() {
           return scoutOrder.filter(function (key) {
@@ -4948,6 +4979,305 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
                 b.classList.toggle("active", b === btn);
               });
               renderAceSearch();
+            });
+          });
+        })();
+
+        /* ---------- 組み合わせランキング（戦闘タブ・最強キャラから探すの下） ----------
+           属性→キャラを選ぶと、今アップされている全データ（scoutGroups＝最新シーズン表示分）＋マルさんの中で、
+           そのキャラと一緒に組まれている他のキャラを多い順にランキング表示する。
+           各組み合わせに「なぜこの組み合わせか」を、キースキルの噛み合い（毒→イーター、睡眠→ドリームハンター、
+           再行動付与、かばい、浄化・回復と生存、交代入場、属性の弱点補完など）と並び順から文章で自動生成する。
+           背景（平井さん 2026-12-17）: 自分が育てているキャラの相方として、次に取るべき・育てるべきキャラが
+           分かるようにするのが目的。現在の編成データから自動生成するので、偵察で編成が更新されれば追随する。
+           マルさんは引退後も含める（勝負予想・逆引きには入れない）。 */
+        var comboAttrSel = null, comboCharSel = null;
+        function comboCollect() {
+          var entries = [], seen = {};
+          function addEntry(guild, member, squadTotal, comp) {
+            if (!comp || !comp.chars) return;
+            var named = comp.chars.filter(function (c) { return c.name && c.attr; });
+            if (!named.length) return;
+            var key = guild + "|" + member + "|" + Math.round(squadTotal);
+            if (seen[key]) return;
+            seen[key] = 1;
+            entries.push({ guild: guild, member: member, squadTotal: squadTotal, comp: comp });
+          }
+          if (typeof scoutGroups !== "undefined" && scoutGroups && typeof scoutOrder !== "undefined") {
+            scoutOrder.forEach(function (k) {
+              var g = scoutGroups[k];
+              if (!g) return;
+              g.rows.forEach(function (r) {
+                (r.squads || []).forEach(function (sq) {
+                  addEntry(g.guild, r.member, sq.t, findComp(g.guild, r.member, sq.t));
+                });
+              });
+            });
+          }
+          ACE_MARU_SQUADS.forEach(function (comp) {
+            addEntry("無課金の逆襲", "マル（永久欠番）", comp.total, comp);
+          });
+          return entries;
+        }
+        function comboFlags(info) {
+          function has(re) { return info.live.some(function (s) { return re.test(s.name); }); }
+          var f = {
+            poison: has(/(ポイズンアタック|オートポイズン|入場ポイズン|復讐ポイズン|ポイズンスキン|自爆ポイズン|ポイズンタッチ)/),
+            eater: has(/ポイズンイーター/),
+            sleep: has(/(オートスリープ|入場スリープ|復讐スリープ|EXスリープ|スリープタッチ|ランダムスリープ|自爆スリープ|スリープアタック)/),
+            dream: has(/ドリームハンター|ドリームドレイン/),
+            stun: has(/(入場スタン|復讐スタン|オートスタン|スタンアサルト|スタンアタック|スタンガン|自爆スタン)/),
+            flip: has(/(タイムフリップ|ギブターン)/),
+            guard: has(/オートガード/),
+            konjo: has(/根性/),
+            cleanse: has(/(浄化|解毒|デトックス)/),
+            heal: has(/(ヒール|回復|ファーストエイド|天使の遺志)/),
+            survivor: has(/サバイバー/),
+            serial: has(/シリアルキラー/),
+            lone: has(/孤軍奮闘/),
+            reverse: has(/(逆境ドレイン|逆境の一撃|HP反転)/),
+            revenge: has(/(復讐|遺志)/),
+            entry: has(/^入場/),
+            exch: has(/(エクスチェンジ|戦術的撤退|一歩後退)/),
+            aoe: info.live.some(function (s) { return s.kind === "active" && (/全体/.test(s.name) || /敵全体/.test(s.desc)); })
+          };
+          return f;
+        }
+        function comboRoleLabel(f) {
+          if (f.eater) return "毒回収（ポイズンイーター）役";
+          if (f.dream) return "眠った敵を落とす役";
+          if (f.poison) return "毒撒き役";
+          if (f.sleep) return "眠らせ役";
+          if (f.flip) return "再行動付与役";
+          if (f.guard) return "かばい役";
+          if (f.cleanse) return "浄化役";
+          if (f.heal) return "回復役";
+          if (f.stun) return "スタン役";
+          if (f.survivor || f.lone) return "後半の切り札";
+          if (f.serial) return "加速アタッカー";
+          if (f.aoe) return "全体攻撃役";
+          if (f.exch) return "交代入場の仕掛け役";
+          if (f.entry) return "入場スキル役";
+          if (f.revenge) return "復讐・遺志役";
+          if (f.konjo) return "根性持ち";
+          return "戦力枠";
+        }
+        function comboWhy(targetName, partner, targetSquadCount) {
+          var A = shortName(targetName), B = shortName(partner.name);
+          var rules = {};
+          function hit(key, score, text) {
+            if (!rules[key]) rules[key] = { score: score, text: text, hits: 0 };
+            rules[key].hits++;
+          }
+          partner.pairs.forEach(function (pr) {
+            var a = pr.aFlags, b = pr.bFlags;
+            if (a.poison && b.eater) hit("poisonAB", 10, A + "が毒を撒き、" + B + "のポイズンイーターで毒の敵を落としていく毒連鎖");
+            if (b.poison && a.eater) hit("poisonBA", 10, B + "が毒を撒き、" + A + "のポイズンイーターで毒の敵を落としていく毒連鎖");
+            if (a.sleep && b.dream) hit("sleepAB", 10, A + "で眠らせ、" + B + "のドリームハンターで眠った敵を落とす流れ");
+            if (b.sleep && a.dream) hit("sleepBA", 10, B + "で眠らせ、" + A + "のドリームハンターで眠った敵を落とす流れ");
+            if (a.flip && (b.eater || b.dream || b.aoe || b.serial)) hit("flipAB", 8, A + "の再行動付与で" + B + "の決め技をもう1回回せると連鎖が加速する");
+            if (b.flip && (a.eater || a.dream || a.aoe || a.serial)) hit("flipBA", 8, B + "の再行動付与で" + A + "の決め技をもう1回回せると連鎖が加速する");
+            if (a.exch && b.entry) hit("exchAB", 8, A + "の交代技で控えの" + B + "を前倒し入場させ、入場スキルを早く発動させる仕掛け");
+            if (b.exch && a.entry) hit("exchBA", 8, B + "の交代技で控えの" + A + "を前倒し入場させ、入場スキルを早く発動させる仕掛け");
+            if (a.guard && (b.poison || b.sleep || b.flip || b.eater || b.dream || b.cleanse)) hit("guardAB", 7, A + "のオートガードが要の" + B + "をかばって守る形");
+            if (b.guard && (a.poison || a.sleep || a.flip || a.eater || a.dream || a.cleanse)) hit("guardBA", 7, B + "のオートガードが要の" + A + "をかばって守る形");
+            if (a.aoe && b.serial) hit("aoeSerialAB", 7, A + "の全体攻撃で削って" + B + "にキルを取らせ、シリアルキラーで加速させる");
+            if (b.aoe && a.serial) hit("aoeSerialBA", 7, B + "の全体攻撃で削って" + A + "にキルを取らせ、シリアルキラーで加速させる");
+            if ((a.cleanse || a.heal) && (b.konjo || b.reverse || b.survivor || b.lone)) hit("supportAB", 6, A + "の浄化・回復支援で、根性・後半型の" + B + "を長く生かす形");
+            if ((b.cleanse || b.heal) && (a.konjo || a.reverse || a.survivor || a.lone)) hit("supportBA", 6, B + "の浄化・回復支援で、根性・後半型の" + A + "を長く生かす形");
+            if (a.stun && b.stun) hit("stunBoth", 6, "スタンを重ねて相手の手番を止め、その間に殴り切る形");
+            if ((a.guard || a.konjo || a.heal || a.cleanse || a.stun) && (b.survivor || b.lone)) hit("tankSurvAB", 5, A + "側で時間を稼ぎ、" + B + "の後半の切り札（サバイバー・孤軍奮闘）まで繋ぐ形");
+            if ((b.guard || b.konjo || b.heal || b.cleanse || b.stun) && (a.survivor || a.lone)) hit("tankSurvBA", 5, B + "側で時間を稼ぎ、" + A + "の後半の切り札（サバイバー・孤軍奮闘）まで繋ぐ形");
+            if (a.poison && b.poison && !a.eater && !b.eater) hit("poisonBoth", 5, "毒撒き役が2人いて、浄化されても毒を貼り直せる形");
+            if (a.sleep && b.sleep && !a.dream && !b.dream) hit("sleepBoth", 5, "眠らせ役が2人いて、起こされても眠らせ直せる形");
+            if (a.aoe && b.aoe) hit("aoeBoth", 5, "全体攻撃を重ねて前衛をまとめて崩す形");
+            if (a.entry && b.entry) hit("entryBoth", 4, "控えから入場スキルが続く二段構え");
+          });
+          var baseA = targetName.replace(/「.*」$/, "").replace(/[\s　]/g, "");
+          var baseB = partner.name.replace(/「.*」$/, "").replace(/[\s　]/g, "");
+          if (baseA === baseB) {
+            rules.sameBase = { score: 9, hits: partner.count, text: "同じ" + A + "の別カード同士で、" + partner.aRole + "と" + partner.bRole + "の役割分担" };
+          }
+          var weakTo = { "緑": "闇", "闇": "光", "光": "緑" };
+          var beats = { "緑": "光", "闇": "緑", "光": "闇" };
+          if (partner.attr && weakTo[partner.targetAttr] && beats[partner.attr] === weakTo[partner.targetAttr]) {
+            rules.attrCover = { score: 3, hits: partner.count, text: B + "は" + A + "の弱点属性（" + weakTo[partner.targetAttr] + "）に有利な" + partner.attr + "属性で、属性面の穴を埋める" };
+          }
+          var aFrontRate = partner.aFront / partner.count, bFrontRate = partner.bFront / partner.count;
+          if (aFrontRate >= 0.7 && bFrontRate <= 0.5) {
+            rules.posSplit = { score: 4, hits: partner.count, text: A + "が前衛で先に動き、" + B + "が控えから後半に出てくる役割分担" };
+          } else if (bFrontRate >= 0.7 && aFrontRate <= 0.5) {
+            rules.posSplit = { score: 4, hits: partner.count, text: B + "が前衛で先に動き、" + A + "が控えから後半に出てくる役割分担" };
+          }
+          if (partner.bAce / partner.count >= 0.5) {
+            rules.aceSupport = { score: 4, hits: partner.count, text: B + "が部隊最強のことが多く、" + A + "は主力を支える側の組み合わせ" };
+          } else if (partner.aAce / partner.count >= 0.5) {
+            rules.aceSupport = { score: 4, hits: partner.count, text: A + "が部隊最強のことが多く、" + B + "は主力を支える側の組み合わせ" };
+          }
+          /* 両方向に成立する噛み合いは1文に統合する（毒連鎖の重複表示防止） */
+          var mirrorPairs = [
+            ["poisonAB", "poisonBA", "どちらも毒撒きとポイズンイーターを持ち、互いの毒を回収し合える毒連鎖"],
+            ["sleepAB", "sleepBA", "どちらも眠らせとドリームハンターを持ち、互いに眠らせて落とし合える形"],
+            ["flipAB", "flipBA", "どちらも再行動付与を持ち、互いの決め技をもう1回回せる形"],
+            ["exchAB", "exchBA", "どちらも交代技と入場スキルを持ち、入場スキルを前倒しし合える形"],
+            ["guardAB", "guardBA", "どちらもオートガードで要をかばい合う形"],
+            ["supportAB", "supportBA", "浄化・回復支援と根性・後半型が互いに噛み合い、長く生き残る形"],
+            ["tankSurvAB", "tankSurvBA", "どちらも後半の切り札（サバイバー・孤軍奮闘）を持ち、時間を稼いで後半に勝負する形"],
+            ["aoeSerialAB", "aoeSerialBA", "全体攻撃とシリアルキラーが互いに噛み合い、キルから加速する形"]
+          ];
+          mirrorPairs.forEach(function (mp) {
+            if (rules[mp[0]] && rules[mp[1]]) {
+              rules[mp[0]] = {
+                score: Math.max(rules[mp[0]].score, rules[mp[1]].score),
+                hits: Math.max(rules[mp[0]].hits, rules[mp[1]].hits),
+                text: mp[2]
+              };
+              delete rules[mp[1]];
+            }
+          });
+          var list = Object.keys(rules).map(function (k) { return rules[k]; });
+          list.forEach(function (r) { r.eff = r.score * (0.5 + 0.5 * (r.hits / partner.count)); });
+          list.sort(function (x, y) { return y.eff - x.eff; });
+          if (!list.length) {
+            return A + "は" + partner.aRole + "、" + B + "は" + partner.bRole + "で役割が分かれている組み合わせ。";
+          }
+          var main = list[0];
+          var text = main.text;
+          if (main.hits < partner.count) {
+            text += "（一緒に組まれた" + partner.count + "部隊中" + main.hits + "部隊でこの形）";
+          }
+          text += "。";
+          var second = list.filter(function (r) { return r !== main && r.eff >= 3.5; })[0];
+          if (second) text += second.text + "。";
+          return text;
+        }
+        function renderComboRanking() {
+          var listEl = document.getElementById("comboCharList");
+          var detailEl = document.getElementById("comboDetail");
+          if (!listEl || !detailEl) return;
+          if (!comboAttrSel) return;
+          if (typeof analysisData === "undefined" || !analysisData) {
+            listEl.innerHTML = '<p class="ace-empty">編成データを読み込み中…</p>';
+            if (typeof loadAnalysisData === "function") loadAnalysisData();
+            return;
+          }
+          var entries = comboCollect();
+          /* キャラ一覧: 選んだ属性のキャラを登場部隊数の多い順に */
+          var byChar = {}, order = [];
+          entries.forEach(function (e) {
+            var seenInSquad = {};
+            e.comp.chars.forEach(function (c) {
+              if (!c.name || c.attr !== comboAttrSel || seenInSquad[c.name]) return;
+              seenInSquad[c.name] = 1;
+              if (!byChar[c.name]) { byChar[c.name] = { count: 0, maxPower: 0, maxWho: "" }; order.push(c.name); }
+              byChar[c.name].count++;
+              if ((c.power || 0) > byChar[c.name].maxPower) {
+                byChar[c.name].maxPower = c.power || 0;
+                byChar[c.name].maxWho = e.guild + "・" + e.member;
+              }
+            });
+          });
+          order.sort(function (a, b) {
+            return byChar[b].count - byChar[a].count || byChar[b].maxPower - byChar[a].maxPower;
+          });
+          if (!order.length) {
+            listEl.innerHTML = '<p class="ace-empty">該当するキャラがありません。</p>';
+            detailEl.innerHTML = "";
+            return;
+          }
+          listEl.innerHTML = '<div class="ace-char-list">' + order.map(function (name, i) {
+            var info = byChar[name];
+            var cls = name === comboCharSel ? "ace-char-btn active" : "ace-char-btn";
+            return '<button type="button" class="' + cls + '" data-combo-char="' + i + '">'
+              + '<span class="ace-char-name">' + escHtml(name) + '</span>'
+              + '<span class="ace-char-meta">' + info.count + '部隊に登場／最強 ' + fmtNum(Math.round(info.maxPower)) + '万（' + escHtml(info.maxWho) + '）</span>'
+              + '</button>';
+          }).join("") + '</div>';
+          listEl.querySelectorAll("[data-combo-char]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              comboCharSel = order[Number(btn.getAttribute("data-combo-char"))];
+              renderComboRanking();
+              var d = document.getElementById("comboDetail");
+              if (d) d.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
+          });
+          if (!comboCharSel || !byChar[comboCharSel]) { detailEl.innerHTML = ""; return; }
+          /* 相方ランキング: 対象キャラがいる部隊で、一緒に組まれている他キャラを数える */
+          var targetSquads = 0, partners = {}, partnerOrder = [];
+          function modeRole(counts) {
+            return Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0] || "戦力枠";
+          }
+          entries.forEach(function (e) {
+            var infos = e.comp.chars.map(function (ch, i) { return charInfo(ch, i); });
+            var targetInfos = infos.filter(function (inf) { return inf.ch.name === comboCharSel; });
+            if (!targetInfos.length) return;
+            targetSquads++;
+            var tInf = targetInfos.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+            var acePower = Math.max.apply(null, infos.map(function (inf) { return inf.ch.power || 0; }));
+            var seenPartner = {};
+            infos.forEach(function (inf) {
+              if (!inf.ch.name || inf.ch.name === comboCharSel || seenPartner[inf.ch.name]) return;
+              seenPartner[inf.ch.name] = 1;
+              if (!partners[inf.ch.name]) {
+                partners[inf.ch.name] = {
+                  name: inf.ch.name, attr: inf.ch.attr, targetAttr: comboAttrSel, count: 0,
+                  maxPower: 0, maxWho: "", pairs: [], aFront: 0, bFront: 0, aAce: 0, bAce: 0,
+                  aRoleCounts: {}, bRoleCounts: {}
+                };
+                partnerOrder.push(inf.ch.name);
+              }
+              var p = partners[inf.ch.name];
+              var aFlags = comboFlags(tInf), bFlags = comboFlags(inf);
+              p.count++;
+              p.pairs.push({ aFlags: aFlags, bFlags: bFlags });
+              if (tInf.pos < 4) p.aFront++;
+              if (inf.pos < 4) p.bFront++;
+              if ((tInf.ch.power || 0) >= acePower) p.aAce++;
+              if ((inf.ch.power || 0) >= acePower) p.bAce++;
+              var aRole = comboRoleLabel(aFlags), bRole = comboRoleLabel(bFlags);
+              p.aRoleCounts[aRole] = (p.aRoleCounts[aRole] || 0) + 1;
+              p.bRoleCounts[bRole] = (p.bRoleCounts[bRole] || 0) + 1;
+              if ((inf.ch.power || 0) > p.maxPower) {
+                p.maxPower = inf.ch.power || 0;
+                p.maxWho = e.guild + "・" + e.member;
+              }
+            });
+          });
+          partnerOrder.forEach(function (name) {
+            partners[name].aRole = modeRole(partners[name].aRoleCounts);
+            partners[name].bRole = modeRole(partners[name].bRoleCounts);
+          });
+          partnerOrder.sort(function (a, b) {
+            return partners[b].count - partners[a].count || partners[b].maxPower - partners[a].maxPower;
+          });
+          var shown = partnerOrder.slice(0, 20);
+          var topCount = shown.length ? partners[shown[0]].count : 1;
+          var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
+          detailEl.innerHTML = '<h3 class="ace-detail-h">' + escHtml(comboCharSel) + ' と一緒に組まれているキャラ</h3>'
+            + '<p class="ace-empty" style="margin:0 0 4px">登場' + targetSquads + '部隊の中で多い順（全' + partnerOrder.length + 'キャラ中、上位' + shown.length + '件）。上位ほど定番の相方です。次に取る・育てる候補の参考にしてください。</p>'
+            + shown.map(function (name, i) {
+              var p = partners[name];
+              var pct = targetSquads ? Math.round(p.count / targetSquads * 100) : 0;
+              return '<div class="combo-rank-item">'
+                + '<div class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '位</span>'
+                + '<span class="combo-rank-name">' + (attrIcon[p.attr] || "") + ' ' + escHtml(name) + '</span>'
+                + '<span class="combo-rank-meta">' + p.count + '部隊（登場部隊の' + pct + '%）／最強 ' + fmtNum(Math.round(p.maxPower)) + '万（' + escHtml(p.maxWho) + '）</span></div>'
+                + '<div class="combo-bar"><div class="combo-bar-fill" style="width:' + Math.round(p.count / topCount * 100) + '%"></div></div>'
+                + '<p class="combo-rank-why">' + escHtml(comboWhy(comboCharSel, p, targetSquads)) + '</p>'
+                + '</div>';
+            }).join("");
+        }
+        (function () {
+          var attrsEl = document.getElementById("comboAttrs");
+          if (!attrsEl) return;
+          attrsEl.querySelectorAll("[data-combo-attr]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              comboAttrSel = btn.getAttribute("data-combo-attr");
+              comboCharSel = null;
+              attrsEl.querySelectorAll("[data-combo-attr]").forEach(function (b) {
+                b.classList.toggle("active", b === btn);
+              });
+              renderComboRanking();
             });
           });
         })();
