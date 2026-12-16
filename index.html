@@ -4496,7 +4496,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
 
 
 
-        /* ---------- 最強キャラから探す（その他タブ） ----------
+        /* ---------- 最強キャラから探す（戦闘タブ下部） ----------
            今アップされている全データ（scoutGroups＝最新シーズン表示分）＋マルさん（殿堂入り・永久参加）の中で、
            部隊内最強キャラの属性が選んだ属性と一致する部隊を、肩書き付きキャラ名でグループ化して一覧表示する。
            同じキャラが複数部隊にいる場合はキャラの戦力が高い順。各部隊の特徴分析はアコーディオン（デフォルト閉じ）。
@@ -4509,26 +4509,268 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var ACE_MARU_IMG = "1TwggE-mysg391iGOakoA1tedkNJe7tfB";
         var ACE_MARU_SQUADS = [{"total": 7431, "chars": [{"card": "SSR_tachibana_yui_that_gaze.webp", "name": "橘結衣「その視線の先に」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 125, "power": 273}, {"card": "SSR_yanagiba_ryu_late_man.webp", "name": "柳葉龍「遅れて来た男」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 200, "power": 2069}, {"card": "SSR_tachibana_yui_for_your_eyes_only.webp", "name": "橘結衣「君だけに見せる夏」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 223}, {"card": "SSR_hourly_reika_evening_shower.webp", "name": "鳳梨麗華「夕立の迷子」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 200, "power": 3744}, {"card": "SSR_miyamoto_ryoko_cigarette_elegy.webp", "name": "宮本涼子「咥えタバコの弔い酒」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 175, "power": 878}, {"card": "SSR_miyamoto_renji_secret_told.webp", "name": "宮本蓮士「打ち明けた秘密」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 244}]}, {"total": 10536, "chars": [{"card": "SSR_mochizuki_nayuta_ima_mimashita.webp", "name": "望月那由多「今…見ましたよね？」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1162}, {"card": "SSR_rosa_returning_tides.webp", "name": "ローサ「やがて海に還るとき」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 4078}, {"card": "SSR_mikage_meisa_tonights_last_target.webp", "name": "美影メイサ「今宵最後のターゲット」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 2368}, {"card": "SSR_sakakibara_daichi_kessen_zenjitsu.webp", "name": "榊原大地「決戦前日」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 212}, {"card": "SSR_honda_minami_beach_patrol.webp", "name": "本田美波「罪なバカンス」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 150, "power": 834}, {"card": "SSR_honda_minami_not_a_date.webp", "name": "本田美波「デートじゃないよね？」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1881}]}, {"total": 7204, "chars": [{"card": "SSR_hourly_reika_maybe_me.webp", "name": "鳳梨麗華「私、もしかして？」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 3202}, {"card": "SSR_rosa_moonlit_philosopher.webp", "name": "ローサ「月夜の哲学」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 101, "power": 226}, {"card": "SSR_tachibana_tomoya_as_brother.webp", "name": "橘智弥「兄として、友として」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1633}, {"card": "SSR_aoki_shoko_konrei.webp", "name": "蒼木祥子「婚礼の供物」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 150, "power": 698}, {"card": "SSR_tachibana_tomoya_apex_predator_.webp", "name": "橘智弥「頂点捕食者」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 1213}, {"card": "SSR_reika_roommate_warmth.webp", "name": "鳳梨麗華「ルームメイトの温もり」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 233}]}, {"total": 3659, "chars": [{"card": "SSR_amakusa_jin_silent_blade.webp", "name": "天草仁「剣は語らず」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1142}, {"card": "SSR_amakusa_jin_worlds_apart.webp", "name": "天草仁「それぞれの航路」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 101, "power": 542}, {"card": "SSR_tachibana_yui_pure_game.webp", "name": "橘結衣「ピュアな駆け引き」", "rarity": "SSR", "attr": "光", "stars": 1, "lv": 101, "power": 157}, {"card": "SSR_Glowling_Tiger.webp", "name": "火神禅「不機嫌な虎」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 1404}, {"card": "SSR_mikage_meisa_hanazono.webp", "name": "美影メイサ「花園への誘い」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 213}, {"card": "SSR_alice_shinjin_kun.webp", "name": "アリス「新人君、大丈夫そ？」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 202}]}];
         var aceAttrSel = null, aceCharSel = null, aceGroupsCache = null;
+        /* 特徴分析（平井さん 2026-12-17）: 編成タイプ／割合の列挙ではなく、キースキルと並び順から
+           「こういう流れで勝ちに行く」勝ち筋・注意点・弱点・育ったら厄介なキャラを文章で出す。
+           現在の編成データから自動生成するので、偵察で編成が更新されれば分析も追随する。 */
         function aceSquadAnalysis(comp, ace) {
           var infos = comp.chars.map(function (ch, i) { return charInfo(ch, i); });
-          var lines = [];
-          var totalPow = comp.chars.reduce(function (a, c) { return a + (c.power || 0); }, 0);
-          lines.push("編成タイプ：" + archetype(infos) + "／属性内訳 " + attrBreakdown(comp));
-          if (ace && totalPow > 0) {
-            lines.push("最強キャラ " + ace.name + " は " + fmtNum(Math.round(ace.power)) + "万で部隊戦力の約" + Math.round(ace.power / totalPow * 100) + "%" + (ace.power / totalPow >= 0.4 ? "（単騎依存が強い）" : ace.power / totalPow >= 0.25 ? "（主力＋周りも厚い）" : "（戦力が分散）"));
+          var totalPow = comp.chars.reduce(function (a, c) { return a + (c.power || 0); }, 0) || 1;
+          function nm(inf) { return (inf.pos + 1) + "番目の" + shortName(inf.ch.name); }
+          function pw(inf) { return fmtNum(Math.round(inf.ch.power || 0)) + "万"; }
+          function share(inf) { return (inf.ch.power || 0) / totalPow; }
+          function has(inf, re) { return inf.live.some(function (s) { return re.test(s.name); }); }
+          function skillOf(inf, re) { return inf.live.filter(function (s) { return re.test(s.name); })[0] || null; }
+          function all(re) { return infos.filter(function (inf) { return has(inf, re); }); }
+          function byPower(list) { return list.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); }); }
+          function front(list) { return list.filter(function (inf) { return inf.pos < 4; }); }
+          function bench(list) { return list.filter(function (inf) { return inf.pos >= 4; }); }
+          function joinNm(list, max) {
+            return list.slice(0, max || 2).map(nm).join("と") + (list.length > (max || 2) ? "ら" : "");
           }
-          var bench = comp.chars.slice(4).filter(function (c) { return c.name; }).sort(function (a, b) { return (b.power || 0) - (a.power || 0); })[0];
-          if (bench) lines.push("控えの切り札：" + bench.name + "（" + bench.attr + "・" + fmtNum(Math.round(bench.power)) + "万）");
-          var KEY = /オートスリープ|オートポイズン|ポイズンイーター|ドリームハンター|スタン|オートガード|根性|浄化|解毒|ヒール|回復|タイムフリップ|シリアルキラー|サバイバー|逆境ドレイン|遺志|エクスチェンジ|反撃体勢|入場/;
-          var keys = [];
+
+          var sleepInf = all(/スリープ/).filter(function (inf) { return !has(inf, /ドリーム/) || has(inf, /(オートスリープ|入場スリープ|復讐スリープ|EXスリープ|スリープタッチ|ランダムスリープ|自爆スリープ)/); });
+          var dream = all(/ドリームハンター|ドリームドレイン/);
+          var poisonInf = all(/(ポイズンアタック|オートポイズン|入場ポイズン|復讐ポイズン|ポイズンスキン|自爆ポイズン|ポイズンタッチ)/);
+          var eater = all(/ポイズンイーター/);
+          var stunInf = all(/(入場スタン|復讐スタン|オートスタン|スタンアサルト|スタンアタック|スタンガン|自爆スタン)/);
+          var guard = all(/オートガード/);
+          var konjo = all(/根性/);
+          var cleanse = all(/(浄化|解毒|デトックス)/);
+          var heal = all(/(ヒール|回復|ファーストエイド|天使の遺志)/);
+          var flip = all(/(タイムフリップ|ギブターン)/);
+          var exch = all(/(エクスチェンジ|戦術的撤退|一歩後退)/);
+          var survivor = all(/サバイバー/);
+          var serial = all(/シリアルキラー/);
+          var lone = all(/孤軍奮闘/);
+          var reverse = all(/(逆境ドレイン|逆境の一撃|HP反転)/);
+          var counter = all(/反撃体勢/);
+          var revenge = all(/(復讐|遺志)/);
+          var entry = all(/^入場/);
+          var aoe = infos.filter(function (inf) {
+            return inf.live.some(function (s) { return s.kind === "active" && (/全体/.test(s.name) || /敵全体/.test(s.desc)); });
+          });
+          var aceInf = byPower(infos)[0];
+          var aceShare = aceInf ? share(aceInf) : 0;
+
+          var win = [], caution = [], weak = [], future = [];
+
+          /* --- 勝ち筋: 軸ごとに「流れ」を組み立てる --- */
+          var axes = [];
+          if (poisonInf.length && eater.length) axes.push({ k: "poison", score: 3 + eater.length + front(poisonInf).length });
+          if (sleepInf.length && dream.length) axes.push({ k: "sleep", score: 3 + dream.length + front(sleepInf).length });
+          if (stunInf.length >= 2 || (stunInf.length && survivor.length)) axes.push({ k: "stun", score: 2 + stunInf.length });
+          if (guard.length && (konjo.length >= 2 || heal.length || cleanse.length)) axes.push({ k: "tank", score: 2 + guard.length + Math.min(konjo.length, 2) });
+          if (aoe.length && (flip.length || serial.length)) axes.push({ k: "aoe", score: 2 + aoe.length });
+          if (exch.length && bench(entry).length) axes.push({ k: "exch", score: 3 });
+          axes.sort(function (a, b) { return b.score - a.score; });
+
+          function poisonFlow() {
+            var e = byPower(eater)[0];
+            var fInf = front(poisonInf);
+            var bInf = bench(poisonInf);
+            var s = "";
+            var self = poisonInf.filter(function (inf) { return has(inf, /ポイズンイーター/); })[0];
+            var aoePoison = fInf.filter(function (inf) { return has(inf, /ポイズンアタックEX\(全体\)|入場ポイズン\(全体\)/); })[0];
+            if (self) {
+              s = nm(self) + "（" + pw(self) + "）が自分で毒を撒いてポイズンイーターで回収する自己完結型";
+            } else if (aoePoison) {
+              s = nm(aoePoison) + "が全体毒を貼ってから、" + nm(e) + "（" + pw(e) + "）のポイズンイーターで毒の敵を落としていく流れ";
+            } else if (fInf.length) {
+              s = joinNm(fInf) + "が毒を撒き、" + nm(e) + "（" + pw(e) + "）のポイズンイーターで回収する流れ";
+            } else {
+              s = "毒が入るまでは立ち上がりが遅いが、入れば" + nm(e) + "（" + pw(e) + "）のポイズンイーターで落としていく流れ";
+            }
+            var fl = flip.filter(function (inf) { return inf !== e; })[0];
+            if (fl) s += "。" + nm(fl) + "の再行動付与でイーターをもう1回回せると連鎖が加速する";
+            if (bInf.length && !self) s += "。控えの" + joinNm(bInf, 1) + "も後半に毒を貼り直す二段構え";
+            s += "。根性持ちは毒ダメージでHP1からも落ちるので、根性編成ほど刺さる";
+            return s;
+          }
+          function sleepFlow() {
+            var d = byPower(dream)[0];
+            var fInf = front(sleepInf);
+            var bInf = bench(sleepInf);
+            var s;
+            if (fInf.length) {
+              s = joinNm(fInf) + "で眠らせ、" + nm(d) + "（" + pw(d) + "）のドリームハンターで眠った敵を落とす流れ。眠っている間は一方的に殴れる";
+            } else {
+              s = "控えの" + joinNm(bInf, 1) + "が入場して眠らせ、" + nm(d) + "（" + pw(d) + "）のドリームハンターで落とす後半型";
+            }
+            if (bInf.length && fInf.length) s += "。控えの" + joinNm(bInf, 1) + "が後半も眠らせ直す";
+            var sleepSkills = [];
+            sleepInf.forEach(function (inf) {
+              inf.live.forEach(function (x) { if (/スリープ/.test(x.name) && !/ドリーム/.test(x.name)) sleepSkills.push({ inf: inf, sk: x }); });
+            });
+            var reliable = sleepSkills.some(function (o) { return o.sk.prob === null || o.sk.prob === undefined || o.sk.prob >= 100; });
+            if (!reliable && sleepSkills.length) {
+              var bestProb = sleepSkills.slice().sort(function (a, b) { return b.sk.prob - a.sk.prob; })[0];
+              s += "。ただし眠らせる技は最高でも" + nm(bestProb.inf) + "の" + bestProb.sk.name + "（発動率" + bestProb.sk.prob + "%）で抽選頼み";
+            }
+            return s;
+          }
+          function stunFlow() {
+            var s = joinNm(stunInf) + "で相手の手番を止め、その間に殴り切る流れ";
+            var sv = byPower(survivor)[0];
+            if (sv) s += "。時間を稼いで" + nm(sv) + "（" + pw(sv) + "）のサバイバー（300TU生存で解禁）まで繋ぐのが狙い";
+            return s;
+          }
+          function tankFlow() {
+            var s = nm(guard[0]) + "が味方をかばい、根性" + konjo.length + "体";
+            if (heal.length && cleanse.length && heal[0].pos === cleanse[0].pos) {
+              s += "＋" + nm(heal[0]) + "の回復・浄化";
+            } else {
+              if (heal.length) s += "＋" + nm(heal[0]) + "の回復";
+              if (cleanse.length) s += "＋" + nm(cleanse[0]) + "の浄化";
+            }
+            s += "で倒し切れない長期戦に持ち込む型";
+            if (revenge.length) s += "。倒れても復讐・遺志で削り返してくる";
+            return s;
+          }
+          function aoeFlow() {
+            var a = byPower(aoe)[0];
+            var s = nm(a) + "（" + pw(a) + "）の全体攻撃で前衛をまとめて削る流れ";
+            var fl = flip.filter(function (inf) { return inf !== a; })[0];
+            if (fl) s += "。" + nm(fl) + "の再行動付与でもう1回全体を撃てると一気に崩れる";
+            var se = serial.filter(function (inf) { return inf !== a; })[0] || (has(a, /シリアルキラー/) ? a : null);
+            if (se) s += "。" + nm(se) + "が2キル取るとシリアルキラーで加速する";
+            return s;
+          }
+          function exchFlow() {
+            var x = exch[0];
+            var b = bench(entry)[0];
+            var sk = skillOf(x, /(エクスチェンジ|戦術的撤退|一歩後退)/);
+            return nm(x) + "の" + (sk ? sk.name : "交代技") + "で控えの" + nm(b) + "を前倒し入場させ、入場スキルを早い段階で発動させる仕掛け";
+          }
+          var flowFn = { poison: poisonFlow, sleep: sleepFlow, stun: stunFlow, tank: tankFlow, aoe: aoeFlow, exch: exchFlow };
+          var usedAxes = [];
+          if (axes.length) { win.push(flowFn[axes[0].k]()); usedAxes.push(axes[0].k); }
+          if (axes.length > 1 && axes[1].score >= 4) { win.push(flowFn[axes[1].k]()); usedAxes.push(axes[1].k); }
+          if (!win.length) {
+            if (poisonInf.length && !eater.length) {
+              win.push(joinNm(poisonInf) + "の毒の継続ダメージで削る型。イーター役がいない分、浄化されると一気に火力不足になる");
+            } else if (dream.length && !sleepInf.length) {
+              win.push(nm(byPower(dream)[0]) + "のドリームハンター持ちだが、眠らせる役が薄く噛み合いは弱い");
+            } else if (aceShare >= 0.38) {
+              win.push("単騎の" + nm(aceInf) + "（" + pw(aceInf) + "、部隊の約" + Math.round(aceShare * 100) + "%）に寄せた形で、この1体が生きている間は押し切れる");
+            } else {
+              win.push(nm(aceInf) + "（" + pw(aceInf) + "）を中心に、突出した連鎖よりも戦力で押し切る素直な編成");
+            }
+          } else if (aceShare >= 0.45) {
+            weak.push(nm(aceInf) + "（" + pw(aceInf) + "）への単騎依存が強く、ここを落とせれば一気に崩れる");
+          }
+
+          /* --- 注意点（対面時） --- */
+          var svTop = byPower(survivor)[0];
+          if (svTop && usedAxes.indexOf("stun") < 0) {
+            caution.push(nm(svTop) + "（" + pw(svTop) + "）は300TU生存するとサバイバーが解禁される。長引かせる前に落としたい");
+          }
+          var seTop = byPower(serial)[0];
+          if (seTop && usedAxes.indexOf("aoe") < 0) {
+            caution.push(nm(seTop) + "に2キル取らせるとシリアルキラーで加速する。根性で1回止めるのが有効");
+          }
+          var loneBench = bench(lone)[0] || lone[0];
+          if (loneBench && svTop && loneBench.pos === svTop.pos && usedAxes.indexOf("stun") < 0) {
+            caution[0] = nm(loneBench) + "（" + pw(loneBench) + "）は300TU生存のサバイバーに加え、最後に1人残ると孤軍奮闘も解禁される二段構えの切り札。長引かせる前に落としたい";
+          } else if (loneBench) {
+            caution.push((loneBench.pos >= 4 ? "控えの" : "") + nm(loneBench) + "（" + pw(loneBench) + "）は最後に1人残ると孤軍奮闘が解禁される後半の切り札");
+          }
+          var revKonjo = reverse.filter(function (inf) { return has(inf, /根性/); })[0];
+          if (revKonjo) {
+            caution.push(nm(revKonjo) + "は根性＋逆境系で、瀕死ほど強くなる。落とし切る火力か毒で処理したい");
+          }
+          var exCounter = counter.filter(function (inf) { return has(inf, /EX反撃体勢/); })[0];
+          if (exCounter) {
+            caution.push(nm(exCounter) + "はEX反撃体勢持ち。初撃で倒し切らないと反撃ターンを取られる");
+          }
+          if (cleanse.length && axes[0] && (axes[0].k === "poison" || axes[0].k === "sleep")) {
+            caution.push(nm(cleanse[0]) + "の浄化・解毒があるので、状態異常を貼っても消される前提で見ること");
+          }
+          var revFront = front(revenge).filter(function (inf) { return share(inf) < 0.12; })[0];
+          if (revFront) {
+            caution.push("前衛の" + nm(revFront) + "（" + pw(revFront) + "）は倒れて発動する復讐・遺志役。倒す順番を間違えると状態異常をもらう");
+          }
+
+          /* --- 弱点・崩し方 --- */
+          if (sleepInf.length && dream.length) {
+            var firstSleepPos = Math.min.apply(null, sleepInf.map(function (inf) { return inf.pos; }));
+            var waker = infos.filter(function (inf) {
+              return inf.pos > firstSleepPos && inf.pos < 4 && !has(inf, /ドリーム/)
+                && (aoe.indexOf(inf) >= 0 || poisonInf.indexOf(inf) >= 0);
+            })[0];
+            if (waker) {
+              weak.push(nm(waker) + "は" + (poisonInf.indexOf(waker) >= 0 ? "毒持ち" : "全体攻撃持ち") + "で、眠らせた後に当たると起こしてしまう並び。ここが崩れるポイント");
+            }
+          }
+          var keyFragile = infos.filter(function (inf) {
+            return inf.pos < 4 && share(inf) < 0.08
+              && (poisonInf.indexOf(inf) >= 0 || sleepInf.indexOf(inf) >= 0 || flip.indexOf(inf) >= 0 || eater.indexOf(inf) >= 0);
+          })[0];
+          if (keyFragile) {
+            weak.push("要の" + nm(keyFragile) + "が" + pw(keyFragile) + "と薄く、先に落とされると連鎖が止まる");
+          }
+          if (guard.length && revenge.length >= 2) {
+            weak.push("オートガードが復讐・遺志役をかばってしまう面があり、倒れて発動する技が活きにくい並びでもある");
+          }
+          var benchPow = infos.slice(4).reduce(function (a, inf) { return a + (inf.ch.power || 0); }, 0);
+          if (infos.length >= 6 && benchPow / totalPow < 0.12 && !bench(entry).length) {
+            weak.push("控えが薄く、前衛が崩れると後半に失速する");
+          }
+          var attrAgg = {};
+          infos.forEach(function (inf) { attrAgg[inf.ch.attr] = (attrAgg[inf.ch.attr] || 0) + (inf.ch.power || 0); });
+          var topAttr = Object.keys(attrAgg).sort(function (a, b) { return attrAgg[b] - attrAgg[a]; })[0];
+          var weakTo = { "緑": "闇", "闇": "光", "光": "緑" };
+          if (topAttr && attrAgg[topAttr] / totalPow >= 0.75 && weakTo[topAttr]) {
+            weak.push(topAttr + "属性に寄った編成で、不利な" + weakTo[topAttr] + "属性のエースには弱い");
+          }
+          if (!cleanse.length && konjo.length >= 2 && !(axes[0] && axes[0].k === "poison")) {
+            weak.push("浄化・解毒役がいないので、毒で根性ラインから落とす攻めが刺さる");
+          }
+
+          /* --- 育ったら厄介 --- */
+          var futureSeen = {};
+          function addFuture(inf, text) {
+            if (futureSeen[inf.pos]) return;
+            futureSeen[inf.pos] = 1;
+            future.push(text);
+          }
+          var KEYRE = /(スリープ|ドリーム|ポイズン|スタン|オートガード|根性|浄化|解毒|タイムフリップ|ギブターン|シリアルキラー|サバイバー|孤軍奮闘|逆境|エクスチェンジ|反撃体勢|遺志|復讐|入場)/;
           infos.forEach(function (inf) {
-            inf.live.forEach(function (s) {
-              if (!KEY.test(s.name)) return;
-              var label = s.name + "（" + shortName(inf.ch.name) + "）";
-              if (keys.indexOf(label) < 0) keys.push(label);
+            inf.locked.forEach(function (s) {
+              if (!KEYRE.test(s.name)) return;
+              addFuture(inf, nm(inf) + "（" + pw(inf) + "）はLv" + s.unlock + "で「" + s.name + "」が解放される。そこまで育つと今より一段厄介になる");
             });
           });
-          if (keys.length) lines.push("キースキル：" + keys.slice(0, 10).join("、") + (keys.length > 10 ? " ほか" : ""));
+          infos.forEach(function (inf) {
+            if ((inf.ch.stars || 0) >= 4) return;
+            inf.live.forEach(function (s) {
+              if (s.kind !== "passive" || !KEYRE.test(s.name) || /反撃体勢/.test(s.name)) return;
+              if (s.prob === null || s.prob === undefined || s.prob >= 100) return;
+              var m = (s.desc || "").match(/完凸(\d+)%/);
+              if (!m || parseInt(m[1], 10) <= s.prob) return;
+              addFuture(inf, nm(inf) + "の「" + s.name + "」は今" + s.prob + "%だが、完凸すると" + m[1] + "%になる。覚醒が進むほど確実に発動するようになる");
+            });
+          });
+          var dreamTop = byPower(dream)[0];
+          if (dreamTop && sleepInf.length && share(dreamTop) < 0.22) {
+            addFuture(dreamTop, nm(dreamTop) + "（ドリームハンター・" + pw(dreamTop) + "）は今は落とし切れず起こすだけになりやすいが、戦力が上がると眠らせた相手をそのまま落とせるようになる");
+          }
+          var eaterTop = byPower(eater)[0];
+          if (eaterTop && poisonInf.length && share(eaterTop) < 0.25) {
+            addFuture(eaterTop, "イーター役の" + nm(eaterTop) + "（" + pw(eaterTop) + "）の戦力が上がると、毒が入った敵を落とし切れるようになって連鎖が完成する");
+          }
+          if (svTop && share(svTop) < 0.3) {
+            addFuture(svTop, nm(svTop) + "（サバイバー・" + pw(svTop) + "）が育つと、300TU後の締め火力が跳ね上がる");
+          }
+          var benchAce = byPower(infos.slice(4))[0];
+          if (benchAce && share(benchAce) >= 0.2) {
+            addFuture(benchAce, "控えの" + nm(benchAce) + "（" + pw(benchAce) + "）が後半に出てくる切り札で、ここまで戦力を残されると押し返される");
+          }
+
+          var lines = [];
+          win.slice(0, 2).forEach(function (s) { lines.push("勝ち筋：" + s + "。"); });
+          caution.slice(0, 2).forEach(function (s) { lines.push("注意点：" + s + "。"); });
+          weak.slice(0, 1).forEach(function (s) { lines.push("弱点・崩し方：" + s + "。"); });
+          future.slice(0, 2).forEach(function (s) { lines.push("育ったら厄介：" + s + "。"); });
           var unknown = comp.chars.filter(function (c) { return !c.card; }).length;
           if (unknown) lines.push("※ カード未特定 " + unknown + "枠あり（分析は特定済み分のみ）");
           return lines;
