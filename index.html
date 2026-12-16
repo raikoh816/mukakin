@@ -658,6 +658,7 @@
       .rev-need b { color: var(--vermillion); }
       .rev-note { font-size: .78rem; line-height: 1.6; color: var(--ink-soft); margin-top: 8px; }
       .fwd-guild-head { margin: 16px 0 2px; padding: 6px 10px; border-radius: 8px; background: var(--bg-deep); font-weight: 800; font-size: .95rem; }
+      .fwd-guild-head .guild-upd { margin-left: 8px; font-weight: 400; font-size: .78rem; color: var(--ink-soft); }
       .fwd-guild-head:first-child { margin-top: 8px; }
       .guild-copy-block { margin: 10px 0 16px; }
       .guild-copy-btn { display: block; width: 100%; margin-top: 8px; }
@@ -2145,6 +2146,13 @@
           if (a === b) return 1;
           return ATTR_BEATS[a] === b ? 1.25 : 0.8;
         }
+        /* データ元の日付（最終更新 M/D）。古いデータだと勝率が変わる可能性に気付けるよう、
+           ギルド名の横に付ける（平井さん 2026-12-17）。 */
+        function guildUpdLabel(ts) {
+          if (!ts) return "";
+          var d = new Date(ts);
+          return "最終更新 " + (d.getMonth() + 1) + "/" + d.getDate();
+        }
         function predMembersOf(g) {
           var rows = g.rows.slice().sort(function (a, b) {
             function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
@@ -2195,7 +2203,7 @@
           scoutOrder.forEach(function (key) {
             var g = scoutGroups[key];
             if (g.event === "自ギルド") own = own.concat(predMembersOf(g));
-            else enemyGuilds.push({ label: g.guild + "（" + g.event + "）", guild: g.guild, event: g.event, updated: g.updated || 0, members: predMembersOf(g) });
+            else enemyGuilds.push({ label: g.guild + "（" + g.event + (guildUpdLabel(g.updated) ? "・" + guildUpdLabel(g.updated) : "") + "）", guild: g.guild, event: g.event, updated: g.updated || 0, members: predMembersOf(g) });
           });
           predData = { own: own, enemyGuilds: enemyGuilds };
           if (own.length) {
@@ -3139,8 +3147,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             return;
           }
           var infosB = compB.chars.map(charInfo);
+          var revGuildObj = predData.enemyGuilds[revGuildEl.value];
           revJob = {
-            enemy: enemy, infosB: infosB, entries: entries, i: 0, cur: null, results: [],
+            enemy: enemy, enemyUpdated: revGuildObj ? (revGuildObj.updated || 0) : 0,
+            infosB: infosB, entries: entries, i: 0, cur: null, results: [],
             sliderSquads: Math.round(revFatigue / 1.25),
             side: revSide,
             ownSquads: revSide === "defense" ? Math.round(revFatigue / 1.25) : 0,
@@ -3228,7 +3238,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         function revRender(job) {
           var rows = job.results.slice().sort(function (a, b) { return b.win - a.win; });
           var fatiguePct = job.sliderSquads * 1.25;
-          revStatusEl.textContent = job.enemy.name + " " + fmtNum(job.enemy.total) + "万（" + job.enemy.attr + "）に対して"
+          revStatusEl.textContent = job.enemy.guild + (guildUpdLabel(job.enemyUpdated) ? "（" + guildUpdLabel(job.enemyUpdated) + "）" : "") + " " + job.enemy.name + " " + fmtNum(job.enemy.total) + "万（" + job.enemy.attr + "）に対して"
             + (job.side === "defense" ? "守り・味方疲労度" : "攻め・敵疲労度") + fatiguePct + "%での勝率（各" + REV_TRIALS + "回試行）";
           revListEl.innerHTML = rows.map(function (r) {
             var head = "<div class=\"rev-name\">" + escHtml(r.entry.name)
@@ -3445,10 +3455,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         });
         });
         entries.sort(function (a, b) { return b.total - a.total; });
-        if (entries.length) guilds.push({ guild: g.guild, entries: entries });
+        if (entries.length) guilds.push({ guild: g.guild, updated: g.updated || 0, entries: entries });
         });
         var flat = [];
-        guilds.forEach(function (g) { g.entries.forEach(function (e) { flat.push({ guild: g.guild, entry: e }); }); });
+        guilds.forEach(function (g) { g.entries.forEach(function (e) { flat.push({ guild: g.guild, updated: g.updated || 0, entry: e }); }); });
         if (!flat.length) {
         fwdStatusEl.textContent = fwdEvent + "の対戦相手データがありません";
         return;
@@ -3495,7 +3505,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         if (!job.cur) {
         var compB = findComp(entry.guild, entry.member, entry.total);
         if (!compB) {
-        job.results.push({ guild: item.guild, entry: entry, noComp: true, win: -1, need: null});
+        job.results.push({ guild: item.guild, updated: item.updated || 0, entry: entry, noComp: true, win: -1, need: null});
         job.i++;
         return;
         }
@@ -3521,7 +3531,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         }
         function fwdFinish(job, item, cur) {
-        job.results.push({ guild: item.guild, entry: item.entry, win: cur.win0, need: cur.need});
+        job.results.push({ guild: item.guild, updated: item.updated || 0, entry: item.entry, win: cur.win0, need: cur.need});
         job.cur = null;
         job.i++;
         }
@@ -3539,7 +3549,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         if (r.guild !== curGuild) {
         flushGuild();
         curGuild = r.guild;
-        html += "<div class=\"fwd-guild-head\">" + escHtml(r.guild) + "</div>";
+        html += "<div class=\"fwd-guild-head\">" + escHtml(r.guild) + (guildUpdLabel(r.updated) ? "<span class=\"guild-upd\">" + guildUpdLabel(r.updated) + "</span>" : "") + "</div>";
         }
         var head = "<div class=\"rev-name\">" + escHtml(r.entry.name)
         + "<small>" + escHtml(r.entry.label) + "</small></div>";
