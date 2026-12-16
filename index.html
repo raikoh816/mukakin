@@ -391,7 +391,7 @@
       .whale-entries { position: absolute; left: 15%; width: 70%; top: var(--whale-top, 65%); text-align: center; }
       .whale-entry { font-size: var(--whale-past, 3cqw); font-weight: 700; letter-spacing: .05em; white-space: nowrap; line-height: var(--whale-lh, 1.55); color: #4a2a12; text-shadow: 0 1px 0 rgba(255, 226, 178, .65), 0 -1px 1px rgba(43, 20, 4, .5); }
       .whale-entry-past { text-align: left; padding-left: 5cqw; }
-      .whale-entry-latest { font-size: var(--whale-latest, 4.3cqw); font-weight: 800; text-align: center; margin-top: .15em; }
+      .whale-entry-latest { font-size: var(--whale-latest, 4.3cqw); font-weight: 800; text-align: center; margin-bottom: .18em; }
       .whale-note { font-size: .8rem; color: var(--ink-soft); margin: 12px 0 0; text-align: center; line-height: 1.7; }
       .hall-card { padding: 22px 18px 20px; text-align: center; border: 2px solid var(--gold-bright); }
       .hall-name { font-size: 1.9rem; font-weight: 800; letter-spacing: .12em; margin: 2px 0 4px; }
@@ -4103,21 +4103,23 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         /* ---------- クジラ殿堂 ----------
            全員を文字重ね方式で表示（2026-12-14作り直し。盾画像の刻印文字は消去済み）。
            ここへ { date: "YYYY-MM-DD", name: "名前" } を追加すると盾の中に刻まれる。
-           直近に釣った人（配列の最後）は中央に大きく、それ以前の人は小さめで左寄せ表示。
+           「2026年12月以降」のすぐ下に直近に釣った人（配列の最後）を中央に大きく、
+           その下に新しい順でそれ以前の人を小さめで左寄せ表示。
            全員を盾の中に表示し、人数が増えたら文字と行間を自動で縮めて収める。 */
         var WHALE_ENTRIES = [{ date: "2026-12-06", name: "ちあ" }, { date: "2026-12-08", name: "あきら" }, { date: "2026-12-12", name: "こき" }, { date: "2026-12-14", name: "ここあ" }];
         (function renderWhale() {
           var box = document.getElementById("whaleEntries");
           if (!box) return;
           var n = WHALE_ENTRIES.length;
-          var scale = n <= 3 ? [65, 3, 4.3, 1.55] : n === 4 ? [62.2, 2.75, 4.05, 1.48] : n === 5 ? [61, 2.45, 3.7, 1.4] : n === 6 ? [60, 2.2, 3.4, 1.35] : n === 7 ? [59.5, 2, 3.15, 1.3] : [59, Math.max(1.35, 1.8 - (n - 8) * .12), Math.max(2.3, 2.9 - (n - 8) * .15), 1.25];
+          var scale = n <= 3 ? [63.5, 2.9, 4.3, 1.5] : n === 4 ? [62, 2.7, 4.25, 1.45] : n === 5 ? [61, 2.4, 3.9, 1.38] : n === 6 ? [60.2, 2.15, 3.6, 1.33] : n === 7 ? [59.6, 1.95, 3.35, 1.28] : [59.2, Math.max(1.3, 1.78 - (n - 8) * .12), Math.max(2.4, 3.1 - (n - 8) * .15), 1.24];
           box.style.setProperty("--whale-top", scale[0] + "%");
           box.style.setProperty("--whale-past", scale[1] + "cqw");
           box.style.setProperty("--whale-latest", scale[2] + "cqw");
           box.style.setProperty("--whale-lh", scale[3]);
-          box.innerHTML = WHALE_ENTRIES.map(function (e, i) {
+          var ordered = n ? [WHALE_ENTRIES[n - 1]].concat(WHALE_ENTRIES.slice(0, n - 1).reverse()) : [];
+          box.innerHTML = ordered.map(function (e, i) {
             var d = String(e.date).split("-");
-            var cls = (i === n - 1) ? "whale-entry whale-entry-latest" : "whale-entry whale-entry-past";
+            var cls = (i === 0) ? "whale-entry whale-entry-latest" : "whale-entry whale-entry-past";
             return '<div class="' + cls + '">' + Number(d[0]) + "年" + Number(d[1]) + "月" + Number(d[2]) + "日　" + escHtml(e.name) + "</div>";
           }).join("");
         })();
