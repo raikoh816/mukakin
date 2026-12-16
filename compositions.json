@@ -289,8 +289,8 @@
       "power": 5.6
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -362,8 +362,8 @@
     "total": 39,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -466,8 +466,8 @@
       "power": 6.7
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SSR_miyamoto_renji_secret_told.webp",
+      "name": "宮本蓮士「打ち明けた秘密」",
       "rarity": "SSR",
       "attr": "緑",
       "stars": 0,
@@ -618,8 +618,8 @@
       "power": 9.3
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_fourtail_deadly_fangs.webp",
+      "name": "フォーテイル「牙よりも恐ろしい武器」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -824,8 +824,8 @@
       "power": 7.3
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -874,8 +874,8 @@
       "power": 4.2
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -1415,8 +1415,8 @@
       "power": 93.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -1467,8 +1467,8 @@
       "power": 11.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_tentacle_tangled_end.webp",
+      "name": "テンタクル「絡まれたら一巻の終わり」",
       "rarity": "SR",
       "attr": "闇",
       "stars": 0,
@@ -1823,8 +1823,8 @@
       "power": 3.7
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -2070,8 +2070,8 @@
       "power": 4.6
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 0,
@@ -2641,8 +2641,8 @@
       "power": 93.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -2659,8 +2659,8 @@
       "power": 58.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 4,
@@ -2829,8 +2829,8 @@
       "power": 10.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_fourtail_deadly_fangs.webp",
+      "name": "フォーテイル「牙よりも恐ろしい武器」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -2938,8 +2938,8 @@
       "power": 4.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -3085,8 +3085,8 @@
       "power": 4.4
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 0,
@@ -3167,8 +3167,8 @@
     "total": 17,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -3441,8 +3441,8 @@
       "power": 2.5
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_kacchigin_black_diamond.webp",
+      "name": "カッチギン「氷上のブラックダイヤ」",
       "rarity": "R",
       "attr": "光",
       "stars": 0,
@@ -3584,8 +3584,8 @@
     "total": 9,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -4043,8 +4043,8 @@
       "power": 878.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SSR_miyamoto_renji_secret_told.webp",
+      "name": "宮本蓮士「打ち明けた秘密」",
       "rarity": "SSR",
       "attr": "緑",
       "stars": 4,
@@ -4322,8 +4322,8 @@
       "power": 4.9
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -4689,8 +4689,8 @@
       "power": 50.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -5004,8 +5004,8 @@
       "power": 1.7
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -5036,8 +5036,8 @@
       "power": 1.6
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_fourtail_deadly_fangs.webp",
+      "name": "フォーテイル「牙よりも恐ろしい武器」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -5774,8 +5774,8 @@
       "power": 7.2
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_fourtail_deadly_fangs.webp",
+      "name": "フォーテイル「牙よりも恐ろしい武器」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -5783,8 +5783,8 @@
       "power": 6.4
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 4,
@@ -5903,8 +5903,8 @@
       "power": 85.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_tentacle_tangled_end.webp",
+      "name": "テンタクル「絡まれたら一巻の終わり」",
       "rarity": "SR",
       "attr": "闇",
       "stars": 0,
@@ -5953,8 +5953,8 @@
       "power": 4.4
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -6977,8 +6977,8 @@
       "power": 6.6
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SSR_miyamoto_renji_secret_told.webp",
+      "name": "宮本蓮士「打ち明けた秘密」",
       "rarity": "SSR",
       "attr": "緑",
       "stars": 0,
@@ -7256,8 +7256,8 @@
       "power": 32.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SSR_miyamoto_renji_secret_told.webp",
+      "name": "宮本蓮士「打ち明けた秘密」",
       "rarity": "SSR",
       "attr": "緑",
       "stars": 0,
@@ -7288,8 +7288,8 @@
     "total": 49,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -7544,8 +7544,8 @@
       "power": 4.7
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_fourtail_deadly_fangs.webp",
+      "name": "フォーテイル「牙よりも恐ろしい武器」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 4,
@@ -7571,8 +7571,8 @@
       "power": 3.2
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -7585,8 +7585,8 @@
     "total": 16,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 0,
@@ -8570,8 +8570,8 @@
       "power": 2.3
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_fourtail_deadly_fangs.webp",
+      "name": "フォーテイル「牙よりも恐ろしい武器」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -8588,8 +8588,8 @@
       "power": 2.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -8640,8 +8640,8 @@
       "power": 92.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SSR_miyamoto_renji_secret_told.webp",
+      "name": "宮本蓮士「打ち明けた秘密」",
       "rarity": "SSR",
       "attr": "緑",
       "stars": 0,
@@ -8722,8 +8722,8 @@
     "total": 28,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -8808,8 +8808,8 @@
       "power": 2.9
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_fourtail_deadly_fangs.webp",
+      "name": "フォーテイル「牙よりも恐ろしい武器」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -10063,8 +10063,8 @@
       "power": 16.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_fourtail_deadly_fangs.webp",
+      "name": "フォーテイル「牙よりも恐ろしい武器」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 4,
@@ -10369,8 +10369,8 @@
       "power": 8.1
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 0,
@@ -10378,8 +10378,8 @@
       "power": 5.6
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_kacchigin_black_diamond.webp",
+      "name": "カッチギン「氷上のブラックダイヤ」",
       "rarity": "R",
       "attr": "光",
       "stars": 0,
@@ -10489,8 +10489,8 @@
       "power": 4.7
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 0,
@@ -11173,8 +11173,8 @@
     "total": 345,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -11277,8 +11277,8 @@
       "power": 421.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -11615,8 +11615,8 @@
       "power": 2.4
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 0,
@@ -11633,8 +11633,8 @@
       "power": 16.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -11812,8 +11812,8 @@
       "power": 2.6
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_fourtail_deadly_fangs.webp",
+      "name": "フォーテイル「牙よりも恐ろしい武器」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -12442,8 +12442,8 @@
       "power": 9.2
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -12512,8 +12512,8 @@
       "power": 31.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SSR_miyamoto_renji_secret_told.webp",
+      "name": "宮本蓮士「打ち明けた秘密」",
       "rarity": "SSR",
       "attr": "緑",
       "stars": 0,
@@ -12827,8 +12827,8 @@
       "power": 6.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SSR_yanagiba_ryu_late_man.webp",
+      "name": "柳葉龍「遅れて来た男」",
       "rarity": "SSR",
       "attr": "緑",
       "stars": 0,
@@ -12841,8 +12841,8 @@
     "total": 12,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -12859,8 +12859,8 @@
       "power": 2.2
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 0,
@@ -13323,8 +13323,8 @@
     "total": 2784,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -13368,8 +13368,8 @@
       "power": 1796.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SSR_miyamoto_renji_secret_told.webp",
+      "name": "宮本蓮士「打ち明けた秘密」",
       "rarity": "SSR",
       "attr": "緑",
       "stars": 4,
@@ -13664,8 +13664,8 @@
       "power": 89
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 4,
@@ -14613,8 +14613,8 @@
       "power": 78
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 4,
@@ -15688,8 +15688,8 @@
     "total": 2016,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
@@ -17302,8 +17302,8 @@
       "power": 75.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "R_penglass_below_zero.webp",
+      "name": "ペングラス「氷点下のその先へ」",
       "rarity": "R",
       "attr": "闇",
       "stars": 0,
@@ -17610,8 +17610,8 @@
       "power": 32.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_tentacle_tangled_end.webp",
+      "name": "テンタクル「絡まれたら一巻の終わり」",
       "rarity": "SR",
       "attr": "闇",
       "stars": 0,
@@ -17692,8 +17692,8 @@
       "power": 9.3
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 0,
