@@ -1066,20 +1066,6 @@
             </div>
           </div>
         </div>
-        <div class="modal-overlay" id="scoutImgModal" aria-hidden="true">
-          <div class="modal-card scout-img-card">
-            <h3 id="scoutImgTitle">スクショ</h3>
-            <div id="scoutImgBody"><p class="scout-img-loading">読み込み中…</p></div>
-            <div class="scout-img-nav">
-              <button class="btn-sub" id="btnScoutImgPrev" type="button">‹ 前へ</button>
-              <span class="scout-img-count" id="scoutImgCount"></span>
-              <button class="btn-sub" id="btnScoutImgNext" type="button">次へ ›</button>
-            </div>
-            <div class="modal-actions">
-              <button class="btn-sub" id="btnScoutImgClose" type="button">閉じる</button>
-            </div>
-          </div>
-        </div>
       </section>
 
       <!-- デバフ計算機 -->
@@ -1421,6 +1407,21 @@
         <p>パラノイズ非公式ファンページです。</p>
       </footer>
     </div>
+
+      <div class="modal-overlay" id="scoutImgModal" aria-hidden="true">
+        <div class="modal-card scout-img-card">
+          <h3 id="scoutImgTitle">スクショ</h3>
+          <div id="scoutImgBody"><p class="scout-img-loading">読み込み中…</p></div>
+          <div class="scout-img-nav">
+            <button class="btn-sub" id="btnScoutImgPrev" type="button">‹ 前へ</button>
+            <span class="scout-img-count" id="scoutImgCount"></span>
+            <button class="btn-sub" id="btnScoutImgNext" type="button">次へ ›</button>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-sub" id="btnScoutImgClose" type="button">閉じる</button>
+          </div>
+        </div>
+      </div>
 
     <nav class="bottom-tabs" aria-label="表示切り替え">
       <div class="bottom-tabs-inner" role="tablist">
@@ -4019,7 +4020,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           });
         }
         function openScoutImg(fileId, member, single) {
-          var g = scoutGroups[scoutSelKey];
+          var g = scoutGroups ? scoutGroups[scoutSelKey] : null;
           scoutImgList = [];
           if (single) {
             scoutImgList = [{ img: fileId, member: member || "" }];
