@@ -927,6 +927,7 @@
             <button type="button" data-goto="pred-h">🎯 勝負予想</button>
             <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
             <button type="button" data-goto="raid-h">⚔ レイド</button>
+            <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
           </div>
         </div>
         <div class="menu-group">
@@ -937,7 +938,6 @@
             <button type="button" data-goto="chie-h">💡 NOIRママのちえ袋</button>
             <button type="button" data-goto="growth-h">📈 成長記録</button>
             <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
-            <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
             <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
             <button type="button" data-goto="recruit-h">🚲 ギルメン募集コピペ集</button>
             <button type="button" data-goto="tide-h">🎣 潮汐と爆釣タイム</button>
@@ -1202,6 +1202,25 @@
         </div>
       </section>
 
+      <!-- 最強キャラから探す -->
+      <section aria-labelledby="ace-h" data-tab-group="battle">
+        <div class="sec-head">
+          <h2 id="ace-h">最強キャラから探す</h2>
+          <div class="rule"></div>
+          <span class="note">属性で部隊検索</span>
+        </div>
+        <div class="card ace-card">
+          <p class="ace-lead">属性を選ぶと、今アップされている全データ（マルさん含む）の中で、その属性のキャラが部隊内最強になっている部隊を、キャラ名（肩書き付き）で一覧表示します。キャラを選ぶと部隊一覧が出て、📷で構成スクショが見られます。各部隊の特徴分析はアコーディオンで開けます。</p>
+          <div class="ace-attrs" id="aceAttrs">
+            <button type="button" class="ace-attr-btn" data-ace-attr="闇">🌑 闇</button>
+            <button type="button" class="ace-attr-btn" data-ace-attr="緑">🌿 緑</button>
+            <button type="button" class="ace-attr-btn" data-ace-attr="光">✨ 光</button>
+          </div>
+          <div id="aceCharList"><p class="ace-empty">属性を選んでください。</p></div>
+          <div id="aceDetail" class="ace-detail"></div>
+        </div>
+      </section>
+
       <!-- ワニナシ金融 -->
       <section class="accordion" aria-labelledby="finance-h" data-tab-group="other">
         <div class="sec-head">
@@ -1371,25 +1390,6 @@
           </div>
         </div>
         <div class="roster" id="roster"></div>
-      </section>
-
-      <!-- 最強キャラから探す -->
-      <section aria-labelledby="ace-h" data-tab-group="other">
-        <div class="sec-head">
-          <h2 id="ace-h">最強キャラから探す</h2>
-          <div class="rule"></div>
-          <span class="note">属性で部隊検索</span>
-        </div>
-        <div class="card ace-card">
-          <p class="ace-lead">属性を選ぶと、今アップされている全データ（マルさん含む）の中で、その属性のキャラが部隊内最強になっている部隊を、キャラ名（肩書き付き）で一覧表示します。キャラを選ぶと部隊一覧が出て、📷で構成スクショが見られます。各部隊の特徴分析はアコーディオンで開けます。</p>
-          <div class="ace-attrs" id="aceAttrs">
-            <button type="button" class="ace-attr-btn" data-ace-attr="闇">🌑 闇</button>
-            <button type="button" class="ace-attr-btn" data-ace-attr="緑">🌿 緑</button>
-            <button type="button" class="ace-attr-btn" data-ace-attr="光">✨ 光</button>
-          </div>
-          <div id="aceCharList"><p class="ace-empty">属性を選んでください。</p></div>
-          <div id="aceDetail" class="ace-detail"></div>
-        </div>
       </section>
 
       <!-- 投稿ポスト -->
@@ -4551,7 +4551,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
            同じキャラが複数部隊にいる場合はキャラの戦力が高い順。各部隊の特徴分析はアコーディオン（デフォルト閉じ）。
            運用ルール（平井さん 2026-12-16）: 今後部隊のキャラが変わってもこの機能・表示は消さない。
            キャラ戦力が変わったら偵察処理で登録データと写真を貼り替え、編成が変わって分析が変われば
-           compositions.json更新で分析表示も変更する（どちらも現在データから自動生成）。 */
+           compositions.json更新で分析表示も変更する（どちらも現在データから自動生成）。
+           重複ルール（平井さん 2026-12-16確定）: 並び順まで同じ部隊が被ったら、戦力の強い方だけ表示し、
+           分析の最後に「どこの誰も同じ部隊あります」と追記する。同じキャラ構成でも並び順が違う場合は
+           別部隊として両方表示し、分析に並び順違いの旨を追記する。カード未特定枠がある部隊は同一判定しない。 */
         var ACE_MARU_IMG = "1TwggE-mysg391iGOakoA1tedkNJe7tfB";
         var ACE_MARU_SQUADS = [{"total": 7431, "chars": [{"card": "SSR_tachibana_yui_that_gaze.webp", "name": "橘結衣「その視線の先に」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 125, "power": 273}, {"card": "SSR_yanagiba_ryu_late_man.webp", "name": "柳葉龍「遅れて来た男」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 200, "power": 2069}, {"card": "SSR_tachibana_yui_for_your_eyes_only.webp", "name": "橘結衣「君だけに見せる夏」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 223}, {"card": "SSR_hourly_reika_evening_shower.webp", "name": "鳳梨麗華「夕立の迷子」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 200, "power": 3744}, {"card": "SSR_miyamoto_ryoko_cigarette_elegy.webp", "name": "宮本涼子「咥えタバコの弔い酒」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 175, "power": 878}, {"card": "SSR_miyamoto_renji_secret_told.webp", "name": "宮本蓮士「打ち明けた秘密」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 244}]}, {"total": 10536, "chars": [{"card": "SSR_mochizuki_nayuta_ima_mimashita.webp", "name": "望月那由多「今…見ましたよね？」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1162}, {"card": "SSR_rosa_returning_tides.webp", "name": "ローサ「やがて海に還るとき」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 4078}, {"card": "SSR_mikage_meisa_tonights_last_target.webp", "name": "美影メイサ「今宵最後のターゲット」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 2368}, {"card": "SSR_sakakibara_daichi_kessen_zenjitsu.webp", "name": "榊原大地「決戦前日」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 212}, {"card": "SSR_honda_minami_beach_patrol.webp", "name": "本田美波「罪なバカンス」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 150, "power": 834}, {"card": "SSR_honda_minami_not_a_date.webp", "name": "本田美波「デートじゃないよね？」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1881}]}, {"total": 7204, "chars": [{"card": "SSR_hourly_reika_maybe_me.webp", "name": "鳳梨麗華「私、もしかして？」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 3202}, {"card": "SSR_rosa_moonlit_philosopher.webp", "name": "ローサ「月夜の哲学」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 101, "power": 226}, {"card": "SSR_tachibana_tomoya_as_brother.webp", "name": "橘智弥「兄として、友として」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1633}, {"card": "SSR_aoki_shoko_konrei.webp", "name": "蒼木祥子「婚礼の供物」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 150, "power": 698}, {"card": "SSR_tachibana_tomoya_apex_predator_.webp", "name": "橘智弥「頂点捕食者」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 1213}, {"card": "SSR_reika_roommate_warmth.webp", "name": "鳳梨麗華「ルームメイトの温もり」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 233}]}, {"total": 3659, "chars": [{"card": "SSR_amakusa_jin_silent_blade.webp", "name": "天草仁「剣は語らず」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1142}, {"card": "SSR_amakusa_jin_worlds_apart.webp", "name": "天草仁「それぞれの航路」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 101, "power": 542}, {"card": "SSR_tachibana_yui_pure_game.webp", "name": "橘結衣「ピュアな駆け引き」", "rarity": "SSR", "attr": "光", "stars": 1, "lv": 101, "power": 157}, {"card": "SSR_Glowling_Tiger.webp", "name": "火神禅「不機嫌な虎」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 1404}, {"card": "SSR_mikage_meisa_hanazono.webp", "name": "美影メイサ「花園への誘い」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 213}, {"card": "SSR_alice_shinjin_kun.webp", "name": "アリス「新人君、大丈夫そ？」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 202}]}];
         var aceAttrSel = null, aceCharSel = null, aceGroupsCache = null;
@@ -4605,7 +4608,58 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           ACE_MARU_SQUADS.forEach(function (comp) {
             addEntry("無課金の逆襲", "マル（永久欠番）", comp.total, ACE_MARU_IMG, comp);
           });
-          return entries;
+          /* 重複ルール: 並び順まで同じ部隊が被ったら戦力の強い方だけ残し、
+             弱い方は表示せず、残した方の dupOthers に記録して分析の最後に追記する。
+             同じキャラ構成でも並び順が違う場合は別部隊として両方表示し、
+             orderDiffOthers に記録して分析に並び順違いの旨を追記する。 */
+          function aceCards(comp) {
+            if (!comp || !comp.chars || comp.chars.length < 6) return null;
+            var cards = comp.chars.map(function (c) { return c.card; });
+            if (cards.some(function (c) { return !c; })) return null;
+            return cards;
+          }
+          function aceSignature(comp) {
+            var cards = aceCards(comp);
+            return cards ? cards.join("|") : null;
+          }
+          var bySig = {}, deduped = [];
+          entries.forEach(function (e) {
+            var sig = aceSignature(e.comp);
+            if (!sig) { deduped.push(e); return; }
+            if (!bySig[sig]) { bySig[sig] = e; e.dupOthers = []; deduped.push(e); return; }
+            var kept = bySig[sig];
+            var stronger = (e.squadTotal > kept.squadTotal)
+              || (e.squadTotal === kept.squadTotal && (e.ace.power || 0) > (kept.ace.power || 0));
+            if (stronger) {
+              e.dupOthers = (kept.dupOthers || []).concat([{ guild: kept.guild, member: kept.member, squadTotal: kept.squadTotal }]);
+              deduped[deduped.indexOf(kept)] = e;
+              bySig[sig] = e;
+            } else {
+              kept.dupOthers.push({ guild: e.guild, member: e.member, squadTotal: e.squadTotal });
+            }
+          });
+          deduped.forEach(function (e) {
+            if (e.dupOthers) e.dupOthers.sort(function (a, b) { return b.squadTotal - a.squadTotal; });
+          });
+          /* 並び順違い: 同じキャラ構成（順序不問）で並び順が違う部隊同士を相互に記録する */
+          var byComp = {};
+          deduped.forEach(function (e) {
+            var cards = aceCards(e.comp);
+            if (!cards) return;
+            var key = cards.slice().sort().join("|");
+            if (!byComp[key]) byComp[key] = [];
+            byComp[key].push(e);
+          });
+          Object.keys(byComp).forEach(function (key) {
+            var group = byComp[key];
+            if (group.length < 2) return;
+            group.forEach(function (e) {
+              e.orderDiffOthers = group.filter(function (o) { return o !== e; })
+                .map(function (o) { return { guild: o.guild, member: o.member, squadTotal: o.squadTotal }; })
+                .sort(function (a, b) { return b.squadTotal - a.squadTotal; });
+            });
+          });
+          return deduped;
         }
         function renderAceSearch() {
           var listEl = document.getElementById("aceCharList");
@@ -4654,6 +4708,16 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           detailEl.innerHTML = '<h3 class="ace-detail-h">' + escHtml(aceCharSel) + ' が最強の部隊（戦力順）</h3>'
             + squads.map(function (e, i) {
               var analysis = aceSquadAnalysis(e.comp, e.ace);
+              if (e.dupOthers && e.dupOthers.length) {
+                analysis.push("※ " + e.dupOthers.map(function (o) {
+                  return o.guild + "・" + o.member + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
+                }).join("、") + "も同じ部隊あります");
+              }
+              if (e.orderDiffOthers && e.orderDiffOthers.length) {
+                analysis.push("※ " + e.orderDiffOthers.map(function (o) {
+                  return o.guild + "・" + o.member + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
+                }).join("、") + "も同じキャラ構成ですが、並び順が違います");
+              }
               return '<div class="ace-squad">'
                 + '<div class="ace-squad-head"><span class="ace-squad-who">' + escHtml(e.guild) + '・' + escHtml(e.member) + '</span>'
                 + '<span class="ace-squad-meta">部隊 ' + fmtNum(Math.round(e.squadTotal)) + '万／このキャラ ' + fmtNum(Math.round(e.ace.power)) + '万</span>'
