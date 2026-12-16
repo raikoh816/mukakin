@@ -657,6 +657,8 @@
       .rev-need { flex: none; text-align: right; font-size: .82rem; color: var(--ink-soft); min-width: 118px; }
       .rev-need b { color: var(--vermillion); }
       .rev-note { font-size: .78rem; line-height: 1.6; color: var(--ink-soft); margin-top: 8px; }
+      .fwd-guild-head { margin: 16px 0 2px; padding: 6px 10px; border-radius: 8px; background: var(--bg-deep); font-weight: 800; font-size: .95rem; }
+      .fwd-guild-head:first-child { margin-top: 8px; }
 
       /* ---------- ガチャカウンター ---------- */
       .gacha-card { padding: 18px; margin-bottom: 12px; }
@@ -917,6 +919,7 @@
             <button type="button" data-goto="debuff-h">🧮 デバフ計算機</button>
             <button type="button" data-goto="pred-h">🎯 勝負予想</button>
             <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
+            <button type="button" data-goto="fwd-h">🧭 順引き勝敗予想</button>
             <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
             <button type="button" data-goto="combo-h">🧩 組み合わせランキング</button>
           </div>
@@ -1120,7 +1123,7 @@
           <div class="rule"></div>
         </div>
         <div class="card pred-card">
-          <p class="pred-desc">自ギルドの部隊と対戦相手の部隊を選ぶと、属性相性込みで勝敗を予想します。</p>
+          <p class="pred-desc">自ギルドの部隊と対戦相手の部隊を選ぶと、属性相性込みで勝敗を予想します。分析の文章付きで1対1を深く見る用です。攻め先・守り手を一覧で探す時は、下の逆引き・順引き勝敗予想を使ってください。</p>
           <details style="margin:0 0 10px;font-size:.82rem;color:var(--muted,#8a7a5f)"><summary style="cursor:pointer">属性相性Tips</summary><p style="margin:6px 0 0">光＜緑＜闇＜光。有利属性のダメージ1.25倍、不利0.8倍。単騎実効とシミュレーションに反映済みです。</p></details>
           <div class="pred-side" role="group" aria-label="攻め守り">
             <button type="button" class="pred-side-btn is-active" data-pred-side="attack">⚔️ 攻め（自ギルド先行）</button>
@@ -1171,7 +1174,30 @@
           <button type="button" class="rev-btn" id="revCalcBtn">この敵で逆引き計算する</button>
           <p class="rev-status" id="revStatus">敵の部隊を選ぶと計算します</p>
           <div id="revList"></div>
+          <div id="revCopy" class="scout-copy-row"></div>
           <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。</p>
+        </div>
+      </section>
+
+      <!-- 順引き勝敗予想 -->
+      <section aria-labelledby="fwd-title" id="fwd-h" data-tab-group="battle">
+        <div class="sec-head">
+          <h2 id="fwd-title">順引き勝敗予想</h2>
+          <div class="rule"></div>
+        </div>
+        <div class="card rev-card">
+          <p class="pred-desc">自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「疲労度なしの勝率」と「勝率80%以上になる相手疲労度」を出します。攻め固定・味方の疲労度は0%です。どこを攻めれば勝てるか、攻め先を探すための機能です。</p>
+          <div class="pred-side" role="group" aria-label="野望統一切替">
+            <button type="button" class="pred-side-btn is-active" data-fwd-event="野望">野望</button>
+            <button type="button" class="pred-side-btn" data-fwd-event="統一">統一</button>
+          </div>
+          <div class="pred-row"><label for="fwdOwnName">自ギルド 名前</label><select id="fwdOwnName"></select></div>
+          <div class="pred-row"><label for="fwdOwnPower">自ギルド 戦力</label><select id="fwdOwnPower"></select></div>
+          <button type="button" class="rev-btn" id="fwdCalcBtn">この部隊で順引き計算する</button>
+          <p class="rev-status" id="fwdStatus">自ギルドの2,000万以上部隊を選ぶと計算します</p>
+          <div id="fwdList"></div>
+          <div id="fwdCopy" class="scout-copy-row"></div>
+          <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は相手疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。結果はギルチャ用に150字以内へ分けてコピーできます。</p>
         </div>
       </section>
 
@@ -2163,7 +2189,7 @@
           scoutOrder.forEach(function (key) {
             var g = scoutGroups[key];
             if (g.event === "自ギルド") own = own.concat(predMembersOf(g));
-            else enemyGuilds.push({ label: g.guild + "（" + g.event + "）", members: predMembersOf(g) });
+            else enemyGuilds.push({ label: g.guild + "（" + g.event + "）", guild: g.guild, event: g.event, updated: g.updated || 0, members: predMembersOf(g) });
           });
           predData = { own: own, enemyGuilds: enemyGuilds };
           if (own.length) {
@@ -2184,11 +2210,12 @@
             predRestored = true;
             if (predSaved.own) { predOwnNameEl.value = predSaved.own; predFillPowers(predOwnNameEl, predOwnPowerEl, predData.own); if (predSaved.ownPower) predOwnPowerEl.value = predSaved.ownPower; }
             if (predSaved.guild) { predEnemyGuildEl.value = predSaved.guild; predFill(predEnemyNameEl, predEnemyMembers().map(function (m) { return m.name; }), predSaved.enemy); predFillPowers(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers()); if (predSaved.enemyPower) predEnemyPowerEl.value = predSaved.enemyPower; }
-            if (predSaved.side) { predSide = predSaved.side; var sbs = document.querySelectorAll(".pred-side-btn"); for (var sbi2 = 0; sbi2 < sbs.length; sbi2++) sbs[sbi2].classList.toggle("is-active", sbs[sbi2].getAttribute("data-pred-side") === predSide); }
+            if (predSaved.side) { predSide = predSaved.side; var sbs = document.querySelectorAll("[data-pred-side]"); for (var sbi2 = 0; sbi2 < sbs.length; sbi2++) sbs[sbi2].classList.toggle("is-active", sbs[sbi2].getAttribute("data-pred-side") === predSide); }
             if (typeof predSaved.ownFatigue === "number") { predOwnFatigue = predSaved.ownFatigue; var pof = document.getElementById("predOwnFatigue"); var pofv = document.getElementById("predOwnFatigueVal"); if (pof) pof.value = predOwnFatigue; if (pofv) pofv.textContent = predOwnFatigue + "%（" + Math.round(predOwnFatigue / 1.25) + "部隊分）"; }
             if (typeof predSaved.fatigue === "number") { predFatigue = predSaved.fatigue; var pf = document.getElementById("predFatigue"); var pfv = document.getElementById("predFatigueVal"); if (pf) pf.value = predFatigue; if (pfv) pfv.textContent = predFatigue + "%（" + Math.round(predFatigue / 1.25) + "部隊分）"; }
           }
           revSyncOptions();
+          if (typeof fwdSyncOptions === "function") fwdSyncOptions();
           renderPrediction();
         }
         function predSelected(nameEl, powerEl, members) {
@@ -2283,6 +2310,7 @@ res[0].forEach(function (c) { byImage[c.image] = c;});
 analysisData = { cards: byImage, squads: res[1].squads || {}};
 renderPrediction();
 if (typeof revOnDataReady === "function") revOnDataReady();
+if (typeof fwdOnDataReady === "function") fwdOnDataReady();
 if (typeof renderAceSearch === "function") renderAceSearch();
 if (typeof renderComboRanking === "function") renderComboRanking();
 }).catch(function () { analysisLoading = false;});
@@ -3002,7 +3030,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               renderPrediction();
             });
           }
-          var sideBtns = document.querySelectorAll(".pred-side-btn");
+          var sideBtns = document.querySelectorAll("[data-pred-side]");
           for (var sbi = 0; sbi < sideBtns.length; sbi++) {
             sideBtns[sbi].addEventListener("click", function () {
               predSide = this.getAttribute("data-pred-side"); setTimeout(predSaveSel, 0);
@@ -3087,6 +3115,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           if (!compB) {
             revComputed = false;
             revListEl.innerHTML = "";
+            renderGuildCopy(document.getElementById("revCopy"), "", []);
             revStatusEl.textContent = "この敵部隊は編成データ未登録のため計算できません";
             return;
           }
@@ -3210,6 +3239,13 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
               + "<div class=\"rev-need\">" + needHtml + "</div></div>";
           }).join("");
+          var revLines = rows.filter(function (r) { return !r.noComp; }).map(function (r) {
+            var needTxt = r.need === 0 ? "そのまま80%以上" : (r.need >= 80 ? "80%到達困難" : "疲労" + (r.need * 1.25) + "%で80%");
+            return r.entry.name + " " + fmtNum(r.entry.total) + "万 勝率" + r.win.toFixed(0) + "% " + needTxt;
+          });
+          renderGuildCopy(document.getElementById("revCopy"),
+            "逆引き【" + (predSide === "defense" ? "守り" : "攻め") + "】" + job.enemy.name + " " + fmtNum(job.enemy.total) + "万(" + job.enemy.attr + ") 敵疲労" + fatiguePct + "%",
+            revLines);
         }
         if (revGuildEl) {
           revGuildEl.addEventListener("change", function () {
@@ -3237,6 +3273,286 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           });
           revCalcBtnEl.addEventListener("click", function () { revScheduleCalc(50); });
         }
+
+        /* ---------- ギルチャ用コピー（150字以内に分割） ---------- */
+        function packGuildMessages(header, lines) {
+        if (!header || !lines.length) return [];
+        var msgs = [], cur = header;
+        lines.forEach(function (ln) {
+        if (ln.length > 150) ln = ln.slice(0, 150);
+        var cand = cur + "\n" + ln;
+        if (cand.length <= 150) { cur = cand; }
+        else { msgs.push(cur); cur = ln; }
+        });
+        var foot = "※各1,000回試行の目安";
+        if ((cur + "\n" + foot).length <= 150) cur = cur + "\n" + foot;
+        else { msgs.push(cur); cur = foot; }
+        msgs.push(cur);
+        return msgs;
+        }
+        function renderGuildCopy(el, header, lines) {
+        if (!el) return;
+        var msgs = packGuildMessages(header, lines);
+        el._msgs = msgs;
+        el.innerHTML = msgs.map(function (m, i) {
+        return "<button class=\"btn-sub\" type=\"button\" data-guild-copy=\"" + i + "\">ギルチャ用 " + (i + 1) + "通目をコピー</button>";
+        }).join("");
+        }
+        function guildCopyClick(ev) {
+        var t = ev.target;
+        if (!t || !t.getAttribute) return;
+        var k = t.getAttribute("data-guild-copy");
+        if (k === null) return;
+        var row = t.parentNode;
+        if (!row || !row._msgs) return;
+        var text = row._msgs[Number(k)];
+        var label = t.textContent;
+        function done() { t.textContent = "コピーしました！"; setTimeout(function () { t.textContent = label; }, 2000); }
+        function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) {}
+        document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+        else fallback();
+        }
+        ["revCopy", "fwdCopy"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener("click", guildCopyClick);
+        });
+
+        /* ---------- 順引き勝敗予想（攻め先探し。平井さん 2026-12-17） ----------
+        自ギルド2,000万以上部隊のみ選択可。直近の野望・統一切り替え（scoutGroupsは
+        最新シーズンのみ保持）。対戦ギルドごとに相手2,000万以上部隊へ攻め固定・
+        味方疲労0%で、疲労なし勝率と勝率80%以上になる相手疲労度を表示。
+        勝負予想の攻め・守りは残す（分析文章付きで1対1を深く見る用）。
+        逆引き・順引きは一覧で探す用。結果はギルチャ用コピー可。 */
+        var fwdOwnNameEl = document.getElementById("fwdOwnName");
+        var fwdOwnPowerEl = document.getElementById("fwdOwnPower");
+        var fwdStatusEl = document.getElementById("fwdStatus");
+        var fwdListEl = document.getElementById("fwdList");
+        var fwdCalcBtnEl = document.getElementById("fwdCalcBtn");
+        var fwdEvent = "野望";
+        var fwdEventInit = false;
+        var fwdOwnMembers = [];
+        var fwdComputed = false;
+        var fwdPending = false;
+        var fwdCache = {};
+        var fwdJob = null;
+        var fwdTimer = null;
+        function fwdSyncOptions() {
+        if (!fwdOwnNameEl) return;
+        if (!fwdEventInit && predData.enemyGuilds.length) {
+        fwdEventInit = true;
+        var latest = { "野望": 0, "統一": 0 };
+        predData.enemyGuilds.forEach(function (g) {
+        ["野望", "統一"].forEach(function (ev) {
+        if ((g.event === ev || g.event === "野望＆統一") && (g.updated || 0) > latest[ev]) latest[ev] = g.updated || 0;
+        });
+        });
+        fwdEvent = latest["統一"] > latest["野望"] ? "統一" : "野望";
+        var btns = document.querySelectorAll("[data-fwd-event]");
+        for (var bi = 0; bi < btns.length; bi++) btns[bi].classList.toggle("is-active", btns[bi].getAttribute("data-fwd-event") === fwdEvent);
+        }
+        var km = fwdOwnMembers[fwdOwnNameEl.value];
+        var keepName = km ? km.name : "";
+        var keepTotal = (km && km.squads[fwdOwnPowerEl.value]) ? km.squads[fwdOwnPowerEl.value].total : "";
+        fwdOwnMembers = predData.own.map(function (m) {
+        return { name: m.name, member: m.member, guild: m.guild,
+        squads: m.squads.filter(function (sq) { return sq.total >= 2000; }) };
+        }).filter(function (m) { return m.squads.length; });
+        if (fwdOwnMembers.length) {
+        predFill(fwdOwnNameEl, fwdOwnMembers.map(function (m) { return m.name; }), "");
+        var idx = 0;
+        fwdOwnMembers.forEach(function (m, i) { if (m.name === keepName) idx = i; });
+        fwdOwnNameEl.value = idx;
+        } else {
+        fwdOwnNameEl.innerHTML = "<option value=\"\">2,000万以上部隊なし</option>";
+        }
+        predFillPowers(fwdOwnNameEl, fwdOwnPowerEl, fwdOwnMembers);
+        var m2 = fwdOwnMembers[fwdOwnNameEl.value];
+        if (m2 && keepTotal !== "") {
+        m2.squads.forEach(function (sq, i) { if (sq.total === keepTotal) fwdOwnPowerEl.value = i; });
+        }
+        }
+        function fwdOnDataReady() {
+        if (fwdPending) { fwdPending = false; fwdScheduleCalc(50); }
+        }
+        function fwdScheduleCalc(delay) {
+        if (fwdTimer) clearTimeout(fwdTimer);
+        fwdStatusEl.textContent = "計算中…";
+        fwdTimer = setTimeout(fwdCalc, delay || 50);
+        }
+        function fwdCalc() {
+        var own = predSelected(fwdOwnNameEl, fwdOwnPowerEl, fwdOwnMembers);
+        if (!own) { fwdStatusEl.textContent = "自ギルドの2,000万以上部隊を選んでください"; return; }
+        loadAnalysisData();
+        if (!analysisData) {
+        fwdPending = true;
+        fwdStatusEl.textContent = "編成データを読み込み中…";
+        return;
+        }
+        var compA = findComp(own.guild, own.member, own.total);
+        if (!compA) {
+        fwdComputed = false;
+        fwdListEl.innerHTML = "";
+        renderGuildCopy(document.getElementById("fwdCopy"), "", []);
+        fwdStatusEl.textContent = "この部隊は編成データ未登録のため計算できません";
+        return;
+        }
+        var guilds = [];
+        predData.enemyGuilds.forEach(function (g) {
+        if (!(g.event === fwdEvent || g.event === "野望＆統一")) return;
+        var entries = [];
+        g.members.forEach(function (m) {
+        m.squads.forEach(function (sq) {
+        if (sq.total >= 2000) entries.push({ name: m.name, member: m.member, guild: m.guild,
+        total: sq.total, attr: sq.attr, label: sq.label });
+        });
+        });
+        entries.sort(function (a, b) { return b.total - a.total; });
+        if (entries.length) guilds.push({ guild: g.guild, entries: entries });
+        });
+        var flat = [];
+        guilds.forEach(function (g) { g.entries.forEach(function (e) { flat.push({ guild: g.guild, entry: e }); }); });
+        if (!flat.length) {
+        fwdStatusEl.textContent = fwdEvent + "の対戦相手データがありません";
+        return;
+        }
+        fwdJob = { own: own, infosA: compA.chars.map(charInfo), guilds: guilds, flat: flat,
+        i: 0, cur: null, results: [],
+        ownKey: own.guild + "|" + own.member + "|" + own.total };
+        fwdComputed = true;
+        fwdStatusEl.textContent = "計算中…（0/" + flat.length + "部隊）";
+        setTimeout(fwdStepLoop, 0);
+        }
+        function fwdWinAt(job, entry, infosB, squads) {
+        var key = job.ownKey + "|" + entry.guild + "|" + entry.member + "|" + entry.total + "|" + squads;
+        if (fwdCache[key]!== undefined) return fwdCache[key];
+        var scale = 1 - squads * 1.25 / 100;
+        var infosBf = infosB.map(function (inf) {
+        var ch2 = {}; for (var k in inf.ch) ch2[k] = inf.ch[k];
+        ch2.power = (inf.ch.power || 0) * scale;
+        var c2 = {}; for (var k2 in inf) c2[k2] = inf[k2]; c2.ch = ch2; return c2;
+        });
+        var wr = runSimulation(job.infosA, infosBf, 0, REV_TRIALS).winRate;
+        fwdCache[key] = wr;
+        return wr;
+        }
+        function fwdStepLoop() {
+        var job = fwdJob;
+        if (!job) return;
+        var deadline = Date.now() + 50;
+        while (job.i < job.flat.length) {
+        fwdAdvance(job);
+        if (Date.now() >= deadline) break;
+        }
+        if (job.i < job.flat.length) {
+        fwdStatusEl.textContent = "計算中…（" + job.i + "/" + job.flat.length + "部隊）";
+        setTimeout(fwdStepLoop, 0);
+        } else {
+        fwdRender(job);
+        fwdJob = null;
+        }
+        }
+        function fwdAdvance(job) {
+        var item = job.flat[job.i];
+        var entry = item.entry;
+        if (!job.cur) {
+        var compB = findComp(entry.guild, entry.member, entry.total);
+        if (!compB) {
+        job.results.push({ guild: item.guild, entry: entry, noComp: true, win: -1, need: null});
+        job.i++;
+        return;
+        }
+        job.cur = { infosB: compB.chars.map(charInfo), stage: "zero", win0: null, lo: 0, hi: 80, need: null};
+        return;
+        }
+        var cur = job.cur;
+        if (cur.stage === "zero") {
+        cur.win0 = fwdWinAt(job, entry, cur.infosB, 0);
+        cur.stage = "judge";
+        } else if (cur.stage === "judge") {
+        if (cur.win0 >= 80) { cur.need = 0; fwdFinish(job, item, cur);}
+        else cur.stage = "search";
+        } else if (cur.stage === "search") {
+        if (cur.hi - cur.lo <= 1) {
+        cur.need = cur.hi;
+        fwdFinish(job, item, cur);
+        } else {
+        var mid = Math.floor((cur.lo + cur.hi) / 2);
+        if (fwdWinAt(job, entry, cur.infosB, mid) >= 80) cur.hi = mid;
+        else cur.lo = mid;
+        }
+        }
+        }
+        function fwdFinish(job, item, cur) {
+        job.results.push({ guild: item.guild, entry: item.entry, win: cur.win0, need: cur.need});
+        job.cur = null;
+        job.i++;
+        }
+        function fwdRender(job) {
+        fwdStatusEl.textContent = job.own.name + " " + fmtNum(job.own.total) + "万（" + job.own.attr + "）で" + fwdEvent + "を攻めた場合・疲労度なしの勝率（各" + REV_TRIALS + "回試行）";
+        var html = "", lines = [], lastGuild = null;
+        job.results.forEach(function (r) {
+        if (r.guild!== lastGuild) {
+        lastGuild = r.guild;
+        html += "<div class=\"fwd-guild-head\">" + escHtml(r.guild) + "</div>";
+        lines.push("");
+        }
+        var head = "<div class=\"rev-name\">" + escHtml(r.entry.name)
+        + "<small>" + escHtml(r.entry.label) + "</small></div>";
+        if (r.noComp) {
+        html += "<div class=\"rev-row\">" + head
+        + "<div class=\"rev-win\">—</div>"
+        + "<div class=\"rev-need\">編成データ未登録</div></div>";
+        return;
+        }
+        var needHtml, needTxt;
+        if (r.need === 0) {
+        needHtml = "<b>そのまま</b><br>疲労度0%で80%以上";
+        needTxt = "そのまま80%以上";
+        } else if (r.need >= 80) {
+        needHtml = "80%到達は困難";
+        needTxt = "80%到達困難";
+        } else {
+        needHtml = "相手疲労度<b>" + (r.need * 1.25) + "%</b>（" + r.need + "部隊分）で80%";
+        needTxt = "疲労" + (r.need * 1.25) + "%で80%";
+        }
+        html += "<div class=\"rev-row\">" + head
+        + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
+        + "<div class=\"rev-need\">" + needHtml + "</div></div>";
+        lines.push(r.entry.name + " " + fmtNum(r.entry.total) + "万 勝率" + r.win.toFixed(0) + "% " + needTxt);
+        });
+        fwdListEl.innerHTML = html;
+        renderGuildCopy(document.getElementById("fwdCopy"),
+        "順引き" + job.own.name + " " + fmtNum(job.own.total) + "万(" + job.own.attr + ")",
+        lines);
+        }
+        if (fwdOwnNameEl) {
+        var fwdEventBtns = document.querySelectorAll("[data-fwd-event]");
+        for (var fei = 0; fei < fwdEventBtns.length; fei++) {
+        fwdEventBtns[fei].addEventListener("click", function () {
+        fwdEvent = this.getAttribute("data-fwd-event");
+        for (var j = 0; j < fwdEventBtns.length; j++) {
+        fwdEventBtns[j].classList.toggle("is-active", fwdEventBtns[j] === this);
+        }
+        if (fwdComputed) fwdScheduleCalc(50);
+        });
+        }
+        fwdOwnNameEl.addEventListener("change", function () {
+        fwdOwnPowerEl.value = "";
+        predFillPowers(fwdOwnNameEl, fwdOwnPowerEl, fwdOwnMembers);
+        if (fwdComputed) fwdScheduleCalc(300);
+        });
+        fwdOwnPowerEl.addEventListener("change", function () {
+        if (fwdComputed) fwdScheduleCalc(300);
+        });
+        fwdCalcBtnEl.addEventListener("click", function () { fwdScheduleCalc(50);});
+        }
+
 
         /* ---------- ガチャ天井カウンタ ---------- */
         var CEILING = 500;
