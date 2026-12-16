@@ -1167,7 +1167,11 @@
           <div class="rule"></div>
         </div>
         <div class="card rev-card">
-          <p class="pred-desc">敵の部隊を選ぶと、自ギルドの2,000万超部隊を全部当てて、勝率と「勝率80%になる敵疲労度」を出します。攻め／守りは勝負予想の切替を共用、味方の疲労度は0%固定です。</p>
+          <p class="pred-desc">敵の部隊を選ぶと、自ギルドの2,000万超部隊を全部当てて、勝率と「勝率80%になる敵疲労度」を出します。攻め／守りは下の切替で選んでください（勝負予想とは連動しません）。味方の疲労度は0%固定です。</p>
+          <div class="pred-side" role="group" aria-label="逆引き攻め守り">
+            <button type="button" class="pred-side-btn is-active" data-rev-side="attack">⚔️ 攻め（自ギルド先行）</button>
+            <button type="button" class="pred-side-btn" data-rev-side="defense">🛡️ 守り（敵先行）</button>
+          </div>
           <div class="pred-row"><label for="revEnemyGuild">敵ギルド</label><select id="revEnemyGuild"></select></div>
           <div class="pred-row"><label for="revEnemyName">敵 名前</label><select id="revEnemyName"></select></div>
           <div class="pred-row"><label for="revEnemyPower">敵 戦力</label><select id="revEnemyPower"></select></div>
@@ -3040,7 +3044,6 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
                 sideBtns[j].classList.toggle("is-active", sideBtns[j] === this);
               }
               renderPrediction();
-              if (revComputed) revScheduleCalc(50);
             });
           }
         }
@@ -3055,6 +3058,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var revListEl = document.getElementById("revList");
         var revCalcBtnEl = document.getElementById("revCalcBtn");
         var REV_TRIALS = 1000;
+        var revSide = "attack"; // 逆引き専用の攻め/守り（勝負予想のpredSideとは連動しない。平井さん 2026-12-17）
         var revFatigue = 0; // 敵疲労度%（1.25刻み）
         var revComputed = false;
         var revPending = false;
@@ -3137,8 +3141,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           revJob = {
             enemy: enemy, infosB: infosB, entries: entries, i: 0, cur: null, results: [],
             sliderSquads: Math.round(revFatigue / 1.25),
-            attackSide: predSide === "defense" ? 1 : 0,
-            enemyKey: enemy.guild + "|" + enemy.member + "|" + enemy.total + "|" + predSide
+            attackSide: revSide === "defense" ? 1 : 0,
+            enemyKey: enemy.guild + "|" + enemy.member + "|" + enemy.total + "|" + revSide
           };
           revComputed = true;
           revStatusEl.textContent = "計算中…（0/" + entries.length + "部隊）";
@@ -3217,7 +3221,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           var rows = job.results.slice().sort(function (a, b) { return b.win - a.win; });
           var fatiguePct = job.sliderSquads * 1.25;
           revStatusEl.textContent = job.enemy.name + " " + fmtNum(job.enemy.total) + "万（" + job.enemy.attr + "）に対して"
-            + (predSide === "defense" ? "守り" : "攻め") + "・敵疲労度" + fatiguePct + "%での勝率（各" + REV_TRIALS + "回試行）";
+            + (revSide === "defense" ? "守り" : "攻め") + "・敵疲労度" + fatiguePct + "%での勝率（各" + REV_TRIALS + "回試行）";
           revListEl.innerHTML = rows.map(function (r) {
             var head = "<div class=\"rev-name\">" + escHtml(r.entry.name)
               + "<small>" + escHtml(r.entry.label) + "</small></div>";
@@ -3273,6 +3277,16 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             if (revComputed) revScheduleCalc(400);
           });
           revCalcBtnEl.addEventListener("click", function () { revScheduleCalc(50); });
+          var revSideBtns = document.querySelectorAll("[data-rev-side]");
+          for (var rbi = 0; rbi < revSideBtns.length; rbi++) {
+            revSideBtns[rbi].addEventListener("click", function () {
+              revSide = this.getAttribute("data-rev-side");
+              for (var j = 0; j < revSideBtns.length; j++) {
+                revSideBtns[j].classList.toggle("is-active", revSideBtns[j] === this);
+              }
+              if (revComputed) revScheduleCalc(50);
+            });
+          }
         }
 
         /* ---------- ギルチャ用コピー（150字以内に分割） ---------- */
