@@ -3241,11 +3241,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               + "<div class=\"rev-need\">" + needHtml + "</div></div>";
           }).join("");
           var revLines = rows.filter(function (r) { return !r.noComp; }).map(function (r) {
-            var needTxt = r.need === 0 ? "今80%↑" : (r.need >= 80 ? "80%困難" : "疲" + (r.need * 1.25) + "%→80%");
-            return r.entry.name + fmtNum(r.entry.total) + "万 " + r.win.toFixed(0) + "% " + needTxt;
+            var needTxt = r.need === 0 ? "" : (r.need >= 80 ? " 80%困難" : " 疲" + (r.need * 1.25) + "%→80%");
+            return r.entry.name + fmtNum(r.entry.total) + "万 " + r.win.toFixed(0) + "%" + needTxt;
           });
           revListEl.innerHTML += guildCopyBlockHtml(job.enemy.guild,
-            "逆引き" + (predSide === "defense" ? "守り" : "攻め") + "【" + job.enemy.guild + "】" + job.enemy.name + fmtNum(job.enemy.total) + "万 敵疲" + fatiguePct + "%",
+            job.enemy.name + fmtNum(job.enemy.total) + "万 敵疲" + fatiguePct + "%",
             revLines);
         }
         if (revGuildEl) {
@@ -3499,7 +3499,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         function flushGuild() {
         if (curGuild === null) return;
         html += guildCopyBlockHtml(curGuild,
-        "順引き" + fwdEvent + "攻め " + job.own.name + fmtNum(job.own.total) + "万【" + curGuild + "】",
+        job.own.name + fmtNum(job.own.total) + "万",
         curLines);
         curLines = [];
         }
@@ -3520,18 +3520,18 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var needHtml, needTxt;
         if (r.need === 0) {
         needHtml = "<b>そのまま</b><br>疲労度0%で80%以上";
-        needTxt = "今80%↑";
+        needTxt = "";
         } else if (r.need >= 80) {
         needHtml = "80%到達は困難";
-        needTxt = "80%困難";
+        needTxt = " 80%困難";
         } else {
         needHtml = "相手疲労度<b>" + (r.need * 1.25) + "%</b>（" + r.need + "部隊分）で80%";
-        needTxt = "疲" + (r.need * 1.25) + "%→80%";
+        needTxt = " 疲" + (r.need * 1.25) + "%→80%";
         }
         html += "<div class=\"rev-row\">" + head
         + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
         + "<div class=\"rev-need\">" + needHtml + "</div></div>";
-        curLines.push(r.entry.name + fmtNum(r.entry.total) + "万 " + r.win.toFixed(0) + "% " + needTxt);
+        curLines.push(r.entry.name + fmtNum(r.entry.total) + "万 " + r.win.toFixed(0) + "%" + needTxt);
         });
         flushGuild();
         fwdListEl.innerHTML = html;
