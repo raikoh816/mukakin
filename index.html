@@ -1175,7 +1175,7 @@
           <p class="rev-status" id="revStatus">敵の部隊を選ぶと計算します</p>
           <div id="revList"></div>
           <div id="revCopy" class="scout-copy-row"></div>
-          <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。</p>
+          <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。結果は短くまとめてギルチャ用にコピーできます。試合中に攻めて来られたり守りに入られた時に、どうするかをすぐ報告するためのものです。</p>
         </div>
       </section>
 
@@ -1197,7 +1197,7 @@
           <p class="rev-status" id="fwdStatus">自ギルドの2,000万以上部隊を選ぶと計算します</p>
           <div id="fwdList"></div>
           <div id="fwdCopy" class="scout-copy-row"></div>
-          <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は相手疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。結果はギルチャ用に150字以内へ分けてコピーできます。</p>
+          <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は相手疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。結果はできるだけ分割せず、短くまとめてギルチャ用にコピーできます。試合中に攻め先や対応をすぐ報告するためのものです。</p>
         </div>
       </section>
 
@@ -3240,11 +3240,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               + "<div class=\"rev-need\">" + needHtml + "</div></div>";
           }).join("");
           var revLines = rows.filter(function (r) { return !r.noComp; }).map(function (r) {
-            var needTxt = r.need === 0 ? "そのまま80%以上" : (r.need >= 80 ? "80%到達困難" : "疲労" + (r.need * 1.25) + "%で80%");
-            return r.entry.name + " " + fmtNum(r.entry.total) + "万 勝率" + r.win.toFixed(0) + "% " + needTxt;
+            var needTxt = r.need === 0 ? "今80%↑" : (r.need >= 80 ? "80%困難" : "疲" + (r.need * 1.25) + "%→80%");
+            return r.entry.name + fmtNum(r.entry.total) + "万 " + r.win.toFixed(0) + "% " + needTxt;
           });
           renderGuildCopy(document.getElementById("revCopy"),
-            "逆引き【" + (predSide === "defense" ? "守り" : "攻め") + "】" + job.enemy.name + " " + fmtNum(job.enemy.total) + "万(" + job.enemy.attr + ") 敵疲労" + fatiguePct + "%",
+            "逆引き" + (predSide === "defense" ? "守り" : "攻め") + " " + job.enemy.name + fmtNum(job.enemy.total) + "万 敵疲" + fatiguePct + "%",
             revLines);
         }
         if (revGuildEl) {
@@ -3284,7 +3284,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         if (cand.length <= 150) { cur = cand; }
         else { msgs.push(cur); cur = ln; }
         });
-        var foot = "※各1,000回試行の目安";
+        var foot = "※1000回試行目安";
         if ((cur + "\n" + foot).length <= 150) cur = cur + "\n" + foot;
         else { msgs.push(cur); cur = foot; }
         msgs.push(cur);
@@ -3495,12 +3495,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         function fwdRender(job) {
         fwdStatusEl.textContent = job.own.name + " " + fmtNum(job.own.total) + "万（" + job.own.attr + "）で" + fwdEvent + "を攻めた場合・疲労度なしの勝率（各" + REV_TRIALS + "回試行）";
-        var html = "", lines = [], lastGuild = null;
+        var html = "", lines = [], lastGuild = null, guildPrefix = "";
         job.results.forEach(function (r) {
         if (r.guild!== lastGuild) {
         lastGuild = r.guild;
         html += "<div class=\"fwd-guild-head\">" + escHtml(r.guild) + "</div>";
-        lines.push("");
+        guildPrefix = "【" + r.guild + "】";
         }
         var head = "<div class=\"rev-name\">" + escHtml(r.entry.name)
         + "<small>" + escHtml(r.entry.label) + "</small></div>";
@@ -3513,22 +3513,23 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var needHtml, needTxt;
         if (r.need === 0) {
         needHtml = "<b>そのまま</b><br>疲労度0%で80%以上";
-        needTxt = "そのまま80%以上";
+        needTxt = "今80%↑";
         } else if (r.need >= 80) {
         needHtml = "80%到達は困難";
-        needTxt = "80%到達困難";
+        needTxt = "80%困難";
         } else {
         needHtml = "相手疲労度<b>" + (r.need * 1.25) + "%</b>（" + r.need + "部隊分）で80%";
-        needTxt = "疲労" + (r.need * 1.25) + "%で80%";
+        needTxt = "疲" + (r.need * 1.25) + "%→80%";
         }
         html += "<div class=\"rev-row\">" + head
         + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
         + "<div class=\"rev-need\">" + needHtml + "</div></div>";
-        lines.push(r.entry.name + " " + fmtNum(r.entry.total) + "万 勝率" + r.win.toFixed(0) + "% " + needTxt);
+        lines.push(guildPrefix + r.entry.name + fmtNum(r.entry.total) + "万 " + r.win.toFixed(0) + "% " + needTxt);
+        guildPrefix = "";
         });
         fwdListEl.innerHTML = html;
         renderGuildCopy(document.getElementById("fwdCopy"),
-        "順引き" + job.own.name + " " + fmtNum(job.own.total) + "万(" + job.own.attr + ")",
+        "順引き" + fwdEvent + "攻め " + job.own.name + fmtNum(job.own.total) + "万",
         lines);
         }
         if (fwdOwnNameEl) {
