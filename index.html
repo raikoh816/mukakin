@@ -2359,7 +2359,7 @@ var _mh = 10 * Math.pow(500, 0.30000000000000004) * Math.pow(_p, 0.7);
 return { info: info, side: side, idx: idx, name: shortName(info.ch.name),
 attr: info.ch.attr, power: _p, maxHp: _mh, hp: _mh,
 alive: true, front: idx < 4, enteredAt: idx < 4 ? 0 : null, nextTU: idx * 10,
-mp: 0, exCounterUsed: false, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
+mp: 0, exCounterUsed: false, exAutoUsed: {}, exSkinUsed: {}, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
 exUsed: {}, entered: idx < 4 };
 }
 function simFront(units, side) {
@@ -2473,9 +2473,13 @@ var gskill = guardians[0].info.live.filter(function (s) { return /オートガ�
 if (simRoll(gskill.prob)) target = guardians[0];
 }
 }
-// スキン系
+// スキン系（EXスキンは初回のみ）
 target.info.live.forEach(function (s) {
 if (s.kind !== "passive" || !/スキン$/.test(s.name)) return;
+if (/^EX/.test(s.name)) {
+if (target.exSkinUsed[s.name]) return;
+target.exSkinUsed[s.name] = true;
+}
 var kind = statusKind(s.name);
 if (kind && simRoll(s.prob)) applyStatus(src, kind, now, target, s.desc);
 });
@@ -2498,9 +2502,13 @@ if (target.alive) {
 if (counter && simRoll(counter.prob)) target.nextTU = Math.min(target.nextTU, now);
 if (exCounter && !target.exCounterUsed) { target.exCounterUsed = true; target.nextTU = Math.min(target.nextTU, now); }
 }
-// オート系（攻撃時）
+// オート系（攻撃時。EXオート系は初回攻撃時のみ、2体攻撃では両対象に適用）
 src.info.live.forEach(function (s) {
-if (s.kind !== "passive" || s.name.indexOf("オート") !== 0) return;
+if (s.kind !== "passive" || (s.name.indexOf("オート") !== 0 && s.name.indexOf("EXオート") !== 0)) return;
+if (/^EX/.test(s.name)) {
+if (src.exAutoUsed[s.name] !== undefined && src.exAutoUsed[s.name] !== now) return;
+src.exAutoUsed[s.name] = now;
+}
 var kind = statusKind(s.name);
 if (kind && target.alive && simRoll(s.prob)) applyStatus(target, kind, now, src, s.desc);
 });
@@ -2644,7 +2652,7 @@ var low3 = simFront(units, u.side).filter(function (x) { return x !== u; })
 .sort(function (x, y) { return x.hp / x.maxHp - y.hp / y.maxHp; })[0];
 if (low3) low3.hp = Math.min(low3.maxHp, low3.hp + low3.maxHp * 0.5);
 } else if (kind2) {
-var bn = /全体/.test(name) ? foes.length : (/2体/.test(name) ? 2 : 1);
+var bn = /全体/.test(name) ? foes.length : ((/2体/.test(name) || /2体/.test(skill.desc)) ? 2 : 1);
 foes.slice(0, bn).forEach(function (t) { if (simRoll(skill.prob)) applyStatus(t, kind2, now, u, skill.desc); });
 } else {
 foes.forEach(function (t) {
