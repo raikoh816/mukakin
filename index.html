@@ -360,6 +360,30 @@
       .recruit-text { margin: 0; overflow-x: auto; white-space: pre; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Hiragino Kaku Gothic ProN", "Noto Sans JP", monospace; font-size: min(3.6vw, 15px); line-height: 1.4; letter-spacing: 0; }
       .btn-recruit-copy { display: block; margin: 12px auto 0; font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 700; font-size: .9rem; color: #7a4b12; background: #fff8e6; border: 1.5px solid #c8ab63; border-radius: 999px; padding: 9px 24px; cursor: pointer; }
       .btn-recruit-copy:active { transform: scale(.96); }
+      /* ---------- 最強キャラから探す ---------- */
+      .ace-card { padding: 18px; }
+      .ace-lead { margin: 0 0 14px; color: var(--ink-soft); font-size: .92rem; line-height: 1.7; }
+      .ace-attrs { display: flex; gap: 8px; margin: 0 0 12px; }
+      .ace-attr-btn { flex: 1; font: inherit; font-weight: 700; font-size: 1rem; padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63; background: #fffdf6; color: #7a5c14; cursor: pointer; }
+      .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
+      .ace-char-list { display: flex; flex-direction: column; gap: 8px; }
+      .ace-char-btn { font: inherit; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--card-edge); background: var(--bg); color: var(--ink); cursor: pointer; }
+      .ace-char-btn.active { border-color: #b3543f; background: rgba(179, 84, 63, .08); }
+      .ace-char-name { display: block; font-weight: 800; font-size: .98rem; }
+      .ace-char-meta { display: block; font-size: .8rem; color: var(--ink-soft); margin-top: 2px; }
+      .ace-detail { margin-top: 14px; }
+      .ace-detail-h { margin: 0 0 10px; font-size: 1rem; font-weight: 800; }
+      .ace-squad { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--bg); }
+      .ace-squad-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .ace-squad-who { font-weight: 800; }
+      .ace-squad-meta { font-size: .82rem; color: var(--ink-soft); }
+      .ace-img-btn { margin-left: auto; font: inherit; font-weight: 700; font-size: .85rem; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #c8ab63; background: #fff8e6; color: #7a4b12; cursor: pointer; }
+      .ace-acc { margin-top: 10px; border-top: 1px dashed var(--card-edge); padding-top: 8px; }
+      .ace-acc-btn { font: inherit; font-weight: 700; font-size: .88rem; background: none; border: none; color: #b3543f; cursor: pointer; padding: 4px 0; }
+      .ace-acc-body { display: none; font-size: .88rem; line-height: 1.75; color: var(--ink); padding-top: 6px; }
+      .ace-acc.open .ace-acc-body { display: block; }
+      .ace-acc-body ul { margin: 0; padding-left: 1.2em; }
+      .ace-empty { color: var(--ink-soft); font-size: .92rem; }
 
       /* ---------- 潮汐 ---------- */
       .tide-card { padding: 24px 18px 26px; text-align: center; }
@@ -913,6 +937,7 @@
             <button type="button" data-goto="chie-h">💡 NOIRママのちえ袋</button>
             <button type="button" data-goto="growth-h">📈 成長記録</button>
             <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
+            <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
             <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
             <button type="button" data-goto="recruit-h">🚲 ギルメン募集コピペ集</button>
             <button type="button" data-goto="tide-h">🎣 潮汐と爆釣タイム</button>
@@ -1346,6 +1371,25 @@
           </div>
         </div>
         <div class="roster" id="roster"></div>
+      </section>
+
+      <!-- 最強キャラから探す -->
+      <section aria-labelledby="ace-h" data-tab-group="other">
+        <div class="sec-head">
+          <h2 id="ace-h">最強キャラから探す</h2>
+          <div class="rule"></div>
+          <span class="note">属性で部隊検索</span>
+        </div>
+        <div class="card ace-card">
+          <p class="ace-lead">属性を選ぶと、今アップされている全データ（マルさん含む）の中で、その属性のキャラが部隊内最強になっている部隊を、キャラ名（肩書き付き）で一覧表示します。キャラを選ぶと部隊一覧が出て、📷で構成スクショが見られます。各部隊の特徴分析はアコーディオンで開けます。</p>
+          <div class="ace-attrs" id="aceAttrs">
+            <button type="button" class="ace-attr-btn" data-ace-attr="闇">🌑 闇</button>
+            <button type="button" class="ace-attr-btn" data-ace-attr="緑">🌿 緑</button>
+            <button type="button" class="ace-attr-btn" data-ace-attr="光">✨ 光</button>
+          </div>
+          <div id="aceCharList"><p class="ace-empty">属性を選んでください。</p></div>
+          <div id="aceDetail" class="ace-detail"></div>
+        </div>
       </section>
 
       <!-- 投稿ポスト -->
@@ -2249,6 +2293,7 @@ res[0].forEach(function (c) { byImage[c.image] = c;});
 analysisData = { cards: byImage, squads: res[1].squads || {}};
 renderPrediction();
 if (typeof revOnDataReady === "function") revOnDataReady();
+if (typeof renderAceSearch === "function") renderAceSearch();
 }).catch(function () { analysisLoading = false;});
 }
 function findComp(guild, member, total) {
@@ -3848,6 +3893,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           renderScoutGuilds();
           renderScoutCard(0);
           renderPredictionOptions();
+          if (typeof renderAceSearch === "function") renderAceSearch();
         }
         function scoutTabKeys() {
           return scoutOrder.filter(function (key) {
@@ -4497,6 +4543,152 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           targets.forEach(function (el) { el.classList.add("reveal"); io.observe(el); });
         })();
 
+
+
+        /* ---------- 最強キャラから探す（その他タブ） ----------
+           今アップされている全データ（scoutGroups＝最新シーズン表示分）＋マルさん（殿堂入り・永久参加）の中で、
+           部隊内最強キャラの属性が選んだ属性と一致する部隊を、肩書き付きキャラ名でグループ化して一覧表示する。
+           同じキャラが複数部隊にいる場合はキャラの戦力が高い順。各部隊の特徴分析はアコーディオン（デフォルト閉じ）。 */
+        var ACE_MARU_IMG = "1TwggE-mysg391iGOakoA1tedkNJe7tfB";
+        var ACE_MARU_SQUADS = [{"total": 7431, "chars": [{"card": "SSR_tachibana_yui_that_gaze.webp", "name": "橘結衣「その視線の先に」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 125, "power": 273}, {"card": "SSR_yanagiba_ryu_late_man.webp", "name": "柳葉龍「遅れて来た男」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 200, "power": 2069}, {"card": "SSR_tachibana_yui_for_your_eyes_only.webp", "name": "橘結衣「君だけに見せる夏」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 223}, {"card": "SSR_hourly_reika_evening_shower.webp", "name": "鳳梨麗華「夕立の迷子」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 200, "power": 3744}, {"card": "SSR_miyamoto_ryoko_cigarette_elegy.webp", "name": "宮本涼子「咥えタバコの弔い酒」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 175, "power": 878}, {"card": "SSR_miyamoto_renji_secret_told.webp", "name": "宮本蓮士「打ち明けた秘密」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 244}]}, {"total": 10536, "chars": [{"card": "SSR_mochizuki_nayuta_ima_mimashita.webp", "name": "望月那由多「今…見ましたよね？」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1162}, {"card": "SSR_rosa_returning_tides.webp", "name": "ローサ「やがて海に還るとき」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 4078}, {"card": "SSR_mikage_meisa_tonights_last_target.webp", "name": "美影メイサ「今宵最後のターゲット」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 2368}, {"card": "SSR_sakakibara_daichi_kessen_zenjitsu.webp", "name": "榊原大地「決戦前日」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 212}, {"card": "SSR_honda_minami_beach_patrol.webp", "name": "本田美波「罪なバカンス」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 150, "power": 834}, {"card": "SSR_honda_minami_not_a_date.webp", "name": "本田美波「デートじゃないよね？」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1881}]}, {"total": 7204, "chars": [{"card": "SSR_hourly_reika_maybe_me.webp", "name": "鳳梨麗華「私、もしかして？」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 3202}, {"card": "SSR_rosa_moonlit_philosopher.webp", "name": "ローサ「月夜の哲学」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 101, "power": 226}, {"card": "SSR_tachibana_tomoya_as_brother.webp", "name": "橘智弥「兄として、友として」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1633}, {"card": "SSR_aoki_shoko_konrei.webp", "name": "蒼木祥子「婚礼の供物」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 150, "power": 698}, {"card": "SSR_tachibana_tomoya_apex_predator_.webp", "name": "橘智弥「頂点捕食者」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 1213}, {"card": "SSR_reika_roommate_warmth.webp", "name": "鳳梨麗華「ルームメイトの温もり」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 233}]}, {"total": 3659, "chars": [{"card": "SSR_amakusa_jin_silent_blade.webp", "name": "天草仁「剣は語らず」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1142}, {"card": "SSR_amakusa_jin_worlds_apart.webp", "name": "天草仁「それぞれの航路」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 101, "power": 542}, {"card": "SSR_tachibana_yui_pure_game.webp", "name": "橘結衣「ピュアな駆け引き」", "rarity": "SSR", "attr": "光", "stars": 1, "lv": 101, "power": 157}, {"card": "SSR_Glowling_Tiger.webp", "name": "火神禅「不機嫌な虎」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 1404}, {"card": "SSR_mikage_meisa_hanazono.webp", "name": "美影メイサ「花園への誘い」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 213}, {"card": "SSR_alice_shinjin_kun.webp", "name": "アリス「新人君、大丈夫そ？」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 202}]}];
+        var aceAttrSel = null, aceCharSel = null, aceGroupsCache = null;
+        function aceSquadAnalysis(comp, ace) {
+          var infos = comp.chars.map(function (ch, i) { return charInfo(ch, i); });
+          var lines = [];
+          var totalPow = comp.chars.reduce(function (a, c) { return a + (c.power || 0); }, 0);
+          lines.push("編成タイプ：" + archetype(infos) + "／属性内訳 " + attrBreakdown(comp));
+          if (ace && totalPow > 0) {
+            lines.push("最強キャラ " + ace.name + " は " + fmtNum(Math.round(ace.power)) + "万で部隊戦力の約" + Math.round(ace.power / totalPow * 100) + "%" + (ace.power / totalPow >= 0.4 ? "（単騎依存が強い）" : ace.power / totalPow >= 0.25 ? "（主力＋周りも厚い）" : "（戦力が分散）"));
+          }
+          var bench = comp.chars.slice(4).filter(function (c) { return c.name; }).sort(function (a, b) { return (b.power || 0) - (a.power || 0); })[0];
+          if (bench) lines.push("控えの切り札：" + bench.name + "（" + bench.attr + "・" + fmtNum(Math.round(bench.power)) + "万）");
+          var KEY = /オートスリープ|オートポイズン|ポイズンイーター|ドリームハンター|スタン|オートガード|根性|浄化|解毒|ヒール|回復|タイムフリップ|シリアルキラー|サバイバー|逆境ドレイン|遺志|エクスチェンジ|反撃体勢|入場/;
+          var keys = [];
+          infos.forEach(function (inf) {
+            inf.live.forEach(function (s) {
+              if (!KEY.test(s.name)) return;
+              var label = s.name + "（" + shortName(inf.ch.name) + "）";
+              if (keys.indexOf(label) < 0) keys.push(label);
+            });
+          });
+          if (keys.length) lines.push("キースキル：" + keys.slice(0, 10).join("、") + (keys.length > 10 ? " ほか" : ""));
+          var unknown = comp.chars.filter(function (c) { return !c.card; }).length;
+          if (unknown) lines.push("※ カード未特定 " + unknown + "枠あり（分析は特定済み分のみ）");
+          return lines;
+        }
+        function aceCollect() {
+          var entries = [], seen = {};
+          function addEntry(guild, member, squadTotal, img, comp) {
+            if (!comp || !comp.chars) return;
+            var named = comp.chars.filter(function (c) { return c.name && c.attr; });
+            if (!named.length) return;
+            var ace = named.slice().sort(function (a, b) { return (b.power || 0) - (a.power || 0); })[0];
+            var key = guild + "|" + member + "|" + Math.round(squadTotal);
+            if (seen[key]) return;
+            seen[key] = 1;
+            entries.push({ guild: guild, member: member, squadTotal: squadTotal, img: img || null, comp: comp, ace: ace });
+          }
+          if (typeof scoutGroups !== "undefined" && scoutGroups && typeof scoutOrder !== "undefined") {
+            scoutOrder.forEach(function (k) {
+              var g = scoutGroups[k];
+              if (!g) return;
+              g.rows.forEach(function (r) {
+                (r.squads || []).forEach(function (sq) {
+                  addEntry(g.guild, r.member, sq.t, r.img, findComp(g.guild, r.member, sq.t));
+                });
+              });
+            });
+          }
+          ACE_MARU_SQUADS.forEach(function (comp) {
+            addEntry("無課金の逆襲", "マル（永久欠番）", comp.total, ACE_MARU_IMG, comp);
+          });
+          return entries;
+        }
+        function renderAceSearch() {
+          var listEl = document.getElementById("aceCharList");
+          var detailEl = document.getElementById("aceDetail");
+          if (!listEl || !detailEl) return;
+          if (!aceAttrSel) return;
+          if (typeof analysisData === "undefined" || !analysisData) {
+            listEl.innerHTML = '<p class="ace-empty">編成データを読み込み中…</p>';
+            if (typeof loadAnalysisData === "function") loadAnalysisData();
+            return;
+          }
+          var entries = aceCollect().filter(function (e) { return e.ace.attr === aceAttrSel; });
+          var byChar = {}, order = [];
+          entries.forEach(function (e) {
+            if (!byChar[e.ace.name]) { byChar[e.ace.name] = []; order.push(e.ace.name); }
+            byChar[e.ace.name].push(e);
+          });
+          order.forEach(function (name) {
+            byChar[name].sort(function (a, b) { return (b.ace.power || 0) - (a.ace.power || 0); });
+          });
+          order.sort(function (a, b) { return (byChar[b][0].ace.power || 0) - (byChar[a][0].ace.power || 0); });
+          aceGroupsCache = byChar;
+          if (!order.length) {
+            listEl.innerHTML = '<p class="ace-empty">該当する部隊がありません。</p>';
+            detailEl.innerHTML = "";
+            return;
+          }
+          listEl.innerHTML = '<div class="ace-char-list">' + order.map(function (name, i) {
+            var top = byChar[name][0];
+            var cls = name === aceCharSel ? "ace-char-btn active" : "ace-char-btn";
+            return '<button type="button" class="' + cls + '" data-ace-char="' + i + '">'
+              + '<span class="ace-char-name">' + escHtml(name) + '</span>'
+              + '<span class="ace-char-meta">最強 ' + fmtNum(Math.round(top.ace.power)) + '万（' + escHtml(top.guild) + '・' + escHtml(top.member) + '）／' + byChar[name].length + '部隊</span>'
+              + '</button>';
+          }).join("") + '</div>';
+          listEl.querySelectorAll("[data-ace-char]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              aceCharSel = order[Number(btn.getAttribute("data-ace-char"))];
+              renderAceSearch();
+              var d = document.getElementById("aceDetail");
+              if (d) d.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
+          });
+          if (!aceCharSel || !byChar[aceCharSel]) { detailEl.innerHTML = ""; return; }
+          var squads = byChar[aceCharSel];
+          detailEl.innerHTML = '<h3 class="ace-detail-h">' + escHtml(aceCharSel) + ' が最強の部隊（戦力順）</h3>'
+            + squads.map(function (e, i) {
+              var analysis = aceSquadAnalysis(e.comp, e.ace);
+              return '<div class="ace-squad">'
+                + '<div class="ace-squad-head"><span class="ace-squad-who">' + escHtml(e.guild) + '・' + escHtml(e.member) + '</span>'
+                + '<span class="ace-squad-meta">部隊 ' + fmtNum(Math.round(e.squadTotal)) + '万／このキャラ ' + fmtNum(Math.round(e.ace.power)) + '万</span>'
+                + (e.img ? '<button type="button" class="ace-img-btn" data-ace-img="' + i + '">📷 構成画像</button>' : '<span class="ace-squad-meta">画像なし</span>')
+                + '</div>'
+                + '<div class="ace-acc"><button type="button" class="ace-acc-btn" data-ace-acc="' + i + '" aria-expanded="false">▶ 特徴分析</button>'
+                + '<div class="ace-acc-body"><ul>' + analysis.map(function (ln) { return '<li>' + escHtml(ln) + '</li>'; }).join("") + '</ul></div></div>'
+                + '</div>';
+            }).join("");
+          detailEl.querySelectorAll("[data-ace-img]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var e = squads[Number(btn.getAttribute("data-ace-img"))];
+              if (e && e.img && typeof openScoutImg === "function") openScoutImg(e.img, e.member, true);
+            });
+          });
+          detailEl.querySelectorAll("[data-ace-acc]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var acc = btn.closest(".ace-acc");
+              var open = acc.classList.toggle("open");
+              btn.textContent = (open ? "▼" : "▶") + " 特徴分析";
+              btn.setAttribute("aria-expanded", open ? "true" : "false");
+            });
+          });
+        }
+        (function () {
+          var attrsEl = document.getElementById("aceAttrs");
+          if (!attrsEl) return;
+          attrsEl.querySelectorAll("[data-ace-attr]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              aceAttrSel = btn.getAttribute("data-ace-attr");
+              aceCharSel = null;
+              attrsEl.querySelectorAll("[data-ace-attr]").forEach(function (b) {
+                b.classList.toggle("active", b === btn);
+              });
+              renderAceSearch();
+            });
+          });
+        })();
 
         /* ---------- ギルメン募集コピペ集 ---------- */
         (function () {
