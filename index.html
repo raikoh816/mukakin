@@ -5920,9 +5920,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
 </script>
 
     <script>
-    /* GA event tracking: feature usage only, no personal data */
+    /* GA event tracking: feature usage only, no viewer personal data.
+       Character/member/guild names below are the viewed targets, not the viewer. */
     (function(){
       function send(name, params){ try{ if(window.gtag) gtag('event', name, params||{}); }catch(e){} }
+      function clean(v){ return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,100); }
       var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','debuff-h':'debuff','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
       function featureOf(el){
         var sec=el&&el.closest?el.closest('section'):null;
@@ -5930,18 +5932,81 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var key=sec.id||sec.getAttribute('aria-labelledby');
         return FEATURES[key]||null;
       }
+      function activeAttr(sel){ var b=document.querySelector(sel+'.active'); return b?clean(b.getAttribute(sel.indexOf('ace')>=0?'data-ace-attr':'data-combo-attr')):''; }
+      function activeScoutGuild(){ var n=document.querySelector('.scout-guild-btn.active .sg-name'); return n?clean(n.textContent):''; }
+      function selectedText(el){ if(!el||el.selectedIndex<0||!el.options[el.selectedIndex]) return ''; return clean(el.options[el.selectedIndex].textContent); }
       document.addEventListener('click',function(e){
         var t=e.target;
-        var tab=t.closest?t.closest('.bottom-tab'):null;
+        if(!t||!t.closest) return;
+        var tab=t.closest('.bottom-tab');
         if(tab){ send('tab_switch',{tab_name:tab.getAttribute('data-tab')}); return; }
-        var btn=t.closest?t.closest('button,a,summary,select,input[type="file"]'):null;
+        /* Character selection: ace / combo */
+        var aceBtn=t.closest('[data-ace-char]');
+        if(aceBtn){ var an=aceBtn.querySelector('.ace-char-name'); send('ace_char_select',{character_name:clean(an?an.textContent:''),attribute:activeAttr('[data-ace-attr]')}); }
+        var comboBtn=t.closest('[data-combo-char]');
+        if(comboBtn){ var cn=comboBtn.querySelector('.ace-char-name'); send('combo_char_select',{character_name:clean(cn?cn.textContent:''),attribute:activeAttr('[data-combo-attr]')}); }
+        /* Screenshot viewing: scout list / hall / ace detail */
+        var imgLine=t.closest('[data-scout-img]');
+        if(imgLine){ send('screenshot_view',{member_name:clean(imgLine.getAttribute('data-scout-member')),guild_name:imgLine.id==='hallSquads'?'無課金の逆襲':activeScoutGuild(),source_feature:featureOf(imgLine)||'scout'}); }
+        var aceImg=t.closest('.ace-img-btn');
+        if(aceImg){ var who=aceImg.closest('.ace-squad'); var whoEl=who?who.querySelector('.ace-squad-who'):null; var whoText=whoEl?clean(whoEl.textContent):''; var parts=whoText.split('・');
+          send('screenshot_view',{member_name:clean(parts.slice(1).join('・')),guild_name:clean(parts[0]||''),source_feature:'ace'}); }
+        if(t.closest('#btnScoutImgPrev')||t.closest('#btnScoutImgNext')){
+          var dir=t.closest('#btnScoutImgNext')?'next':'prev';
+          setTimeout(function(){ var title=document.getElementById('scoutImgTitle'); var txt=title?clean(title.textContent).replace(/^📷\s*/,''):'';
+            send('screenshot_view',{member_name:clean(txt.replace(/（[^）]*）$/,'')),guild_name:activeScoutGuild(),source_feature:'screenshot_nav',nav_direction:dir}); },80);
+        }
+        /* Prediction side / event switches */
+        var predSide=t.closest('[data-pred-side]');
+        if(predSide) send('prediction_target_select',{feature_name:'prediction',target_type:'side',target_name:predSide.getAttribute('data-pred-side')});
+        var revSide=t.closest('[data-rev-side]');
+        if(revSide) send('prediction_target_select',{feature_name:'reverse',target_type:'side',target_name:revSide.getAttribute('data-rev-side')});
+        var fwdEv=t.closest('[data-fwd-event]');
+        if(fwdEv) send('prediction_target_select',{feature_name:'forward',target_type:'event',target_name:fwdEv.getAttribute('data-fwd-event')});
+        /* Guild-chat copy usage (content itself is never sent) */
+        var guildCopy=t.closest('.guild-copy-btn');
+        if(guildCopy){ var m=clean(guildCopy.textContent).match(/^【([^】]+)】/); send('guild_chat_copy',{feature_name:featureOf(guildCopy)||'',guild_name:m?clean(m[1]):''}); }
+        var scoutCopy=t.closest('[data-scout-copy]');
+        if(scoutCopy) send('guild_chat_copy',{feature_name:'scout',guild_name:activeScoutGuild()});
+        if(t.closest('#btnCopyFortune')) send('guild_chat_copy',{feature_name:'omikuji',guild_name:''});
+        if(t.closest('.btn-recruit-copy')){ var ri=t.closest('.recruit-item'); var rt=ri?ri.querySelector('.recruit-title'):null; send('guild_chat_copy',{feature_name:'recruit',copy_title:clean(rt?rt.textContent:'')}); }
+        if(t.closest('#btnCopyUrl')) send('url_copy',{feature_name:'header'});
+        /* Omikuji result rank (after the draw animation) */
+        if(t.closest('#btnOmikuji') && !t.closest('#btnOmikuji').disabled){
+          setTimeout(function(){ var r=document.querySelector('#fortune .fortune-rank'); if(r) send('omikuji_result',{rank:clean(r.textContent)}); },1400);
+        }
+        /* Upload usage */
+        if(t.closest('#scoutUploadBtn')) send('upload_open',{feature_name:'scout'});
+        if(t.closest('#btnUpSend')){
+          var files=document.getElementById('upFiles'); var ev=document.querySelector('input[name="upEvent"]:checked');
+          var guildSel=document.getElementById('upGuildSel');
+          if(files&&files.files&&files.files.length){
+            send('upload_submit',{feature_name:'scout',file_count:files.files.length,event_name:ev?ev.value:'',
+              guild_name:(ev&&ev.value==='自ギルド')?'無課金の逆襲':clean(guildSel?guildSel.value:'')});
+          }
+        }
+        if(t.closest('#btnPostSend')) send('post_submit',{feature_name:'post'});
+        var btn=t.closest('button,a,summary,select,input[type="file"]');
         if(!btn) return;
         var f=featureOf(btn);
         if(f) send('feature_use',{feature_name:f});
         if(btn.id) send('control_click',{control_id:String(btn.id).slice(0,60)});
       },true);
+      var SELECT_TARGETS={
+        predOwnName:['prediction','own_member'],predOwnPower:['prediction','own_power'],
+        predEnemyGuild:['prediction','enemy_guild'],predEnemyName:['prediction','enemy_member'],predEnemyPower:['prediction','enemy_power'],
+        revEnemyGuild:['reverse','enemy_guild'],revEnemyName:['reverse','enemy_member'],revEnemyPower:['reverse','enemy_power'],
+        fwdOwnName:['forward','own_member'],fwdOwnPower:['forward','own_power']
+      };
       document.addEventListener('change',function(e){
-        var f=featureOf(e.target);
+        var el=e.target;
+        if(el&&el.id&&SELECT_TARGETS[el.id]){
+          send('prediction_target_select',{feature_name:SELECT_TARGETS[el.id][0],target_type:SELECT_TARGETS[el.id][1],target_name:selectedText(el)});
+        }
+        if(el&&el.id==='upFiles'&&el.files&&el.files.length){
+          send('upload_files_selected',{feature_name:'scout',file_count:el.files.length});
+        }
+        var f=featureOf(el);
         if(f) send('feature_use',{feature_name:f});
       },true);
       if('IntersectionObserver' in window){
