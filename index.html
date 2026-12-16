@@ -3970,7 +3970,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         function showScoutImg(dir) {
           var item = scoutImgList[scoutImgIdx];
           if (!item) return;
-          scoutImgTitle.textContent = "📷 " + (item.member || "スクショ");
+          scoutImgTitle.textContent = "📷 " + (item.member || "スクショ") + (item.label ? "（" + item.label + "）" : "");
           document.getElementById("scoutImgCount").textContent = (scoutImgIdx + 1) + " / " + scoutImgList.length;
           var cached = scoutImgCache[item.img];
           if (!cached) scoutImgBody.innerHTML = "<p class=\"scout-img-loading\">読み込み中…</p>";
@@ -3983,7 +3983,25 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             scoutImgBody.innerHTML = "";
             var img = document.createElement("img");
             img.alt = (item.member || "") + " の部隊スクショ";
-            img.src = url;
+            // 部隊別表示（平井さん 2026-12-17）: 表示用画像は対象部隊の行を部隊番号順・等高で
+            // 継ぎ合わせた1枚。対象部隊数で等分割し、該当部隊の行だけを切り取って表示する。
+            // 既存データも同じ形式なので、そのまま部隊別に表示できる。
+            if (item.parts && item.parts > 1) {
+              var raw = new Image();
+              raw.onload = function () {
+                try {
+                  var ph = raw.naturalHeight / item.parts;
+                  var cv = document.createElement("canvas");
+                  cv.width = raw.naturalWidth; cv.height = Math.round(ph);
+                  cv.getContext("2d").drawImage(raw, 0, Math.round(ph * item.part), raw.naturalWidth, Math.round(ph), 0, 0, raw.naturalWidth, Math.round(ph));
+                  img.src = cv.toDataURL("image/jpeg", 0.9);
+                } catch (e) { img.src = url; }
+              };
+              raw.onerror = function () { img.src = url; };
+              raw.src = url;
+            } else {
+              img.src = url;
+            }
             scoutImgBody.appendChild(img);
             if (dir && img.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
               img.animate([
@@ -3994,16 +4012,28 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           });
         }
         function openScoutImg(fileId, member, single) {
+          // single: true=その画像だけ / {parts,part,labels}=対象部隊の行だけ切り取り表示
           var g = scoutGroups ? scoutGroups[scoutSelKey] : null;
           scoutImgList = [];
           if (single) {
-            scoutImgList = [{ img: fileId, member: member || "" }];
+            var o = (typeof single === "object") ? single : {};
+            if (o.list && o.parts > 1) {
+              for (var li = 0; li < o.parts; li++) {
+                scoutImgList.push({ img: fileId, member: member || "", parts: o.parts, part: li, label: (o.labels && o.labels[li]) || "" });
+              }
+            } else {
+              scoutImgList = [{ img: fileId, member: member || "", parts: o.parts || 1, part: o.part || 0, label: (o.labels && o.labels[o.part || 0]) || o.label || "" }];
+            }
           } else if (g) {
-            scoutImgList = g.rows.slice().sort(function (a, b) {
+            // ギルド一覧からは部隊ごとに1枚ずつ（2,000万超が第1・第2部隊なら2枚、第1・第3・第4なら3枚）
+            g.rows.slice().sort(function (a, b) {
               function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
               return top(b) - top(a);
-            }).filter(function (r) { return r.img; }).map(function (r) {
-              return { img: r.img, member: r.member || r.short || "" };
+            }).filter(function (r) { return r.img; }).forEach(function (r) {
+              var n = Math.max(1, (r.squads || []).length);
+              for (var pi = 0; pi < n; pi++) {
+                scoutImgList.push({ img: r.img, member: r.member || r.short || "", parts: n, part: pi, label: r.squads[pi] ? fmtNum(r.squads[pi].t) + "万の部隊" : "" });
+              }
             });
           }
           scoutImgIdx = 0;
@@ -4014,15 +4044,16 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           scoutImgModal.classList.add("open");
           scoutImgModal.setAttribute("aria-hidden", "false");
           // 開いた瞬間に同ギルドの全画像を読み込み始め、次へ/前へを即表示にする
+          var prefetched = {};
           scoutImgList.forEach(function (n) {
-            if (!scoutImgCache[n.img]) fetchScoutImg(n.img, function () {});
+            if (!scoutImgCache[n.img] && !prefetched[n.img]) { prefetched[n.img] = 1; fetchScoutImg(n.img, function () {}); }
           });
           showScoutImg(0);
         }
         var hallSquadsEl = document.getElementById("hallSquads");
         if (hallSquadsEl) {
           function openHallImg() {
-            openScoutImg(hallSquadsEl.getAttribute("data-scout-img"), hallSquadsEl.getAttribute("data-scout-member"), true);
+            openScoutImg(hallSquadsEl.getAttribute("data-scout-img"), hallSquadsEl.getAttribute("data-scout-member"), { parts: 4, part: 0, list: true, labels: ["第1部隊", "第2部隊", "第3部隊", "第4部隊"] });
           }
           hallSquadsEl.addEventListener("click", openHallImg);
           hallSquadsEl.addEventListener("keydown", function (ev) {
@@ -4504,7 +4535,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         function aceCollect() {
           var entries = [], seen = {};
-          function addEntry(guild, member, squadTotal, img, comp) {
+          function addEntry(guild, member, squadTotal, img, comp, partInfo) {
             if (!comp || !comp.chars) return;
             var named = comp.chars.filter(function (c) { return c.name && c.attr; });
             if (!named.length) return;
@@ -4512,21 +4543,23 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             var key = guild + "|" + member + "|" + Math.round(squadTotal);
             if (seen[key]) return;
             seen[key] = 1;
-            entries.push({ guild: guild, member: member, squadTotal: squadTotal, img: img || null, comp: comp, ace: ace });
+            entries.push({ guild: guild, member: member, squadTotal: squadTotal, img: img || null, comp: comp, ace: ace, partInfo: partInfo || null });
           }
           if (typeof scoutGroups !== "undefined" && scoutGroups && typeof scoutOrder !== "undefined") {
             scoutOrder.forEach(function (k) {
               var g = scoutGroups[k];
               if (!g) return;
               g.rows.forEach(function (r) {
-                (r.squads || []).forEach(function (sq) {
-                  addEntry(g.guild, r.member, sq.t, r.img, findComp(g.guild, r.member, sq.t));
+                (r.squads || []).forEach(function (sq, sqi) {
+                  addEntry(g.guild, r.member, sq.t, r.img, findComp(g.guild, r.member, sq.t),
+                    { parts: r.squads.length, part: sqi, label: fmtNum(sq.t) + "万の部隊" });
                 });
               });
             });
           }
-          ACE_MARU_SQUADS.forEach(function (comp) {
-            addEntry("無課金の逆襲", "マル（永久欠番）", comp.total, ACE_MARU_IMG, comp);
+          ACE_MARU_SQUADS.forEach(function (comp, ci) {
+            addEntry("無課金の逆襲", "マル（永久欠番）", comp.total, ACE_MARU_IMG, comp,
+              { parts: ACE_MARU_SQUADS.length, part: ci, label: "第" + (ci + 1) + "部隊" });
           });
           /* 重複ルール: 並び順まで同じ部隊が被ったら戦力の強い方だけ残し、
              弱い方は表示せず、残した方の dupOthers に記録して分析の最後に追記する。
@@ -4650,7 +4683,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           detailEl.querySelectorAll("[data-ace-img]").forEach(function (btn) {
             btn.addEventListener("click", function () {
               var e = squads[Number(btn.getAttribute("data-ace-img"))];
-              if (e && e.img && typeof openScoutImg === "function") openScoutImg(e.img, e.member, true);
+              if (e && e.img && typeof openScoutImg === "function") openScoutImg(e.img, e.member, e.partInfo || true);
             });
           });
           detailEl.querySelectorAll("[data-ace-acc]").forEach(function (btn) {
