@@ -496,6 +496,12 @@
         transition: transform .15s ease;
       }
       .ema:hover { transform: translateY(-3px) rotate(-.6deg); }
+      .ema-retired {
+        background: linear-gradient(180deg, #f3d98b, #dfb95c);
+        border: 2px solid #a87f1f;
+        box-shadow: 0 4px 14px rgba(168, 127, 31, .35);
+      }
+      .ema-retired .tag { color: #7a5a10; letter-spacing: .18em; }
       .ema .tag { display: block; font-family: "Zen Kaku Gothic New", sans-serif; font-size: .68rem; font-weight: 700; color: #97742a; margin-top: 3px; }
       .ema .member-line { display: flex; align-items: center; justify-content: center; gap: 7px; }
       .avatar { flex: none; border-radius: 50%; box-shadow: 0 1px 4px rgba(60, 40, 5, .35), inset 0 0 0 1.5px rgba(255,255,255,.35); }
@@ -503,6 +509,8 @@
       .avatar-lg { width: 62px; height: 62px; margin: 2px auto 8px; display: block; }
       @media (prefers-color-scheme: dark) {
         .ema { background: linear-gradient(180deg, #4a3a1c, #3a2d15); color: #f3e5bd; border-color: #8a6d2f; }
+        .ema-retired { background: linear-gradient(180deg, #6b5216, #54400f); color: #ffe9a8; border-color: #d9b45f; }
+        .ema-retired .tag { color: #f0d27a; }
         .ema .tag { color: #d9b45f; }
         .ema-feature { background: linear-gradient(180deg, #57451f, #423310); color: #fdf0c8; }
         .ema-feature .desc { color: #e3c87e; }
@@ -1346,7 +1354,7 @@
         <div class="sec-head">
           <h2 id="roster-h">ギルド員名簿</h2>
           <div class="rule"></div>
-          <span class="note">全41名</span>
+          <span class="note">全41名＋永久欠番</span>
         </div>
         <div class="featured">
           <div class="ema-feature">
@@ -1618,6 +1626,26 @@
           }
           rosterEl.appendChild(d);
         });
+        /* マルは引退後も名簿の一番下に「永久欠番」として残す（平井さん指示 2026-12-16）。
+           members配列には入れない（勝負予想・逆引き・成長記録には出さないため）。 */
+        (function () {
+          var d = document.createElement("div");
+          d.className = "ema ema-retired";
+          var line = document.createElement("span");
+          line.className = "member-line";
+          var av = document.createElement("span");
+          fillAvatar(av, iconFor("マル"), "avatar-sm");
+          line.appendChild(av);
+          var nm = document.createElement("span");
+          nm.textContent = "マル";
+          line.appendChild(nm);
+          d.appendChild(line);
+          var t = document.createElement("span");
+          t.className = "tag";
+          t.textContent = "（永久欠番）";
+          d.appendChild(t);
+          rosterEl.appendChild(d);
+        })();
 
         /* ---------- 参拝 ---------- */
         var sceneCard = document.getElementById("sceneCard");
