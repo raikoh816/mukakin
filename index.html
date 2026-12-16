@@ -5918,5 +5918,44 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
   try{ console.log("%c© 2026 無課金の逆襲 ギルドページ（パラノイズ非公式）\n無断転載・複製はご遠慮ください。","font-size:16px;color:#c9a227;"); }catch(e){}
 })();
 </script>
+
+    <script>
+    /* GA event tracking: feature usage only, no personal data */
+    (function(){
+      function send(name, params){ try{ if(window.gtag) gtag('event', name, params||{}); }catch(e){} }
+      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','debuff-h':'debuff','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
+      function featureOf(el){
+        var sec=el&&el.closest?el.closest('section'):null;
+        if(!sec) return null;
+        var key=sec.id||sec.getAttribute('aria-labelledby');
+        return FEATURES[key]||null;
+      }
+      document.addEventListener('click',function(e){
+        var t=e.target;
+        var tab=t.closest?t.closest('.bottom-tab'):null;
+        if(tab){ send('tab_switch',{tab_name:tab.getAttribute('data-tab')}); return; }
+        var btn=t.closest?t.closest('button,a,summary,select,input[type="file"]'):null;
+        if(!btn) return;
+        var f=featureOf(btn);
+        if(f) send('feature_use',{feature_name:f});
+        if(btn.id) send('control_click',{control_id:String(btn.id).slice(0,60)});
+      },true);
+      document.addEventListener('change',function(e){
+        var f=featureOf(e.target);
+        if(f) send('feature_use',{feature_name:f});
+      },true);
+      if('IntersectionObserver' in window){
+        var seen={};
+        var io=new IntersectionObserver(function(entries){
+          entries.forEach(function(en){
+            if(!en.isIntersecting) return;
+            var f=featureOf(en.target);
+            if(f&&!seen[f]){ seen[f]=1; send('section_view',{feature_name:f}); }
+          });
+        },{threshold:0.3});
+        document.querySelectorAll('section').forEach(function(sec){ io.observe(sec); });
+      }
+    })();
+    </script>
 </body>
 </html>
