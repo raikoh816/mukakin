@@ -608,24 +608,6 @@
       .collection-list li .col-count { display: block; font-family: "Zen Kaku Gothic New", sans-serif; font-size: .7rem; font-weight: 700; color: var(--gold); margin-top: 1px; }
       .collection-list li:not(.got) .col-count { color: var(--ink-soft); opacity: .7; }
 
-      /* ---------- レイド ---------- */
-      .raid-card { padding: 22px 18px; text-align: center; }
-      .raid-status { margin: 0; font-family: "Shippori Mincho", serif; font-weight: 700; font-size: 1.05rem; color: var(--ink-soft); }
-      .raid-status.live { color: var(--vermillion); }
-      .raid-count {
-        margin: 4px 0 0; font-family: "Shippori Mincho", serif; font-weight: 800;
-        font-size: clamp(2rem, 9vw, 2.9rem); line-height: 1.25; letter-spacing: .04em;
-        font-variant-numeric: tabular-nums;
-      }
-      .raid-slots { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
-      .raid-slot {
-        border: 1px solid var(--card-edge); background: var(--bg); border-radius: 10px;
-        padding: 8px 18px; min-width: 150px;
-      }
-      .raid-slot.active { border-color: var(--vermillion); box-shadow: 0 0 0 1px var(--vermillion); }
-      .raid-slot-name { display: block; font-size: .78rem; font-weight: 700; color: var(--ink-soft); }
-      .raid-slot-time { display: block; font-family: "Shippori Mincho", serif; font-weight: 700; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
-      .raid-note { margin: 12px 0 0; font-size: .78rem; color: var(--ink-soft); }
       .debuff-card { padding: 18px; text-align: left; min-height: 340px; }
       .debuff-card h3 { margin: 0 0 4px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.05rem; text-align: center; }
       .debuff-card .debuff-desc { margin: 0 0 14px; font-size: .82rem; color: var(--ink-soft); text-align: center; }
@@ -926,7 +908,6 @@
             <button type="button" data-goto="debuff-h">🧮 デバフ計算機</button>
             <button type="button" data-goto="pred-h">🎯 勝負予想</button>
             <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
-            <button type="button" data-goto="raid-h">⚔ レイド</button>
             <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
           </div>
         </div>
@@ -1181,24 +1162,6 @@
           <p class="rev-status" id="revStatus">敵の部隊を選ぶと計算します</p>
           <div id="revList"></div>
           <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。</p>
-        </div>
-      </section>
-
-      <!-- レイド -->
-      <section aria-labelledby="raid-h" data-tab-group="battle">
-        <div class="sec-head">
-          <h2 id="raid-h">レイド</h2>
-          <div class="rule"></div>
-          <span class="note">毎日 昼・夜の2回</span>
-        </div>
-        <div class="card raid-card">
-          <p class="raid-status" id="raidStatus">読み込み中…</p>
-          <p class="raid-count" id="raidCount">--:--:--</p>
-          <div class="raid-slots">
-            <div class="raid-slot"><span class="raid-slot-name">昼レイド</span><span class="raid-slot-time">12:45 – 13:45</span></div>
-            <div class="raid-slot"><span class="raid-slot-name">夜レイド</span><span class="raid-slot-time">19:45 – 20:45</span></div>
-          </div>
-          <p class="raid-note">日本時間（JST）基準です。</p>
         </div>
       </section>
 
@@ -3246,47 +3209,6 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           });
           revCalcBtnEl.addEventListener("click", function () { revScheduleCalc(50); });
         }
-
-        /* ---------- レイドカウントダウン ---------- */
-        var raidStatusEl = document.getElementById("raidStatus");
-        var raidCountEl = document.getElementById("raidCount");
-        var raidSlotEls = Array.prototype.slice.call(document.querySelectorAll(".raid-slot"));
-        var raidWindows = [
-          { start: (12 * 60 + 45) * 60, end: (13 * 60 + 45) * 60 },
-          { start: (19 * 60 + 45) * 60, end: (20 * 60 + 45) * 60 }
-        ];
-        function fmtCountdown(sec) {
-          var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-          return h + ":" + pad2(m) + ":" + pad2(s);
-        }
-        function tickRaid() {
-          var j = jstNow();
-          var nowSec = j.getUTCHours() * 3600 + j.getUTCMinutes() * 60 + j.getUTCSeconds();
-          var liveIdx = -1, nextIdx = -1, target = 0;
-          for (var i = 0; i < raidWindows.length; i++) {
-            if (nowSec >= raidWindows[i].start && nowSec < raidWindows[i].end) { liveIdx = i; target = raidWindows[i].end; break; }
-          }
-          if (liveIdx < 0) {
-            for (var k = 0; k < raidWindows.length; k++) {
-              if (nowSec < raidWindows[k].start) { nextIdx = k; target = raidWindows[k].start; break; }
-            }
-            if (nextIdx < 0) { nextIdx = 0; target = raidWindows[0].start + 86400; }
-          }
-          var activeIdx = liveIdx >= 0 ? liveIdx : nextIdx;
-          if (liveIdx >= 0) {
-            raidStatusEl.textContent = "ただいまレイド開催中（終了まで）";
-            raidStatusEl.classList.add("live");
-          } else {
-            raidStatusEl.textContent = "次回レイド開始まで";
-            raidStatusEl.classList.remove("live");
-          }
-          raidCountEl.textContent = fmtCountdown(Math.max(0, target - nowSec));
-          raidSlotEls.forEach(function (el, i) {
-            if (i === activeIdx) el.classList.add("active"); else el.classList.remove("active");
-          });
-        }
-        tickRaid();
-        setInterval(tickRaid, 1000);
 
         /* ---------- ガチャ天井カウンタ ---------- */
         var CEILING = 500;
