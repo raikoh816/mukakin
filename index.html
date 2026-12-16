@@ -1346,7 +1346,7 @@
         <div class="sec-head">
           <h2 id="roster-h">ギルド員名簿</h2>
           <div class="rule"></div>
-          <span class="note">全39名</span>
+          <span class="note">全38名</span>
         </div>
         <div class="featured">
           <div class="ema-feature">
@@ -1486,9 +1486,9 @@
         function dateKey(d) { return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate()); }
         function todayKey() { return dateKey(jstNow()); }
 
-        /* ---------- 名簿（38名＋盟主） ---------- */
+        /* ---------- 名簿（37名＋盟主。マルは2026-12-16引退のため名簿・予想・成長記録から除外、殿堂入りとおみくじのみ永久参加） ---------- */
         var members = [
-          "RAIKOH", "マル", "NOIR", "優蒼", "トウカ", "ちょす", "kajin1116", "河田陽菜",
+          "RAIKOH", "NOIR", "優蒼", "トウカ", "ちょす", "kajin1116", "河田陽菜",
           "鶴鴿眼の刹那", "アノリュー", "無一郎", "738", "ocean822839", "茉莉花",
           "むー", "ひろ", "ヤン", "HIRO", "こき", "ちあ", "ろっく", "Anne",
           "りょうせい", "sim", "ここあ", "レガーレ", "かなた",
@@ -1806,7 +1806,7 @@
         }
 
         /* ---------- 釣り対決（ギルメン名前入り） ---------- */
-        var rivalPool = members.concat(["湖柳"]);
+        var rivalPool = members.concat(["湖柳", "マル"]); // マルは引退後もおみくじ永久参加（平井さん指示）
         var rivalLines = {
           good: ["今日は{name}さんより釣れるはず⁉︎", "{name}さんに今日は勝てる気がする⁉︎ 大物で勝負。", "{name}さんより先に大物を仕留めるのは、あなたです⁉︎",
             "今日は{name}さんよりムキムキ。プロテインが冴える日⁉︎", "スクワット対決なら{name}さんに勝てる気がする⁉︎", "ガチャ引き比べなら、{name}さんに負ける気がしない⁉︎", "レイドのMVPレース、{name}さんより一歩リード⁉︎"],
@@ -3744,7 +3744,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         var scoutGroups = null, scoutOrder = [], scoutSelKey = null, scoutShowAllEv = {}, scoutTab = null;
         function renderScout(rows) {
-          var REMOVED = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1 };
+          var REMOVED = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1, "マル":1 };
           rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length && !(r.event === "自ギルド" && REMOVED[r.member]); });
           // 表示名の個別指定（平井さん指示 2026-12-12）: ひまわり「らくしゅみー」は「らく」ではなく「らくしゅみ」
           rows.forEach(function (r) {
@@ -4168,7 +4168,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         /* ---------- 成長記録（GAS経由でスプシに保存） ---------- */
         var growthEl = document.getElementById("growthList");
         function renderGrowth(rows) {
-          var REMOVED_G = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1 };
+          var REMOVED_G = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1, "マル":1 };
           rows = (rows || []).filter(function (r) { return r && !REMOVED_G[r.name]; });
           if (!rows || !rows.length) {
             growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>伸び率ランキング</h3><p class=\"finance-desc\">まだ記録がありません。最初の登録をお待ちしています。</p></div>";
