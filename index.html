@@ -384,7 +384,7 @@
       .ace-acc.open .ace-acc-body { display: block; }
       .ace-acc-body ul { margin: 0; padding-left: 1.2em; }
       .ace-empty { color: var(--ink-soft); font-size: .92rem; }
-      /* ---------- 組み合わせランキング ---------- */
+      /* ---------- 組合せランキング ---------- */
       .combo-rank-item { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--bg); }
       .combo-rank-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
       .combo-rank-no { font-weight: 900; color: #b3543f; font-size: 1.05rem; }
@@ -926,7 +926,7 @@
             <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
             <button type="button" data-goto="fwd-h">🧭 順引き勝敗予想</button>
             <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
-            <button type="button" data-goto="combo-h">🧩 組み合わせランキング</button>
+            <button type="button" data-goto="combo-h">🧩 組合せランキング</button>
           </div>
         </div>
         <div class="menu-group">
@@ -1227,10 +1227,10 @@
         </div>
       </section>
 
-      <!-- 組み合わせランキング -->
+      <!-- 組合せランキング -->
       <section aria-labelledby="combo-h" data-tab-group="battle">
         <div class="sec-head">
-          <h2 id="combo-h">組み合わせランキング</h2>
+          <h2 id="combo-h">組合せランキング</h2>
           <div class="rule"></div>
           <span class="note">相性の良い相方探し</span>
         </div>
@@ -4900,7 +4900,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
            重複ルール（平井さん 2026-12-16確定）: 並び順まで同じ部隊が被ったら、戦力の強い方だけ表示し、
            分析の最後に「どこの誰も同じ部隊あります」と追記する。同じキャラ構成でも並び順が違う場合は
            別部隊として両方表示し、分析に並び順違いの旨を追記する。カード未特定枠がある部隊は同一判定しない。
-           絞り込み条件（平井さん 2026-12-17）: 「最強キャラから探す」と「組み合わせランキング」は、
+           絞り込み条件（平井さん 2026-12-17）: 「最強キャラから探す」と「組合せランキング」は、
            部隊戦力1,000万以上・各キャラ戦力500万以上だけ表示し、それ以下は出さない（単位は万）。 */
         var ACE_MIN_SQUAD_POWER = 1000; /* 部隊戦力の下限（万） */
         var ACE_MIN_CHAR_POWER = 500; /* キャラ戦力の下限（万） */
@@ -5352,7 +5352,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           });
         })();
 
-        /* ---------- 組み合わせランキング（戦闘タブ・最強キャラから探すの下） ----------
+        /* ---------- 組合せランキング（戦闘タブ・最強キャラから探すの下） ----------
            属性→キャラを選ぶと、今アップされている全データ（scoutGroups＝最新シーズン表示分）＋マルさんの中で、
            そのキャラと一緒に組まれている他のキャラを多い順にランキング表示する。
            各組み合わせに「なぜこの組み合わせか」を、キースキルの噛み合い（毒→イーター、睡眠→ドリームハンター、
