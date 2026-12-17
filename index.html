@@ -378,7 +378,9 @@
       .ace-attr-btn { flex: 1; font: inherit; font-weight: 700; font-size: 1rem; padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63; background: #fffdf6; color: #7a5c14; cursor: pointer; }
       .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .ace-char-list { display: flex; flex-direction: column; gap: 8px; }
-      .ace-char-btn { font: inherit; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--card-edge); background: var(--bg); color: var(--ink); cursor: pointer; }
+      .ace-char-btn { font: inherit; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--card-edge); background: var(--bg); color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; }
+      .ace-char-icon { width: 52px; height: 64px; flex: 0 0 auto; object-fit: cover; object-position: top center; border-radius: 8px; background: rgba(120, 84, 50, .12); }
+      .ace-char-text { min-width: 0; }
       .ace-char-btn.active { border-color: #b3543f; background: rgba(179, 84, 63, .08); }
       .ace-char-name { display: block; font-weight: 800; font-size: .98rem; }
       .ace-char-meta { display: block; font-size: .8rem; color: var(--ink-soft); margin-top: 2px; }
@@ -4968,6 +4970,28 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var ACE_MARU_IMG = "1TwggE-mysg391iGOakoA1tedkNJe7tfB";
         var ACE_MARU_SQUADS = [{"total": 7431, "chars": [{"card": "SSR_tachibana_yui_that_gaze.webp", "name": "橘結衣「その視線の先に」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 125, "power": 273}, {"card": "SSR_yanagiba_ryu_late_man.webp", "name": "柳葉龍「遅れて来た男」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 200, "power": 2069}, {"card": "SSR_tachibana_yui_for_your_eyes_only.webp", "name": "橘結衣「君だけに見せる夏」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 223}, {"card": "SSR_hourly_reika_evening_shower.webp", "name": "鳳梨麗華「夕立の迷子」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 200, "power": 3744}, {"card": "SSR_miyamoto_ryoko_cigarette_elegy.webp", "name": "宮本涼子「咥えタバコの弔い酒」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 175, "power": 878}, {"card": "SSR_miyamoto_renji_secret_told.webp", "name": "宮本蓮士「打ち明けた秘密」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 244}]}, {"total": 10536, "chars": [{"card": "SSR_mochizuki_nayuta_ima_mimashita.webp", "name": "望月那由多「今…見ましたよね？」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1162}, {"card": "SSR_rosa_returning_tides.webp", "name": "ローサ「やがて海に還るとき」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 4078}, {"card": "SSR_mikage_meisa_tonights_last_target.webp", "name": "美影メイサ「今宵最後のターゲット」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 2368}, {"card": "SSR_sakakibara_daichi_kessen_zenjitsu.webp", "name": "榊原大地「決戦前日」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 212}, {"card": "SSR_honda_minami_beach_patrol.webp", "name": "本田美波「罪なバカンス」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 150, "power": 834}, {"card": "SSR_honda_minami_not_a_date.webp", "name": "本田美波「デートじゃないよね？」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1881}]}, {"total": 7204, "chars": [{"card": "SSR_hourly_reika_maybe_me.webp", "name": "鳳梨麗華「私、もしかして？」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 3202}, {"card": "SSR_rosa_moonlit_philosopher.webp", "name": "ローサ「月夜の哲学」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 101, "power": 226}, {"card": "SSR_tachibana_tomoya_as_brother.webp", "name": "橘智弥「兄として、友として」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1633}, {"card": "SSR_aoki_shoko_konrei.webp", "name": "蒼木祥子「婚礼の供物」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 150, "power": 698}, {"card": "SSR_tachibana_tomoya_apex_predator_.webp", "name": "橘智弥「頂点捕食者」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 1213}, {"card": "SSR_reika_roommate_warmth.webp", "name": "鳳梨麗華「ルームメイトの温もり」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 233}]}, {"total": 3659, "chars": [{"card": "SSR_amakusa_jin_silent_blade.webp", "name": "天草仁「剣は語らず」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 200, "power": 1142}, {"card": "SSR_amakusa_jin_worlds_apart.webp", "name": "天草仁「それぞれの航路」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 101, "power": 542}, {"card": "SSR_tachibana_yui_pure_game.webp", "name": "橘結衣「ピュアな駆け引き」", "rarity": "SSR", "attr": "光", "stars": 1, "lv": 101, "power": 157}, {"card": "SSR_Glowling_Tiger.webp", "name": "火神禅「不機嫌な虎」", "rarity": "SSR", "attr": "闇", "stars": 4, "lv": 200, "power": 1404}, {"card": "SSR_mikage_meisa_hanazono.webp", "name": "美影メイサ「花園への誘い」", "rarity": "SSR", "attr": "光", "stars": 4, "lv": 101, "power": 213}, {"card": "SSR_alice_shinjin_kun.webp", "name": "アリス「新人君、大丈夫そ？」", "rarity": "SSR", "attr": "緑", "stars": 4, "lv": 101, "power": 202}]}];
         var aceAttrSel = null, aceCharSel = null, aceGroupsCache = null;
+        /* キャラ選択カード左のアイコン（平井さん 2026-12-17）: icons/icons.json は約1.5MBあるので
+           初期表示では読み込まず、最強キャラ／組合せ／AI推奨で属性を選んでキャラ一覧を出す時に
+           一度だけ遅延読み込みする（軽量維持）。読み込み前は同じ大きさの枠だけ出してレイアウトをずらさない。 */
+        var charIcons = null, charIconsLoading = false;
+        function loadCharIcons() {
+          if (charIcons || charIconsLoading) return;
+          charIconsLoading = true;
+          fetch("icons/icons.json").then(function (r) { return r.json(); }).then(function (d) {
+            charIcons = d || {};
+            document.querySelectorAll("[data-char-icon]").forEach(function (img) {
+              var src = charIcons[img.getAttribute("data-char-icon")];
+              if (src) img.src = src;
+            });
+          }).catch(function () { charIconsLoading = false; });
+        }
+        function charIconHtml(card) {
+          if (!card) return "";
+          loadCharIcons();
+          var src = charIcons ? charIcons[card] : "";
+          return '<img class="ace-char-icon" data-char-icon="' + escHtml(card) + '" alt="" loading="lazy" decoding="async" draggable="false"'
+            + (src ? ' src="' + src + '"' : "") + '>';
+        }
         /* 特徴分析（平井さん 2026-12-17）: 編成タイプ／割合の列挙ではなく、キースキルと並び順から
            「こういう流れで勝ちに行く」勝ち筋・注意点・弱点・育ったら厄介なキャラを文章で出す。
            現在の編成データから自動生成するので、偵察で編成が更新されれば分析も追随する。 */
@@ -5347,8 +5371,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             var top = byChar[name][0];
             var cls = name === aceCharSel ? "ace-char-btn active" : "ace-char-btn";
             return '<button type="button" class="' + cls + '" data-ace-char="' + i + '">'
-              + '<span class="ace-char-name">' + escHtml(name) + '</span>'
-              + '<span class="ace-char-meta">最強 ' + fmtNum(Math.round(top.ace.power)) + '万（' + escHtml(top.guild) + '・' + escHtml(top.member) + '）／' + byChar[name].length + '部隊</span>'
+              + charIconHtml(top.ace.card)
+              + '<span class="ace-char-text"><span class="ace-char-name">' + escHtml(name) + '</span>'
+              + '<span class="ace-char-meta">最強 ' + fmtNum(Math.round(top.ace.power)) + '万（' + escHtml(top.guild) + '・' + escHtml(top.member) + '）／' + byChar[name].length + '部隊</span></span>'
               + '</button>';
           }).join("") + '</div>';
           listEl.querySelectorAll("[data-ace-char]").forEach(function (btn) {
@@ -5601,7 +5626,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             e.comp.chars.forEach(function (c) {
               if (!c.name || c.attr !== comboAttrSel || (c.power || 0) < ACE_MIN_CHAR_POWER || seenInSquad[c.name]) return;
               seenInSquad[c.name] = 1;
-              if (!byChar[c.name]) { byChar[c.name] = { count: 0, maxPower: 0, maxWho: "" }; order.push(c.name); }
+              if (!byChar[c.name]) { byChar[c.name] = { count: 0, maxPower: 0, maxWho: "", card: c.card || "" }; order.push(c.name); }
               byChar[c.name].count++;
               if ((c.power || 0) > byChar[c.name].maxPower) {
                 byChar[c.name].maxPower = c.power || 0;
@@ -5621,8 +5646,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             var info = byChar[name];
             var cls = name === comboCharSel ? "ace-char-btn active" : "ace-char-btn";
             return '<button type="button" class="' + cls + '" data-combo-char="' + i + '">'
-              + '<span class="ace-char-name">' + escHtml(name) + '</span>'
-              + '<span class="ace-char-meta">' + info.count + '部隊に登場／最強 ' + fmtNum(Math.round(info.maxPower)) + '万（' + escHtml(info.maxWho) + '）</span>'
+              + charIconHtml(info.card)
+              + '<span class="ace-char-text"><span class="ace-char-name">' + escHtml(name) + '</span>'
+              + '<span class="ace-char-meta">' + info.count + '部隊に登場／最強 ' + fmtNum(Math.round(info.maxPower)) + '万（' + escHtml(info.maxWho) + '）</span></span>'
               + '</button>';
           }).join("") + '</div>';
           listEl.querySelectorAll("[data-combo-char]").forEach(function (btn) {
@@ -6257,8 +6283,9 @@ var cls = c.card === recoCharSel? "ace-char-btn active": "ace-char-btn";
 var meta = c.rarity + "・" + c.role
 + (c.obs.strong? "／強編成に" + c.obs.strong + "回登場": "／強編成への登場はまだなし");
 return '<button type="button" class="' + cls + '" data-reco-char="' + i + '">'
-+ '<span class="ace-char-name">' + escHtml(c.name) + '</span>'
-+ '<span class="ace-char-meta">' + escHtml(meta) + '</span>'
++ charIconHtml(c.card)
++ '<span class="ace-char-text"><span class="ace-char-name">' + escHtml(c.name) + '</span>'
++ '<span class="ace-char-meta">' + escHtml(meta) + '</span></span>'
 + '</button>';
 }).join("") + '</div>';
 listEl.querySelectorAll("[data-reco-char]").forEach(function (btn) {
