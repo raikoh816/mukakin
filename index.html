@@ -6746,8 +6746,10 @@ renderRecoSquads();
 </script>
 
 <!-- © 2026 無課金の逆襲 ギルドページ（パラノイズ非公式）無断転載・複製禁止 -->
+<!-- 2026-12-17 HIRAI指示: スマホで画面テキストをコピペできるよう、テキスト選択・コピー・長押しメニューの無効化は解除。
+     画像ドラッグ防止と開発者ツール系ショートカット無効化・検索除け(noindex)は維持する。 -->
 <style>
-  body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  body { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
   input, textarea, select { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
   img { -webkit-user-drag:none; user-drag:none; }
   #copyGuardToast { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); z-index:9999;
@@ -6761,18 +6763,16 @@ renderRecoSquads();
   var toast=document.getElementById("copyGuardToast"), timer=null;
   function warn(){ toast.style.display="block"; clearTimeout(timer);
     timer=setTimeout(function(){ toast.style.display="none"; },2200); }
-  ["contextmenu","dragstart","selectstart"].forEach(function(ev){
-    document.addEventListener(ev,function(e){ if(!editable(e.target)){ e.preventDefault(); if(ev==="contextmenu") warn(); } });
-  });
-  ["copy","cut"].forEach(function(ev){
-    document.addEventListener(ev,function(e){ if(!editable(e.target)){ e.preventDefault(); warn(); } });
+  /* テキスト選択・コピー・長押し/右クリックメニューは許可（スマホでコピペできるように）。
+     画像のドラッグだけ引き続き防止する。 */
+  document.addEventListener("dragstart",function(e){
+    if(e.target && e.target.tagName==="IMG"){ e.preventDefault(); }
   });
   document.addEventListener("keydown",function(e){
     var k=(e.key||"").toLowerCase();
     var dev = e.key==="F12" || ((e.ctrlKey||e.metaKey)&&e.shiftKey&&["i","j","c"].indexOf(k)>=0)
       || ((e.ctrlKey||e.metaKey)&&["u","s"].indexOf(k)>=0);
     if(dev){ e.preventDefault(); warn(); return; }
-    if(!editable(e.target) && (e.ctrlKey||e.metaKey) && ["a","c","x"].indexOf(k)>=0){ e.preventDefault(); warn(); }
   });
   try{ console.log("%c© 2026 無課金の逆襲 ギルドページ（パラノイズ非公式）\n無断転載・複製はご遠慮ください。","font-size:16px;color:#c9a227;"); }catch(e){}
 })();
