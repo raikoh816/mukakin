@@ -390,7 +390,6 @@
       .ace-squad-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
       .ace-squad-who { font-weight: 800; }
       .ace-squad-meta { font-size: .82rem; color: var(--ink-soft); }
-      .ace-img-btn { margin-left: auto; font: inherit; font-weight: 700; font-size: .85rem; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #c8ab63; background: #fff8e6; color: #7a4b12; cursor: pointer; }
 .ace-thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 10px; }
       .ace-thumb { min-width: 0; text-align: center; }
       .ace-thumb-frame { position: relative; border: 2.5px solid #999; border-radius: 8px; overflow: hidden; background: rgba(120,84,50,.12); aspect-ratio: 13 / 16; }
@@ -5370,7 +5369,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
 /* 部隊カードの6人サムネイル（平井さん 2026-12-17）: 構成画像を開かなくても編成が見えるよう、
            アイコン横並び＋属性色枠＋Lv・星・戦力を再現する。アイコンは既存の遅延読み込みを共用し軽量維持。
-           詳しく見たい時用に構成画像ボタンは残す。 */
+           構成画像ボタンは平井さん指示（2026-12-17）で削除済み。 */
         function aceSquadThumbsHtml(comp) {
           if (!comp || !comp.chars || !comp.chars.length) return "";
           var attrCls = { "闇": "attr-dark", "緑": "attr-green", "光": "attr-light" };
@@ -5449,19 +5448,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               return '<div class="ace-squad">'
                 + '<div class="ace-squad-head"><span class="ace-squad-who">' + escHtml(e.guild) + '・' + escHtml(e.member) + '</span>'
                 + '<span class="ace-squad-meta">部隊 ' + fmtNum(Math.round(e.squadTotal)) + '万／このキャラ ' + fmtNum(Math.round(e.ace.power)) + '万</span>'
-                + (e.img ? '<button type="button" class="ace-img-btn" data-ace-img="' + i + '">📷 構成画像</button>' : '<span class="ace-squad-meta">画像なし</span>')
                 + '</div>'
                 + aceSquadThumbsHtml(e.comp)
                 + '<div class="ace-acc"><button type="button" class="ace-acc-btn" data-ace-acc="' + i + '" aria-expanded="false">▶ 特徴分析</button>'
                 + '<div class="ace-acc-body"><ul>' + analysis.map(function (ln) { return '<li>' + escHtml(ln) + '</li>'; }).join("") + '</ul></div></div>'
                 + '</div>';
             }).join("");
-          detailEl.querySelectorAll("[data-ace-img]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-              var e = squads[Number(btn.getAttribute("data-ace-img"))];
-              if (e && e.img && typeof openScoutImg === "function") openScoutImg(e.img, e.member, e.partInfo || true);
-            });
-          });
           detailEl.querySelectorAll("[data-ace-acc]").forEach(function (btn) {
             btn.addEventListener("click", function () {
               var acc = btn.closest(".ace-acc");
@@ -6808,9 +6800,6 @@ renderRecoSquads();
         /* Screenshot viewing: scout list / hall / ace detail */
         var imgLine=t.closest('[data-scout-img]');
         if(imgLine){ send('screenshot_view',{member_name:clean(imgLine.getAttribute('data-scout-member')),guild_name:imgLine.id==='hallSquads'?'無課金の逆襲':activeScoutGuild(),source_feature:featureOf(imgLine)||'scout'}); }
-        var aceImg=t.closest('.ace-img-btn');
-        if(aceImg){ var who=aceImg.closest('.ace-squad'); var whoEl=who?who.querySelector('.ace-squad-who'):null; var whoText=whoEl?clean(whoEl.textContent):''; var parts=whoText.split('・');
-          send('screenshot_view',{member_name:clean(parts.slice(1).join('・')),guild_name:clean(parts[0]||''),source_feature:'ace'}); }
         if(t.closest('#btnScoutImgPrev')||t.closest('#btnScoutImgNext')){
           var dir=t.closest('#btnScoutImgNext')?'next':'prev';
           setTimeout(function(){ var title=document.getElementById('scoutImgTitle'); var txt=title?clean(title.textContent).replace(/^📷\s*/,''):'';
