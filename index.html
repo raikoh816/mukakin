@@ -404,6 +404,13 @@
       .combo-rank-why { margin: 8px 0 0; font-size: .88rem; line-height: 1.75; }
       .combo-bar { height: 6px; border-radius: 999px; background: rgba(120, 84, 50, .15); margin-top: 8px; overflow: hidden; }
       .combo-bar-fill { height: 100%; border-radius: 999px; background: #b3543f; }
+      /* ---------- りふぁ(AI)推奨部隊編成 ---------- */
+      .reco-item { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--bg); }
+      .reco-members { margin: 10px 0 0; padding: 0; list-style: none; }
+      .reco-members li { padding: 7px 10px; border-radius: 10px; margin-top: 6px; background: rgba(120, 84, 50, .06); font-weight: 700; font-size: .94rem; line-height: 1.5; }
+      .reco-members li.reco-axis { background: rgba(179, 84, 63, .14); outline: 1.5px solid #b3543f; }
+      .reco-pos { display: inline-block; min-width: 3.4em; color: #b3543f; font-weight: 900; font-size: .82rem; }
+      .reco-role { display: block; font-size: .78rem; font-weight: 600; color: var(--ink-soft); margin-left: 3.4em; }
 
       /* ---------- 潮汐 ---------- */
       .tide-card { padding: 24px 18px 26px; text-align: center; }
@@ -940,6 +947,7 @@
             <button type="button" data-goto="fwd-h">🧭 順引き勝敗予想</button>
             <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
             <button type="button" data-goto="combo-h">🧩 組合せランキング</button>
+            <button type="button" data-goto="reco-h">🌟 りふぁ(AI)推奨部隊編成</button>
           </div>
         </div>
         <div class="menu-group">
@@ -1260,6 +1268,25 @@
           </div>
           <div id="comboCharList"><p class="ace-empty">属性を選んでください。</p></div>
           <div id="comboDetail" class="ace-detail"></div>
+        </div>
+      </section>
+
+      <!-- りふぁ(AI)推奨部隊編成 -->
+      <section aria-labelledby="reco-h" data-tab-group="battle">
+        <div class="sec-head">
+          <h2 id="reco-h">りふぁ(AI)推奨部隊編成</h2>
+          <div class="rule"></div>
+          <span class="note">理想編成ランキング</span>
+        </div>
+        <div class="card ace-card">
+          <p class="ace-lead">属性とキャラを選ぶと、そのキャラを軸にした理想の部隊編成を、りふぁがカードDBから組み立ててランキング表示します。実在する強い部隊の紹介ではなく、キースキルの噛み合い・役割カバー・属性・並び順（前衛／控えの順番まで）から選び抜いた「こう組むと強い」という提案編成です。自分が育てているキャラの完成形と、次に取るべき・育てるべき相方の参考にしてください。※新キャラの追加や分析アルゴリズムの更新、データの蓄積によって推奨ランキングが変わる可能性があります。</p>
+          <div class="ace-attrs" id="recoAttrs">
+            <button type="button" class="ace-attr-btn" data-reco-attr="闇">🌑 闇</button>
+            <button type="button" class="ace-attr-btn" data-reco-attr="緑">🌿 緑</button>
+            <button type="button" class="ace-attr-btn" data-reco-attr="光">✨ 光</button>
+          </div>
+          <div id="recoCharList"><p class="ace-empty">属性を選んでください。</p></div>
+          <div id="recoDetail" class="ace-detail"></div>
         </div>
       </section>
 
@@ -2345,6 +2372,7 @@ if (typeof revOnDataReady === "function") revOnDataReady();
 if (typeof fwdOnDataReady === "function") fwdOnDataReady();
 if (typeof renderAceSearch === "function") renderAceSearch();
 if (typeof renderComboRanking === "function") renderComboRanking();
+if (typeof renderRecoSquads === "function") renderRecoSquads();
 }).catch(function () { analysisLoading = false;});
 }
 function findComp(guild, member, total) {
@@ -5682,6 +5710,612 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           });
         })();
 
+
+/* ---------- りふぁ(AI)推奨部隊編成（戦闘タブ・組合せランキングの下） ----------
+背景（平井さん 2026-12-17）: 実在する強い部隊の紹介ではなく、りふぁの持つ
+カードDB（cards.json全カード）から理想の部隊を編成してランキング表示する。
+属性→キャラを選ぶと、そのキャラを軸に、キースキルの噛み合い（毒→イーター、
+睡眠→ドリームハンター、再行動付与、かばい、浄化・回復、交代入場、後半切り札等）・
+役割カバー・属性の弱点補完・並び順（前衛4人／控え2人の順番まで）をスコア化して探索し、
+タイプの違う理想編成5つを順位付きで出す。説明はアコーディオン（デフォルト閉じ）に
+おすすめ理由・戦いのイメージ・攻め／守り判定・弱点を文章で出す。
+観測データ（今アップされている全データ＋マルさん、データのみ含む）の登場実績は
+「実際に強い編成で使われているか」の prior としてだけ使い、実在部隊そのものは出さない。
+新キャラがDBに追加されたり、分析アルゴリズムを更新したり、データが蓄積したりすると
+推奨ランキングが変わる可能性がある（ページにも注釈を明記）。この機能・表示は消さない。 */
+var recoAttrSel = null, recoCharSel = null, recoPoolCache = null, recoResultCache = {};
+function recoNormAttr(a) { return a === "地"? "緑": a;}
+function recoBaseName(name) { return (name || "").replace(/「.*」$/, "").replace(/[\s　]/g, "");}
+function recoRoleLabel(f) {
+var roles = [];
+if (f.poison) roles.push("毒撒き");
+if (f.eater) roles.push("イーター");
+if (f.sleep) roles.push("眠らせ");
+if (f.dream) roles.push("ドリーム");
+if (f.flip) roles.push("再行動付与");
+if (f.guard) roles.push("かばい");
+if (f.cleanse) roles.push("浄化");
+if (f.heal) roles.push("回復");
+if (f.stun) roles.push("スタン");
+if (f.aoe) roles.push("全体攻撃");
+if (f.entry) roles.push("入場スキル");
+if (f.exch) roles.push("交代仕掛け");
+if (f.survivor || f.lone) roles.push("後半切り札");
+if (f.serial) roles.push("加速");
+if (f.revenge) roles.push("復讐・遺志");
+if (f.konjo) roles.push("根性");
+return roles.length ? roles.slice(0, 3).join("・") : "戦力枠";
+}
+function recoObserved() {
+var byCard = {};
+function note(ch, squadTotal, squadChars) {
+if (!ch.card) return;
+if (!byCard[ch.card]) byCard[ch.card] = { count: 0, strong: 0, maxPower: 0, partners: {}};
+var o = byCard[ch.card];
+o.count++;
+if ((squadTotal || 0) >= ACE_MIN_SQUAD_POWER && (ch.power || 0) >= ACE_MIN_CHAR_POWER) o.strong++;
+if ((ch.power || 0) > o.maxPower) o.maxPower = ch.power || 0;
+(squadChars || []).forEach(function (p) {
+if (p.name && p.name!== ch.name) o.partners[p.name] = (o.partners[p.name] || 0) + 1;
+});
+}
+if (analysisData && analysisData.squads) {
+Object.keys(analysisData.squads).forEach(function (k) {
+(analysisData.squads[k] || []).forEach(function (sq) {
+(sq.chars || []).forEach(function (ch) { note(ch, sq.total, sq.chars);});
+});
+});
+}
+ACE_MARU_SQUADS.forEach(function (sq) {
+sq.chars.forEach(function (ch) { note(ch, sq.total, sq.chars);});
+});
+return byCard;
+}
+function recoQuality(cand) {
+var f = cand.flags, q = 0;
+if (cand.rarity === "SSR") q += 12; else if (cand.rarity === "SR") q += 3;
+if (f.eater) q += 14;
+if (f.dream) q += 14;
+if (f.poison) q += 10;
+if (f.sleep) q += 10;
+if (f.flip) q += 12;
+if (f.guard) q += 11;
+if (f.cleanse) q += 10;
+if (f.heal) q += 7;
+if (f.stun) q += 8;
+if (f.aoe) q += 9;
+if (f.survivor) q += 9;
+if (f.lone) q += 8;
+if (f.serial) q += 9;
+if (f.entry) q += 9;
+if (f.exch) q += 7;
+if (f.konjo) q += 6;
+if (f.reverse) q += 7;
+if (f.revenge) q += 6;
+cand.info.live.forEach(function (s) {
+if (/^EX/.test(s.name)) q += 5;
+if (s.kind === "passive" && s.prob!== null && s.prob!== undefined && s.prob >= 100
+&& /(スリープ|ポイズン|スタン|ガード|浄化|反撃)/.test(s.name)) q += 4;
+if (s.kind === "active") {
+var m = (s.desc || "").match(/(\d+(?:\.\d+)?)倍/);
+var mult = m? parseFloat(m[1]): 1;
+if (mult >= 4) q += 7; else if (mult >= 2.5) q += 4; else if (mult >= 1.5) q += 2;
+if (s.tu && s.tu <= 100) q += 2;
+}
+});
+var o = cand.obs;
+q += Math.min(9, Math.log(1 + o.strong) * 2.8);
+q += Math.min(6, Math.log(1 + o.count) * 1.3);
+if (o.maxPower >= 2000) q += 6; else if (o.maxPower >= 1000) q += 4; else if (o.maxPower >= 500) q += 2;
+return q;
+}
+function recoPool() {
+if (recoPoolCache) return recoPoolCache;
+var obs = recoObserved();
+var pool = [];
+Object.keys(analysisData.cards).forEach(function (image) {
+var card = analysisData.cards[image];
+var attr = recoNormAttr(card.attr);
+var o = obs[image] || { count: 0, strong: 0, maxPower: 0, partners: {}};
+var assumed = o.maxPower || (card.rarity === "SSR"? 1800: card.rarity === "SR"? 250: 80);
+var ch = { card: image, name: card.name, rarity: card.rarity, attr: attr, stars: 4, lv: 200, power: assumed};
+var info = charInfo(ch, 0);
+var cand = {
+card: image, name: card.name, rarity: card.rarity, attr: attr,
+base: recoBaseName(card.name), ch: ch, info: info, flags: comboFlags(info), obs: o
+};
+cand.role = recoRoleLabel(cand.flags);
+cand.quality = recoQuality(cand);
+pool.push(cand);
+});
+recoPoolCache = pool;
+return pool;
+}
+/* 2人の噛み合いスコア（方向つきルールの合計） */
+function recoPairScore(a, b) {
+var x = a.flags, y = b.flags, s = 0;
+if (x.poison && y.eater) s += 17;
+if (y.poison && x.eater) s += 17;
+if (x.sleep && y.dream) s += 17;
+if (y.sleep && x.dream) s += 17;
+if (x.flip && (y.eater || y.dream || y.aoe || y.serial)) s += 13;
+if (y.flip && (x.eater || x.dream || x.aoe || x.serial)) s += 13;
+if (x.exch && y.entry) s += 12;
+if (y.exch && x.entry) s += 12;
+if (x.guard && (y.poison || y.sleep || y.flip || y.eater || y.dream || y.cleanse)) s += 13;
+if (y.guard && (x.poison || x.sleep || x.flip || x.eater || x.dream || x.cleanse)) s += 13;
+if (x.aoe && y.serial) s += 13;
+if (y.aoe && x.serial) s += 13;
+if ((x.cleanse || x.heal) && (y.konjo || y.reverse || y.survivor || y.lone)) s += 11;
+if ((y.cleanse || y.heal) && (x.konjo || x.reverse || x.survivor || x.lone)) s += 11;
+if (x.stun && y.stun) s += 9;
+if ((x.guard || x.konjo || x.heal || x.cleanse || x.stun) && (y.survivor || y.lone)) s += 9;
+if ((y.guard || y.konjo || y.heal || y.cleanse || y.stun) && (x.survivor || x.lone)) s += 9;
+if (x.poison && y.poison &&!x.eater &&!y.eater) s += 7;
+if (x.sleep && y.sleep &&!x.dream &&!y.dream) s += 7;
+if (x.aoe && y.aoe) s += 7;
+if (x.entry && y.entry) s += 6;
+if (a.base === b.base) s += 4; /* 同キャラ別カードの役割分担 */
+var beats = { "緑": "光", "闇": "緑", "光": "闇"};
+var weakTo = { "緑": "闇", "闇": "光", "光": "緑"};
+if (beats[b.attr] === weakTo[a.attr]) s += 5;
+if (beats[a.attr] === weakTo[b.attr]) s += 5;
+/* 観測データで実際に一緒に組まれた実績は prior として少しだけ効かせる */
+var together = Math.max(a.obs.partners[b.name] || 0, b.obs.partners[a.name] || 0);
+s += Math.min(8, Math.log(1 + together) * 2.5);
+return s;
+}
+function recoPairText(a, b) {
+var x = a.flags, y = b.flags, A = shortName(a.name), B = shortName(b.name);
+if (x.poison && y.eater && y.poison && x.eater) return A + "と" + B + "は互いの毒を回収し合える毒連鎖";
+if (x.poison && y.eater) return A + "が毒を撒き、" + B + "のポイズンイーターで毒の敵を落とす毒連鎖";
+if (y.poison && x.eater) return B + "が毒を撒き、" + A + "のポイズンイーターで毒の敵を落とす毒連鎖";
+if (x.sleep && y.dream) return A + "で眠らせ、" + B + "のドリームハンターで眠った敵を落とす流れ";
+if (y.sleep && x.dream) return B + "で眠らせ、" + A + "のドリームハンターで眠った敵を落とす流れ";
+if (x.flip && (y.eater || y.dream || y.aoe || y.serial)) return A + "の再行動付与で" + B + "の決め技をもう1回回せる";
+if (y.flip && (x.eater || x.dream || x.aoe || x.serial)) return B + "の再行動付与で" + A + "の決め技をもう1回回せる";
+if (x.exch && y.entry) return A + "の交代技で控えの" + B + "を前倒し入場させ、入場スキルを早く発動できる";
+if (y.exch && x.entry) return B + "の交代技で控えの" + A + "を前倒し入場させ、入場スキルを早く発動できる";
+if (x.guard && (y.poison || y.sleep || y.flip || y.eater || y.dream || y.cleanse)) return A + "のオートガードが要の" + B + "をかばって守る";
+if (y.guard && (x.poison || x.sleep || x.flip || x.eater || x.dream || x.cleanse)) return B + "のオートガードが要の" + A + "をかばって守る";
+if ((x.cleanse || x.heal) && (y.konjo || y.reverse || y.survivor || y.lone)) return A + "の浄化・回復支援で根性・後半型の" + B + "を長く生かせる";
+if ((y.cleanse || y.heal) && (x.konjo || x.reverse || x.survivor || x.lone)) return B + "の浄化・回復支援で根性・後半型の" + A + "を長く生かせる";
+if (x.aoe && y.serial) return A + "の全体攻撃で削って" + B + "にキルを取らせ、シリアルキラーで加速させる";
+if (y.aoe && x.serial) return B + "の全体攻撃で削って" + A + "にキルを取らせ、シリアルキラーで加速させる";
+if (a.base === b.base) return "同じ" + A + "の別カード同士で、" + a.role + "と" + b.role + "の役割分担ができる";
+var beats = { "緑": "光", "闇": "緑", "光": "闇"};
+var weakTo = { "緑": "闇", "闇": "光", "光": "緑"};
+if (beats[b.attr] === weakTo[a.attr]) return B + "は" + A + "の弱点属性（" + weakTo[a.attr] + "）に有利な" + b.attr + "属性で、属性面の穴を埋める";
+return null;
+}
+function recoCount(members, key) {
+return members.filter(function (m) { return m.flags[key];}).length;
+}
+/* 並び順スコア: 前衛4人（初期TU 0/10/20/30）・控え2人（入場+10）の前提で順番を評価 */
+function recoOrderScore(members) {
+var s = 0;
+function posOf(pred) {
+var r = [];
+members.forEach(function (m, i) { if (pred(m)) r.push(i);});
+return r;
+}
+members.forEach(function (m, i) {
+var f = m.flags, front = i < 4;
+if (front && (f.poison || f.sleep || f.stun)) s += (4 - i) * 3; /* 状態異常は早いほど良い */
+if (f.entry) s += front? -14: 16; /* 入場スキルは控えでこそ活きる */
+if (f.exch) s += front? 10 - i * 2: -8;
+if (f.guard) s += front? 10 - Math.abs(i - 1) * 2: -6;
+if (f.flip) s += front? 8 - Math.abs(i - 1) * 2: -4;
+if (f.cleanse) s += (i >= 1 && i <= 4)? 7: 2;
+if (f.heal) s += i >= 2? 5: 1;
+if (f.survivor || f.lone) s += i >= 3? 10: -4; /* 後半切り札は後ろ */
+if (f.revenge && m.rarity!== "SSR") s += front? 5: 2; /* 弱小の復讐役は前で倒れて発動 */
+if (m.rarity!== "SSR" && front &&!f.revenge &&!f.poison &&!f.sleep &&!f.stun) s -= 4;
+});
+var poisonPos = posOf(function (m) { return m.flags.poison;});
+var eaterPos = posOf(function (m) { return m.flags.eater;});
+var sleepPos = posOf(function (m) { return m.flags.sleep;});
+var dreamPos = posOf(function (m) { return m.flags.dream;});
+var flipPos = posOf(function (m) { return m.flags.flip;});
+if (poisonPos.length && eaterPos.length) {
+s += Math.min.apply(null, poisonPos) < Math.min.apply(null, eaterPos)? 16: -10;
+}
+if (sleepPos.length && dreamPos.length) {
+s += Math.min.apply(null, sleepPos) < Math.min.apply(null, dreamPos)? 16: -10;
+}
+/* 眠らせた後に全体攻撃・毒で起こす並びは減点（ドリーム役本人は除く） */
+if (sleepPos.length) {
+var firstSleep = Math.min.apply(null, sleepPos);
+members.forEach(function (m, i) {
+if (i > firstSleep && i < 4 &&!m.flags.dream && (m.flags.aoe || m.flags.poison)) s -= 14;
+});
+}
+/* 再行動付与は「状態異常役の後・決め技役の前〜同列」が理想（例: 全体毒→フリップ→イーター） */
+if (flipPos.length) {
+var finisherPos = eaterPos.concat(dreamPos);
+if (finisherPos.length && flipPos[0] <= Math.min.apply(null, finisherPos)) s += 8;
+var enablerPos = poisonPos.concat(sleepPos);
+if (enablerPos.length && flipPos[0] > Math.min.apply(null, enablerPos)) s += 6;
+}
+return s;
+}
+function recoSquadScore(members, target, profile) {
+var w = profile.w, s = 0;
+members.forEach(function (m) { s += m.quality * w.quality;});
+for (var i = 0; i < members.length; i++) {
+for (var j = i + 1; j < members.length; j++) {
+var ps = recoPairScore(members[i], members[j]);
+s += ps * w.synergy;
+if (members[i] === target || members[j] === target) s += ps * w.target;
+}
+}
+var guard = recoCount(members, "guard"), cleanse = recoCount(members, "cleanse");
+var heal = recoCount(members, "heal"), flip = recoCount(members, "flip");
+var konjo = recoCount(members, "konjo"), entry = recoCount(members, "entry");
+var poison = recoCount(members, "poison"), eater = recoCount(members, "eater");
+var sleep = recoCount(members, "sleep"), dream = recoCount(members, "dream");
+var stun = recoCount(members, "stun"), aoe = recoCount(members, "aoe");
+var late = members.filter(function (m) { return m.flags.survivor || m.flags.lone;}).length;
+if (guard) s += 22 * w.defense; else s -= 10 * w.defense;
+if (cleanse) s += 20 * w.defense; else s -= 12 * w.defense;
+if (heal) s += 10 * w.defense;
+if (flip) s += 14 * w.chain;
+if (konjo >= 2) s += 12 * w.defense; if (konjo >= 3) s += 6 * w.defense;
+if (entry) s += 12 * w.late; if (entry >= 2) s += 6 * w.late;
+if (poison && eater) s += 24 * w.chain;
+if (sleep && dream) s += 24 * w.chain;
+if (stun >= 2) s += 12 * w.chain;
+if (aoe >= 2) s += 10 * w.attack;
+if (late) s += 16 * w.late; if (late >= 2) s += 8 * w.late;
+if (eater > 1) s -= (eater - 1) * 30;
+if (dream > 1) s -= (dream - 1) * 30;
+if (poison > 2) s -= (poison - 2) * 18;
+if (sleep > 2) s -= (sleep - 2) * 18;
+if (flip > 1) s -= (flip - 1) * 22;
+if (guard > 1) s -= (guard - 1) * 18;
+if (cleanse > 1) s -= (cleanse - 1) * 12;
+if (aoe > 2) s -= (aoe - 2) * 14;
+if (entry > 2) s -= (entry - 2) * 14;
+if (late > 2) s -= (late - 2) * 14;
+/* 属性: 弱点カバーと偏り */
+var attrCount = {};
+members.forEach(function (m) { attrCount[m.attr] = (attrCount[m.attr] || 0) + 1;});
+var kinds = Object.keys(attrCount).length;
+s += kinds * 7 * w.attr;
+var maxAttr = Math.max.apply(null, Object.keys(attrCount).map(function (k) { return attrCount[k];}));
+if (maxAttr >= 5) s -= 55 * w.attr; else if (maxAttr === 4) s -= 22 * w.attr;
+var beats = { "緑": "光", "闇": "緑", "光": "闇"};
+var weakTo = { "緑": "闇", "闇": "光", "光": "緑"};
+if (members.some(function (m) { return beats[m.attr] === weakTo[target.attr];})) s += 12 * w.attr;
+/* 同キャラ別カードは2枚まで、それ以上は減点 */
+var baseCount = {};
+members.forEach(function (m) { baseCount[m.base] = (baseCount[m.base] || 0) + 1;});
+Object.keys(baseCount).forEach(function (k) { if (baseCount[k] > 2) s -= (baseCount[k] - 2) * 16;});
+var nonSSR = members.filter(function (m) { return m.rarity!== "SSR";}).length;
+if (nonSSR > 2) s -= (nonSSR - 2) * 9;
+return s;
+}
+function recoHash(str) {
+var h = 2166136261;
+for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619);}
+return (h >>> 0) / 4294967295;
+}
+function recoBestOrder(members, target) {
+var best = members.slice(), bestScore = -1e18;
+var idx = members.map(function (_, i) { return i;});
+function permute(arr, l) {
+if (l === arr.length) {
+var ordered = arr.map(function (i) { return members[i];});
+var sc = recoOrderScore(ordered) + (target && ordered.indexOf(target) >= 4 && !target.flags.entry ? -16 : 0);
+if (sc > bestScore) { bestScore = sc; best = ordered;}
+return;
+}
+for (var i = l; i < arr.length; i++) {
+var t = arr[l]; arr[l] = arr[i]; arr[i] = t;
+permute(arr, l + 1);
+t = arr[l]; arr[l] = arr[i]; arr[i] = t;
+}
+}
+permute(idx, 0);
+return { members: best, orderScore: bestScore};
+}
+var RECO_PROFILES = [
+{ key: "balanced", label: "王道バランス型", intent: "攻守の穴を少なくした、まず目指したい完成形",
+w: { quality: 1, synergy: 1, target: 0.7, attack: 1, defense: 1, chain: 1, late: 1, attr: 1}},
+{ key: "attack", label: "攻め特化型", intent: "攻めの先行（左端0TU）を活かして初手から崩しに行く形",
+w: { quality: 1, synergy: 1.1, target: 0.8, attack: 1.9, defense: 0.45, chain: 1.3, late: 0.6, attr: 0.8}},
+{ key: "defense", label: "守り特化型", intent: "守備の初期TU不利（前衛50TU〜）でも崩れにくい、受けて返す形",
+w: { quality: 1, synergy: 0.9, target: 0.7, attack: 0.5, defense: 2.0, chain: 0.8, late: 1.2, attr: 1}},
+{ key: "chain", label: "状態異常連鎖型", intent: "毒・睡眠・スタンの連鎖を重ねて、相手にまともに動かせない形",
+w: { quality: 0.9, synergy: 1.35, target: 0.9, attack: 1.1, defense: 0.7, chain: 2.1, late: 0.7, attr: 0.7}},
+{ key: "late", label: "後半切り札型", intent: "控えの入場スキルと後半の切り札で、終盤に捲る形",
+w: { quality: 1, synergy: 1, target: 0.7, attack: 0.7, defense: 1.1, chain: 0.9, late: 2.2, attr: 0.9}},
+{ key: "attr", label: "属性カバー型", intent: "軸キャラの弱点属性に不利を取らないよう属性を散らした形",
+w: { quality: 1, synergy: 0.95, target: 0.8, attack: 1, defense: 1, chain: 0.9, late: 0.9, attr: 2.3}}
+];
+function recoBuildSquads(target) {
+if (recoResultCache[target.card]) return recoResultCache[target.card];
+var pool = recoPool().filter(function (c) { return c!== target;});
+pool.sort(function (a, b) {
+return (b.quality + recoPairScore(target, b) * 0.8) - (a.quality + recoPairScore(target, a) * 0.8);
+});
+var candPool = pool.slice(0, 72);
+var candidates = [], seenSet = {};
+RECO_PROFILES.forEach(function (profile) {
+for (var seed = 0; seed < 5; seed++) {
+var members = [target];
+while (members.length < 6) {
+var best = null, bestScore = -1e18;
+candPool.forEach(function (c) {
+if (members.indexOf(c) >= 0) return;
+var trial = members.concat([c]);
+var sc = recoSquadScore(trial, target, profile)
++ (seed? recoHash(profile.key + seed + c.card) * seed * 34: 0);
+if (sc > bestScore) { bestScore = sc; best = c;}
+});
+if (!best) break;
+members.push(best);
+}
+/* 局所改善: 1人入れ替えで良くなるなら入れ替える */
+for (var round = 0; round < (seed < 2 ? 3 : 0); round++) {
+var cur = recoSquadScore(members, target, profile), improved = false;
+for (var mi = 1; mi < members.length; mi++) {
+for (var ci = 0; ci < candPool.length; ci++) {
+var c2 = candPool[ci];
+if (members.indexOf(c2) >= 0) continue;
+var trial2 = members.slice(); trial2[mi] = c2;
+var sc2 = recoSquadScore(trial2, target, profile);
+if (sc2 > cur + 0.01) { members = trial2; cur = sc2; improved = true;}
+}
+}
+if (!improved) break;
+}
+var setKey = members.map(function (m) { return m.card;}).sort().join("|");
+if (seenSet[setKey]) continue;
+seenSet[setKey] = 1;
+var ordered = recoBestOrder(members, target);
+var overall = recoSquadScore(members, target, RECO_PROFILES[0]) + ordered.orderScore * 1.4;
+candidates.push({
+profile: profile, members: ordered.members, orderScore: ordered.orderScore,
+score: overall, profileScore: recoSquadScore(members, target, profile)
+});
+}
+});
+candidates.sort(function (a, b) { return b.score - a.score;});
+/* タイプと構成の多様性を確保して5つ選ぶ。候補が足りない場合は条件を緩めて必ず5つ出す */
+var picked = [];
+function recoShared(cand, p) {
+return cand.members.filter(function (m) { return m !== target && p.members.indexOf(m) >= 0; }).length;
+}
+[4, 5, 6].forEach(function (limit) {
+candidates.forEach(function (cand) {
+if (picked.length >= 5 || picked.indexOf(cand) >= 0) return;
+var sameProfile = picked.some(function (p) { return p.profile.key === cand.profile.key; });
+var tooSimilar = picked.some(function (p) { return recoShared(cand, p) >= limit; });
+if (!tooSimilar && (limit > 4 || !sameProfile)) picked.push(cand);
+});
+});
+candidates.forEach(function (cand) {
+if (picked.length < 5 && picked.indexOf(cand) < 0) picked.push(cand);
+});
+picked.sort(function (a, b) { return b.score - a.score;});
+recoResultCache[target.card] = picked;
+return picked;
+}
+function recoGrade(score) {
+if (score >= 102) return "S";
+if (score >= 84) return "A";
+if (score >= 66) return "B";
+if (score >= 50) return "C";
+return "D";
+}
+function recoAttackDefense(members, target) {
+var front = members.slice(0, 4), bench = members.slice(4);
+function cnt(list, key) { return list.filter(function (m) { return m.flags[key];}).length;}
+var atk = 18, def = 18;
+atk += cnt(front, "poison") * 9 + cnt(front, "sleep") * 10 + cnt(front, "stun") * 7
++ cnt(front, "aoe") * 8 + cnt(members, "flip") * 7 + cnt(members, "eater") * 5
++ cnt(members, "dream") * 5 + cnt(members, "serial") * 6;
+if (front[0] && (front[0].flags.poison || front[0].flags.sleep)) atk += 8;
+def += cnt(members, "guard") * 13 + cnt(members, "cleanse") * 12 + cnt(members, "heal") * 7
++ Math.min(cnt(members, "konjo"), 3) * 6 + cnt(bench, "entry") * 9
++ cnt(members, "revenge") * 5 + cnt(bench, "survivor") * 6 + cnt(bench, "lone") * 6;
+var keyFront = front.filter(function (m) {
+return m === target || m.flags.poison || m.flags.sleep || m.flags.flip || m.flags.eater || m.flags.dream;
+});
+var fragileKey = keyFront.filter(function (m) { return m.rarity!== "SSR";}).length;
+if (!cnt(members, "guard") && keyFront.length) def -= 10;
+def -= fragileKey * 6;
+if (cnt(front, "sleep") &&!cnt(members, "cleanse")) def -= 4;
+return { atk: atk, def: def, atkGrade: recoGrade(atk), defGrade: recoGrade(def)};
+}
+function recoExplain(cand, target) {
+var members = cand.members, profile = cand.profile;
+var lines = [];
+function nm(m) { return (members.indexOf(m) + 1) + "番目の" + shortName(m.name);}
+/* おすすめ理由 */
+var reasons = [profile.label + "：" + profile.intent + "。"];
+var partnerTexts = members.filter(function (m) { return m!== target;})
+.map(function (m) { return { m: m, ps: recoPairScore(target, m), text: recoPairText(target, m)};})
+.filter(function (o) { return o.text;})
+.sort(function (a, b) { return b.ps - a.ps;})
+.filter(function (o, idx, arr) {
+function kindOf(t) {
+return t.indexOf("毒連鎖") >= 0 ? "poison" : t.indexOf("ドリーム") >= 0 ? "sleep"
+: t.indexOf("再行動") >= 0 ? "flip" : t.indexOf("かばって") >= 0 ? "guard"
+: t.indexOf("浄化・回復支援") >= 0 ? "support" : t;
+}
+return arr.findIndex(function (x) { return kindOf(x.text) === kindOf(o.text); }) === idx;
+})
+.slice(0, 3)
+.map(function (o) { return o.text;});
+if (partnerTexts.length) reasons.push("軸の" + shortName(target.name) + "との噛み合い：" + partnerTexts.join("。") + "。");
+var cover = [];
+if (recoCount(members, "guard")) cover.push("かばい");
+if (recoCount(members, "cleanse")) cover.push("浄化");
+if (recoCount(members, "heal")) cover.push("回復");
+if (recoCount(members, "flip")) cover.push("再行動付与");
+if (members.slice(4).some(function (m) { return m.flags.entry;})) cover.push("控えの入場スキル");
+if (members.some(function (m) { return m.flags.survivor || m.flags.lone;})) cover.push("後半の切り札");
+if (cover.length) reasons.push("役割カバー：" + cover.join("・") + "まで揃っているので、1つの勝ち筋が止まっても次の一手がある。");
+lines.push("おすすめ理由：" + reasons.join(""));
+/* 戦いのイメージ（既存の特徴分析の勝ち筋を流用＋並び順の意図） */
+var comp = { total: members.reduce(function (a, m) { return a + (m.ch.power || 0);}, 0),
+chars: members.map(function (m) { return m.ch;})};
+var analysis = [];
+try { analysis = aceSquadAnalysis(comp, target.ch);} catch (e) { analysis = [];}
+var winLines = analysis.filter(function (ln) { return ln.indexOf("勝ち筋：") === 0; }).map(function (ln) { return ln.replace(/（[0-9,]+万）/g, ""); });
+var orderIntent = members.map(function (m, i) {
+return (i + 1) + "番目" + shortName(m.name) + "（" + m.role + (i >= 4? "・控え": "") + "）";
+}).join(" → ");
+lines.push("戦いのイメージ：" + (winLines.length? winLines.join(""): "軸の" + shortName(target.name) + "を中心に、役割の噛み合いで押し切る流れ。")
++ "並び順は " + orderIntent + " で、状態異常→決め技の順序と控えの入場タイミングまで含めて選び抜いている。");
+/* 攻め／守り判定 */
+var ad = recoAttackDefense(members, target);
+var front = members.slice(0, 4);
+var firstKey = front.filter(function (m) {
+return m === target || m.flags.poison || m.flags.sleep || m.flags.flip;
+})[0];
+var atkText = "攻め判定\u3010" + ad.atkGrade + "\u3011：攻めは左端0TUから動ける分、"
++ (front[0] && (front[0].flags.poison || front[0].flags.sleep || front[0].flags.stun)
+? "1番目の" + shortName(front[0].name) + "の状態異常を相手が動く前に貼れるのが強み。"
+: "初手の状態異常は薄めで、2手目以降の連鎖で崩す形。");
+if (recoCount(members, "flip")) atkText += "再行動付与で決め技をもう1回回せると一気に決まる。";
+lines.push(atkText);
+var defText = "守り判定\u3010" + ad.defGrade + "\u3011：守備は前衛の初期TUが50〜80と遅れる分、相手の初手を受けてから動き出す。";
+if (recoCount(members, "guard") && recoCount(members, "cleanse")) {
+defText += "かばい＋浄化があるので、初手の状態異常を受けても立て直しやすい。";
+} else if (firstKey) {
+defText += "守備時に初手で" + nm(firstKey) + "を眠らされる（またはスタンで止められる）と連鎖の起点が消えて一気に崩れるのが弱点。"
++ (recoCount(members, "cleanse")? "浄化役が起きていれば立て直せる。": "浄化役がいないので、眠らされたら起こされるまで待つしかない。");
+}
+if (members.slice(4).some(function (m) { return m.flags.entry;})) {
+defText += "控えの入場スキルは守備でも入場時に発動するので、後半の捲り材料になる。";
+}
+lines.push(defText);
+/* 弱点 */
+var weak = [];
+var weakTo = { "緑": "闇", "闇": "光", "光": "緑"};
+weak.push("軸の" + shortName(target.name) + "は" + target.attr + "属性で、不利な" + weakTo[target.attr]
++ "属性のエースには弱い（属性相性0.8倍）。");
+if ((recoCount(members, "poison") && recoCount(members, "eater")) || (recoCount(members, "sleep") && recoCount(members, "dream"))) {
+weak.push("状態異常連鎖が軸なので、浄化・解毒を厚くした相手には連鎖が止まりやすい。");
+}
+if (!recoCount(members, "cleanse")) weak.push("浄化・解毒役がいないので、毒や睡眠を貼られると立て直しが効かない。");
+if (!recoCount(members, "guard")) weak.push("かばい役がいないので、要のキャラを集中攻撃されると止められない。");
+var benchSSR = members.slice(4).filter(function (m) { return m.rarity === "SSR";}).length;
+if (!benchSSR) weak.push("控えが弱小寄りで、前衛が崩れると後半に失速する。");
+var targetPos = members.indexOf(target);
+if (targetPos < 4 &&!recoCount(members, "guard")) {
+weak.push("軸の" + shortName(target.name) + "が" + (targetPos + 1) + "番目の前衛にいるので、先に落とされると編成の意味が薄れる。");
+}
+analysis.filter(function (ln) { return ln.indexOf("弱点・崩し方：") === 0;})
+.forEach(function (ln) { weak.push(ln.replace("弱点・崩し方：", ""));});
+lines.push("弱点：" + weak.slice(0, 3).join(""));
+/* 育成優先 */
+var growOrder = members.slice().sort(function (a, b) {
+function pri(m) {
+var p = m.quality;
+if (m === target) p += 200;
+if (m.flags.eater || m.flags.dream) p += 18;
+if (m.flags.poison || m.flags.sleep) p += 14;
+if (m.flags.flip || m.flags.guard || m.flags.cleanse) p += 10;
+return p;
+}
+return pri(b) - pri(a);
+}).slice(0, 3).map(function (m) { return shortName(m.name);});
+lines.push("育成優先：" + growOrder.join(" → ") + " の順。軸と決め技役の戦力が上がるほど連鎖が「落とし切れる」形に近づく。");
+return lines;
+}
+function renderRecoSquads() {
+var listEl = document.getElementById("recoCharList");
+var detailEl = document.getElementById("recoDetail");
+if (!listEl ||!detailEl) return;
+if (!recoAttrSel) return;
+if (typeof analysisData === "undefined" ||!analysisData) {
+listEl.innerHTML = '<p class="ace-empty">編成データを読み込み中…</p>';
+if (typeof loadAnalysisData === "function") loadAnalysisData();
+return;
+}
+var chars = recoPool().filter(function (c) {
+return c.attr === recoAttrSel && (c.rarity === "SSR" || c.rarity === "SR");
+});
+chars.sort(function (a, b) {
+return b.obs.strong - a.obs.strong || b.quality - a.quality;
+});
+if (!chars.length) {
+listEl.innerHTML = '<p class="ace-empty">該当するキャラがありません。</p>';
+detailEl.innerHTML = "";
+return;
+}
+listEl.innerHTML = '<div class="ace-char-list">' + chars.map(function (c, i) {
+var cls = c.card === recoCharSel? "ace-char-btn active": "ace-char-btn";
+var meta = c.rarity + "・" + c.role
++ (c.obs.strong? "／強編成に" + c.obs.strong + "回登場": "／強編成への登場はまだなし");
+return '<button type="button" class="' + cls + '" data-reco-char="' + i + '">'
++ '<span class="ace-char-name">' + escHtml(c.name) + '</span>'
++ '<span class="ace-char-meta">' + escHtml(meta) + '</span>'
++ '</button>';
+}).join("") + '</div>';
+listEl.querySelectorAll("[data-reco-char]").forEach(function (btn) {
+btn.addEventListener("click", function () {
+recoCharSel = chars[Number(btn.getAttribute("data-reco-char"))].card;
+renderRecoSquads();
+var d = document.getElementById("recoDetail");
+if (d) d.scrollIntoView({ behavior: "smooth", block: "nearest"});
+});
+});
+var target = chars.filter(function (c) { return c.card === recoCharSel;})[0];
+if (!target) { detailEl.innerHTML = ""; return;}
+var squads = recoBuildSquads(target);
+var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨"};
+var topScore = squads.length? squads[0].score: 1;
+detailEl.innerHTML = '<h3 class="ace-detail-h">' + escHtml(target.name) + ' を軸にした推奨編成ランキング</h3>'
++ '<p class="ace-empty" style="margin:0 0 4px">実在する部隊ではなく、カードDBから理想編成を組み立てた5つです。並び順（1〜4番目が前衛、5〜6番目が控え）まで含めて選び抜いています。各編成の説明はアコーディオンで開けます。</p>'
++ squads.map(function (cand, i) {
+var ad = recoAttackDefense(cand.members, target);
+var lines = recoExplain(cand, target);
+return '<div class="reco-item">'
++ '<div class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '位</span>'
++ '<span class="combo-rank-name">' + escHtml(cand.profile.label) + '</span>'
++ '<span class="combo-rank-meta">攻め／守り</span></div>'
++ '<div class="combo-bar"><div class="combo-bar-fill" style="width:'
++ Math.max(8, Math.round(cand.score / topScore * 100)) + '%"></div></div>'
++ '<ol class="reco-members">' + cand.members.map(function (m, mi) {
+return '<li' + (m === target? ' class="reco-axis"': '') + '>'
++ '<span class="reco-pos">' + (mi + 1) + (mi >= 4? "・控え": "") + '</span>'
++ (attrIcon[m.attr] || "") + ' ' + escHtml(m.name)
++ '<span class="reco-role">' + escHtml(m.rarity + "・" + m.role) + (m === target? "・軸": "") + '</span></li>';
+}).join("") + '</ol>'
++ '<div class="ace-acc"><button type="button" class="ace-acc-btn" data-reco-acc="' + i + '" aria-expanded="false">▶ おすすめ理由・戦いのイメージ・弱点</button>'
++ '<div class="ace-acc-body"><ul>' + lines.map(function (ln) { return '<li>' + escHtml(ln) + '</li>';}).join("") + '</ul></div></div>'
++ '</div>';
+}).join("")
++ '<p class="ace-empty" style="margin-top:10px">※新キャラの追加、分析アルゴリズムの更新、偵察データの蓄積によって、推奨ランキングが変わる可能性があります。育成状況（凸・Lv・戦力）によっても最適な編成は変わるので、次に取る・育てるキャラの参考として見てください。</p>';
+detailEl.querySelectorAll("[data-reco-acc]").forEach(function (btn) {
+btn.addEventListener("click", function () {
+var acc = btn.closest(".ace-acc");
+var open = acc.classList.toggle("open");
+btn.textContent = (open? "▼": "▶") + " おすすめ理由・戦いのイメージ・弱点";
+btn.setAttribute("aria-expanded", open? "true": "false");
+});
+});
+}
+(function () {
+var attrsEl = document.getElementById("recoAttrs");
+if (!attrsEl) return;
+attrsEl.querySelectorAll("[data-reco-attr]").forEach(function (btn) {
+btn.addEventListener("click", function () {
+recoAttrSel = btn.getAttribute("data-reco-attr");
+recoCharSel = null;
+attrsEl.querySelectorAll("[data-reco-attr]").forEach(function (b) {
+b.classList.toggle("active", b === btn);
+});
+renderRecoSquads();
+});
+});
+})();
+
         /* ---------- ギルメン募集コピペ集 ---------- */
         (function () {
           var RECRUIT_TEXTS = [
@@ -5941,7 +6575,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
     (function(){
       function send(name, params){ try{ if(window.gtag) gtag('event', name, params||{}); }catch(e){} }
       function clean(v){ return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,100); }
-      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','debuff-h':'debuff','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
+      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','debuff-h':'debuff','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','reco-h':'recommend','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
       function featureOf(el){
         var sec=el&&el.closest?el.closest('section'):null;
         if(!sec) return null;
@@ -5961,6 +6595,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         if(aceBtn){ var an=aceBtn.querySelector('.ace-char-name'); send('ace_char_select',{character_name:clean(an?an.textContent:''),attribute:activeAttr('[data-ace-attr]')}); }
         var comboBtn=t.closest('[data-combo-char]');
         if(comboBtn){ var cn=comboBtn.querySelector('.ace-char-name'); send('combo_char_select',{character_name:clean(cn?cn.textContent:''),attribute:activeAttr('[data-combo-attr]')}); }
+        var recoBtn=t.closest('[data-reco-char]');
+        if(recoBtn){ var rn=recoBtn.querySelector('.ace-char-name'); var ra=document.querySelector('[data-reco-attr].active'); send('reco_char_select',{character_name:clean(rn?rn.textContent:''),attribute:ra?clean(ra.getAttribute('data-reco-attr')):''}); }
         /* Screenshot viewing: scout list / hall / ace detail */
         var imgLine=t.closest('[data-scout-img]');
         if(imgLine){ send('screenshot_view',{member_name:clean(imgLine.getAttribute('data-scout-member')),guild_name:imgLine.id==='hallSquads'?'無課金の逆襲':activeScoutGuild(),source_feature:featureOf(imgLine)||'scout'}); }
