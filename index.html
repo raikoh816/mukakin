@@ -1381,11 +1381,12 @@
             <button class="btn-sub" id="btnFinAdd" type="button">記録する</button>
           </div>
           <div class="finance-tiers">
-            <span>投資した枠（複数選択可）</span>
-            <label><input type="checkbox" class="fin-tier" value="30" />30</label>
-            <label><input type="checkbox" class="fin-tier" value="300" />300</label>
-            <label><input type="checkbox" class="fin-tier" value="3000" />3,000</label>
-            <label><input type="checkbox" class="fin-tier" value="30000" />30,000</label>
+            <span>投資した最大枠（下位枠含む）</span>
+            <label><input type="radio" name="finTier" class="fin-tier" value="0" checked />なし</label>
+            <label><input type="radio" name="finTier" class="fin-tier" value="30" />30</label>
+            <label><input type="radio" name="finTier" class="fin-tier" value="300" />300</label>
+            <label><input type="radio" name="finTier" class="fin-tier" value="3000" />3,000</label>
+            <label><input type="radio" name="finTier" class="fin-tier" value="30000" />30,000</label>
             <span class="finance-tier-sum" id="finTierSum"></span>
           </div>
           <p class="finance-preview" id="finPreview"></p>
@@ -3886,9 +3887,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         function backOf(r) { return gainOf(r) + investedOf(r); }
         function invRatioOf(r) { var i = investedOf(r); return i > 0 ? backOf(r) / i : 0; }
         function selectedTiers() {
-          var out = [];
-          document.querySelectorAll(".fin-tier").forEach(function (el) { if (el.checked) out.push(parseInt(el.value, 10)); });
-          return out;
+          /* ラジオ単一選択：最大枠を選ぶと下位枠も投資済みとして含める（例：30,000→30+300+3,000+30,000=33,330） */
+          var max = 0;
+          document.querySelectorAll(".fin-tier").forEach(function (el) { if (el.checked) max = parseInt(el.value, 10); });
+          return [30, 300, 3000, 30000].filter(function (v) { return v <= max; });
         }
         function financeCopyText(r) {
           if (investedOf(r) > 0) {
@@ -3998,7 +4000,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           fillSendText(financeCopyText(recNew));
           save();
           finBeforeEl.value = ""; finAfterEl.value = ""; finPreviewEl.textContent = "";
-          document.querySelectorAll(".fin-tier").forEach(function (el) { el.checked = false; });
+          document.querySelectorAll(".fin-tier").forEach(function (el) { el.checked = (el.value === "0"); });
           document.getElementById("finTierSum").textContent = "";
           renderFinance();
         });
