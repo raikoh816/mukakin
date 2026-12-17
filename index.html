@@ -413,6 +413,8 @@
       .reco-members li.reco-axis { background: rgba(179, 84, 63, .14); outline: 1.5px solid #b3543f; }
       .reco-pos { display: inline-block; min-width: 3.4em; color: #b3543f; font-weight: 900; font-size: .82rem; }
       .reco-role { display: block; font-size: .78rem; font-weight: 600; color: var(--ink-soft); margin-left: 3.4em; }
+      .reco-star-row { display: flex; align-items: center; gap: 6px; margin: 4px 0 0 3.4em; font-size: .78rem; font-weight: 700; color: var(--ink-soft); }
+      .reco-star-sel { font: inherit; font-size: .82rem; font-weight: 800; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--card-edge); background: var(--bg); color: inherit; }
 
       /* ---------- 潮汐 ---------- */
       .tide-card { padding: 24px 18px 26px; text-align: center; }
@@ -1281,7 +1283,7 @@
           <span class="note">理想編成ランキング</span>
         </div>
         <div class="card ace-card">
-          <p class="ace-lead">属性とSSRキャラを選ぶと、そのキャラを軸にした理想の部隊編成を、りふぁがカードDBから組み立ててランキング表示します。実在する強い部隊の紹介ではなく、キースキルの噛み合い・役割カバー・属性・並び順（前衛／控えの順番まで）から選び抜いた「こう組むと強い」という提案編成です。自分が育てているキャラの完成形と、次に取るべき・育てるべき相方の参考にしてください。軸キャラの星数（凸数）も選べます。完凸でないと入場・オート・復讐系などの発動率が下がって連鎖の確実性が変わり、Lv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合もあるため、星数によって推奨ランキングも変わります。※新キャラの追加や分析アルゴリズムの更新、データの蓄積によって推奨ランキングが変わる可能性があります。</p>
+          <p class="ace-lead">属性とSSRキャラを選ぶと、そのキャラを軸にした理想の部隊編成を、りふぁがカードDBから組み立ててランキング表示します。実在する強い部隊の紹介ではなく、キースキルの噛み合い・役割カバー・属性・並び順（前衛／控えの順番まで）から選び抜いた「こう組むと強い」という提案編成です。自分が育てているキャラの完成形と、次に取るべき・育てるべき相方の参考にしてください。軸キャラの星数（凸数）も選べます。完凸でないと入場・オート・復讐系などの発動率が下がって連鎖の確実性が変わり、Lv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合もあるため、星数によって推奨ランキングも変わります。その他5人も、各編成のメンバー行で星数を1人ずつ選べます（初期値は完凸）。自分の所持状況に合わせて星をいじったら、その編成の評価（バー・攻め／守り判定）と説明（星数分析）が変わります。同じキャラが複数の編成に出ている場合は、星数は共通で反映されます。※新キャラの追加や分析アルゴリズムの更新、データの蓄積によって推奨ランキングが変わる可能性があります。</p>
           <div class="ace-attrs" id="recoAttrs">
             <button type="button" class="ace-attr-btn" data-reco-attr="闇">🌑 闇</button>
             <button type="button" class="ace-attr-btn" data-reco-attr="緑">🌿 緑</button>
@@ -5761,6 +5763,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
 新キャラがDBに追加されたり、分析アルゴリズムを更新したり、データが蓄積したりすると
 推奨ランキングが変わる可能性がある（ページにも注釈を明記）。この機能・表示は消さない。 */
 var recoAttrSel = null, recoCharSel = null, recoStarSel = 4, recoPoolCache = null, recoResultCache = {};
+/* その他5人の星数（カードキー→0〜4、未設定=完凸）。同じキャラは編成をまたいで共通 */
+var recoMemberStars = {};
 function recoNormAttr(a) { return a === "地"? "緑": a;}
 function recoStarLabel(stars) { return stars >= 4 ? "完凸" : stars + "凸"; }
 /* 軸キャラの星数（凸数）分析: 完凸でないと発動率ラダー（0凸〜完凸で変動する
@@ -5892,8 +5896,10 @@ var cand = {
 card: image, name: card.name, rarity: card.rarity, attr: attr,
 base: recoBaseName(card.name), ch: ch, info: info, flags: comboFlags(info), obs: o
 };
+cand.stars = 4;
 cand.role = recoRoleLabel(cand.flags);
 cand.quality = recoQuality(cand);
+cand.starInfo = recoStarInfo(cand);
 pool.push(cand);
 });
 recoPoolCache = pool;
@@ -6011,12 +6017,15 @@ function recoSquadScore(members, target, profile) {
 var w = profile.w, s = 0;
 var starFactor = target.starInfo ? target.starInfo.factor : 1;
 members.forEach(function (m) {
-s += m.quality * w.quality * (m === target ? 0.75 + 0.25 * starFactor : 1);
+var mf = m.starInfo ? m.starInfo.factor : 1;
+s += m.quality * w.quality * (0.75 + 0.25 * mf);
 });
 for (var i = 0; i < members.length; i++) {
 for (var j = i + 1; j < members.length; j++) {
 var ps = recoPairScore(members[i], members[j]);
-s += ps * w.synergy;
+var pf = Math.min(members[i].starInfo ? members[i].starInfo.factor : 1,
+members[j].starInfo ? members[j].starInfo.factor : 1);
+s += ps * w.synergy * (0.6 + 0.4 * pf);
 if (members[i] === target || members[j] === target) s += ps * w.target * (0.5 + 0.5 * starFactor);
 }
 }
@@ -6207,6 +6216,10 @@ var fragileKey = keyFront.filter(function (m) { return m.rarity!== "SSR";}).leng
 if (!cnt(members, "guard") && keyFront.length) def -= 10;
 def -= fragileKey * 6;
 if (cnt(front, "sleep") &&!cnt(members, "cleanse")) def -= 4;
+var frontFactor = front.reduce(function (a, m) { return a + (m.starInfo ? m.starInfo.factor : 1); }, 0) / Math.max(1, front.length);
+var allFactor = members.reduce(function (a, m) { return a + (m.starInfo ? m.starInfo.factor : 1); }, 0) / Math.max(1, members.length);
+atk = Math.round(atk * (0.7 + 0.3 * frontFactor));
+def = Math.round(def * (0.7 + 0.3 * allFactor));
 return { atk: atk, def: def, atkGrade: recoGrade(atk), defGrade: recoGrade(def)};
 }
 function recoExplain(cand, target) {
@@ -6215,7 +6228,7 @@ var lines = [];
 function nm(m) { return (members.indexOf(m) + 1) + "番目の" + shortName(m.name);}
 /* おすすめ理由 */
 var reasons = [profile.label + "：" + profile.intent + "。"];
-var partnerTexts = members.filter(function (m) { return m!== target;})
+var partnerTexts = members.filter(function (m) { return m.card !== target.card;})
 .map(function (m) { return { m: m, ps: recoPairScore(target, m), text: recoPairText(target, m)};})
 .filter(function (o) { return o.text;})
 .sort(function (a, b) { return b.ps - a.ps;})
@@ -6250,6 +6263,19 @@ starText = "星数分析：軸は" + recoStarLabel(si.stars) + "前提。"
 + "で、完凸でない分だけ連鎖が抽選頼みになる。その分、同じ役割を担える相方を保険に入れた編成を優先して選んでいる。星数が上がるほど軸単体で連鎖が安定し、推奨ランキングも変わる。なおLv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合は、そのスキル前提の流れ自体が使えない点にも注意。";
 } else {
 starText = "星数分析：軸は" + recoStarLabel(si.stars) + "前提。このキャラは発動率が星数で変動するスキルを持たないので、星数の影響は主に戦力差として軽く反映している。完凸前提に切り替えると順位が少し変わる。なおLv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合は、そのスキル前提の流れ自体が使えない点にも注意。";
+}
+var others = members.filter(function (m) { return m.card !== target.card; });
+var lowOthers = others.filter(function (m) { return (m.stars === undefined ? 4 : m.stars) < 4; });
+if (!lowOthers.length) {
+starText += "その他5人も完凸前提。各メンバー行で星をいじったら、発動率の低下に合わせてこの編成の評価・説明が変わります。";
+} else {
+starText += "その他5人の星数：" + lowOthers.map(function (m) {
+var msi = m.starInfo || recoStarInfo(m);
+var detail = msi.ladder.length
+? msi.ladder.map(function (x) { return "「" + x.name + "」今" + x.prob + "%（完凸で" + x.maxProb + "%）"; }).join("、")
+: "発動率が変動するスキルはなし（主に戦力差として反映）";
+return shortName(m.name) + "は" + recoStarLabel(m.stars) + "前提で、" + detail;
+}).join("。") + "。完凸でない分だけその役割の連鎖が抽選頼みになるため、評価（バー・攻め／守り判定）を下げて計算しています。星を上げると評価・説明も変わります。";
 }
 lines.push(starText);
 /* 戦いのイメージ（既存の特徴分析の勝ち筋を流用＋並び順の意図） */
@@ -6309,7 +6335,7 @@ lines.push("弱点：" + weak.slice(0, 3).join(""));
 var growOrder = members.slice().sort(function (a, b) {
 function pri(m) {
 var p = m.quality;
-if (m === target) p += 200;
+if (m.card === target.card) p += 200;
 if (m.flags.eater || m.flags.dream) p += 18;
 if (m.flags.poison || m.flags.sleep) p += 14;
 if (m.flags.flip || m.flags.guard || m.flags.cleanse) p += 10;
@@ -6363,11 +6389,19 @@ if (d) d.scrollIntoView({ behavior: "smooth", block: "nearest"});
 var baseTarget = chars.filter(function (c) { return c.card === recoCharSel;})[0];
 if (!baseTarget) { detailEl.innerHTML = ""; return;}
 var target = recoTargetVariant(baseTarget, recoStarSel);
-var squads = recoBuildSquads(target);
+var squads = recoBuildSquads(target).map(function (cand) {
+var members = cand.members.map(function (m) {
+if (m.card === target.card) return target;
+var st = recoMemberStars[m.card] === undefined ? 4 : recoMemberStars[m.card];
+return st >= 4 ? m : recoTargetVariant(m, st);
+});
+var score = recoSquadScore(members, target, RECO_PROFILES[0]) + recoOrderScore(members) * 1.4;
+return { profile: cand.profile, members: members, orderScore: cand.orderScore, score: score };
+});
 var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨"};
-var topScore = squads.length? squads[0].score: 1;
+var topScore = squads.length? Math.max.apply(null, squads.map(function (c) { return c.score; })): 1;
 detailEl.innerHTML = '<h3 class="ace-detail-h">' + escHtml(target.name) + '（' + recoStarLabel(recoStarSel) + '）を軸にした推奨編成ランキング</h3>'
-+ '<p class="ace-empty" style="margin:0 0 4px">実在する部隊ではなく、カードDBから理想編成を組み立てた5つです。並び順（1〜4番目が前衛、5〜6番目が控え）まで含めて選び抜いています。各編成の説明はアコーディオンで開けます。</p>'
++ '<p class="ace-empty" style="margin:0 0 4px">実在する部隊ではなく、カードDBから理想編成を組み立てた5つです。並び順（1〜4番目が前衛、5〜6番目が控え）まで含めて選び抜いています。各編成の説明はアコーディオンで開けます。その他5人の星数はメンバー行で1人ずつ選べます。星をいじったら、その編成の評価・説明が変わります。</p>'
 + squads.map(function (cand, i) {
 var ad = recoAttackDefense(cand.members, target);
 var lines = recoExplain(cand, target);
@@ -6378,16 +6412,39 @@ return '<div class="reco-item">'
 + '<div class="combo-bar"><div class="combo-bar-fill" style="width:'
 + Math.max(8, Math.round(cand.score / topScore * 100)) + '%"></div></div>'
 + '<ol class="reco-members">' + cand.members.map(function (m, mi) {
-return '<li' + (m === target? ' class="reco-axis"': '') + '>'
+var isAxis = m.card === target.card;
+var mStars = isAxis ? recoStarSel : (recoMemberStars[m.card] === undefined ? 4 : recoMemberStars[m.card]);
+var starSel = isAxis ? "" : '<span class="reco-star-row"><label>星数 <select class="reco-star-sel" data-reco-member-star="' + escHtml(m.card) + '" aria-label="' + escHtml(m.name) + 'の星数">'
++ [0,1,2,3,4].map(function (v) { return '<option value="' + v + '"' + (v === mStars ? " selected" : "") + '>' + recoStarLabel(v) + '</option>'; }).join("")
++ '</select></label><span>星をいじったら評価・説明が変わります</span></span>';
+return '<li' + (isAxis? ' class="reco-axis"': '') + '>'
 + '<span class="reco-pos">' + (mi + 1) + (mi >= 4? "・控え": "") + '</span>'
 + (attrIcon[m.attr] || "") + ' ' + escHtml(m.name)
-+ '<span class="reco-role">' + escHtml(m.rarity + "・" + m.role) + (m === target? "・軸（" + recoStarLabel(recoStarSel) + "）": "") + '</span></li>';
++ '<span class="reco-role">' + escHtml(m.rarity + "・" + m.role) + (isAxis? "・軸（" + recoStarLabel(recoStarSel) + "）": "・" + recoStarLabel(mStars)) + '</span>'
++ starSel + '</li>';
 }).join("") + '</ol>'
 + '<div class="ace-acc"><button type="button" class="ace-acc-btn" data-reco-acc="' + i + '" aria-expanded="false">▶ おすすめ理由・戦いのイメージ・弱点</button>'
 + '<div class="ace-acc-body"><ul>' + lines.map(function (ln) { return '<li>' + escHtml(ln) + '</li>';}).join("") + '</ul></div></div>'
 + '</div>';
 }).join("")
-+ '<p class="ace-empty" style="margin-top:10px">※新キャラの追加、分析アルゴリズムの更新、偵察データの蓄積によって、推奨ランキングが変わる可能性があります。育成状況（凸・Lv・戦力）によっても最適な編成は変わるので、次に取る・育てるキャラの参考として見てください。軸の星数（凸数）を切り替えると、発動率の変化に応じてランキングも変わります。</p>';
++ '<p class="ace-empty" style="margin-top:10px">※新キャラの追加、分析アルゴリズムの更新、偵察データの蓄積によって、推奨ランキングが変わる可能性があります。育成状況（凸・Lv・戦力）によっても最適な編成は変わるので、次に取る・育てるキャラの参考として見てください。軸の星数（凸数）を切り替えると、発動率の変化に応じてランキングも変わります。その他5人の星をいじったら、その編成の評価・説明が変わります。</p>';
+detailEl.querySelectorAll("[data-reco-member-star]").forEach(function (sel) {
+sel.addEventListener("change", function () {
+recoMemberStars[sel.getAttribute("data-reco-member-star")] = Number(sel.value);
+var openAcc = [];
+detailEl.querySelectorAll(".ace-acc.open").forEach(function (acc) {
+var b = acc.querySelector("[data-reco-acc]");
+if (b) openAcc.push(b.getAttribute("data-reco-acc"));
+});
+var y = window.scrollY;
+renderRecoSquads();
+openAcc.forEach(function (idx) {
+var b = detailEl.querySelector('[data-reco-acc="' + idx + '"]');
+if (b && !b.closest(".ace-acc").classList.contains("open")) b.click();
+});
+window.scrollTo(0, y);
+});
+});
 detailEl.querySelectorAll("[data-reco-acc]").forEach(function (btn) {
 btn.addEventListener("click", function () {
 var acc = btn.closest(".ace-acc");
