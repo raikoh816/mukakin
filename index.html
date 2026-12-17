@@ -409,11 +409,14 @@
       /* ---------- りふぁ(AI)推奨部隊編成 ---------- */
       .reco-item { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--bg); }
       .reco-members { margin: 10px 0 0; padding: 0; list-style: none; }
-      .reco-members li { padding: 7px 10px; border-radius: 10px; margin-top: 6px; background: rgba(120, 84, 50, .06); font-weight: 700; font-size: .94rem; line-height: 1.5; }
+      .reco-members li { display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; padding: 7px 10px; border-radius: 10px; margin-top: 6px; background: rgba(120, 84, 50, .06); font-weight: 700; font-size: .94rem; line-height: 1.5; }
       .reco-members li.reco-axis { background: rgba(179, 84, 63, .14); outline: 1.5px solid #b3543f; }
+      /* メンバー行サムネイル（平井さん 2026-12-17）: 固定サイズでレイアウトを崩さない */
+      .reco-member-icon { width: 44px; height: 54px; flex: 0 0 44px; object-fit: cover; object-position: top center; border-radius: 7px; background: rgba(120, 84, 50, .12); }
+      .reco-member-text { flex: 1 1 auto; min-width: 0; }
       .reco-pos { display: inline-block; min-width: 3.4em; color: #b3543f; font-weight: 900; font-size: .82rem; }
       .reco-role { display: block; font-size: .78rem; font-weight: 600; color: var(--ink-soft); margin-left: 3.4em; }
-      .reco-star-row { display: flex; align-items: center; gap: 6px; margin: 4px 0 0 3.4em; font-size: .78rem; font-weight: 700; color: var(--ink-soft); }
+      .reco-star-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 0 3.4em; font-size: .78rem; font-weight: 700; color: var(--ink-soft); }
       .reco-star-sel { font: inherit; font-size: .82rem; font-weight: 800; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--card-edge); background: var(--bg); color: inherit; }
 
       /* ---------- 潮汐 ---------- */
@@ -4994,11 +4997,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             });
           }).catch(function () { charIconsLoading = false; });
         }
-        function charIconHtml(card) {
+        function charIconHtml(card, cls) {
           if (!card) return "";
           loadCharIcons();
           var src = charIcons ? charIcons[card] : "";
-          return '<img class="ace-char-icon" data-char-icon="' + escHtml(card) + '" alt="" loading="lazy" decoding="async" draggable="false"'
+          return '<img class="' + (cls || "ace-char-icon") + '" data-char-icon="' + escHtml(card) + '" alt="" loading="lazy" decoding="async" draggable="false"'
             + (src ? ' src="' + src + '"' : "") + '>';
         }
         /* 特徴分析（平井さん 2026-12-17）: 編成タイプ／割合の列挙ではなく、キースキルと並び順から
@@ -6418,10 +6421,11 @@ var starSel = isAxis ? "" : '<span class="reco-star-row"><label>星数 <select c
 + [0,1,2,3,4].map(function (v) { return '<option value="' + v + '"' + (v === mStars ? " selected" : "") + '>' + recoStarLabel(v) + '</option>'; }).join("")
 + '</select></label><span>星をいじったら評価・説明が変わります</span></span>';
 return '<li' + (isAxis? ' class="reco-axis"': '') + '>'
-+ '<span class="reco-pos">' + (mi + 1) + (mi >= 4? "・控え": "") + '</span>'
++ charIconHtml(m.card, "reco-member-icon")
++ '<span class="reco-member-text"><span class="reco-pos">' + (mi + 1) + (mi >= 4? "・控え": "") + '</span>'
 + (attrIcon[m.attr] || "") + ' ' + escHtml(m.name)
 + '<span class="reco-role">' + escHtml(m.rarity + "・" + m.role) + (isAxis? "・軸（" + recoStarLabel(recoStarSel) + "）": "・" + recoStarLabel(mStars)) + '</span>'
-+ starSel + '</li>';
++ starSel + '</span></li>';
 }).join("") + '</ol>'
 + '<div class="ace-acc"><button type="button" class="ace-acc-btn" data-reco-acc="' + i + '" aria-expanded="false">▶ おすすめ理由・戦いのイメージ・弱点</button>'
 + '<div class="ace-acc-body"><ul>' + lines.map(function (ln) { return '<li>' + escHtml(ln) + '</li>';}).join("") + '</ul></div></div>'
