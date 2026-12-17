@@ -797,10 +797,9 @@
       .modal-card .up-ev { display: inline-flex; align-items: center; gap: 5px; margin: 0 16px 0 0; font-weight: 400; font-size: .95rem; cursor: pointer; }
       .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; cursor: pointer; }
       .scout-line:active { background: rgba(200, 171, 99, .18); }
-      .scout-line .img-mark { float: right; opacity: .8; font-size: .95rem; background: none; border: none; padding: 2px 4px; margin-left: 6px; cursor: pointer; font-family: inherit; }
       .scout-line .toggle-mark { float: right; opacity: .55; font-size: .75rem; padding-top: 3px; margin-left: 2px; }
       /* 対戦相手データ直下アコーディオン（平井さん 2026-12-17）: 行タップで部隊6人アイコン表示。
-         スクショポップアップは📷ボタンとして残す（元のスクショ確認用）。悪かったら戻す前提の試行。 */
+         📷ボタンは平井さん指示2026-12-18で削除（アイコン表示で十分）。悪かったら戻す前提の試行。 */
       .scout-acc { display: none; padding: 4px 2px 10px; border-bottom: 1px solid #e5d9bd; }
       .scout-acc.open { display: block; }
       .scout-acc-squad { margin-top: 8px; }
@@ -4368,7 +4367,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             grid += "</div>";
           }
           scoutGuildsEl.innerHTML = "<p class=\"scout-head-big\">登録済みギルド</p>"
-            + "<p class=\"scout-head-note\">ギルドを選ぶとデータ表示（行タップで部隊編成、📷で元のスクショ）</p>"
+            + "<p class=\"scout-head-note\">ギルドを選ぶとデータ表示（行タップで部隊編成）</p>"
             + "<div class=\"scout-tabs\">" + tabBtn("野望", "同鯖内対戦") + tabBtn("統一", "他鯖含む対戦") + tabBtn("自ギルド", "無課金の逆襲") + "</div>"
             + grid
             + (scoutTab === "自ギルド" ? "<p class=\"scout-head-note\">※ 2,000万超えの部隊が無い人は、最高の部隊だけ表示しています。</p>" : "");
@@ -4401,8 +4400,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               var ud = new Date(r.updated);
               if (!isNaN(ud)) updMark = "<span class=\"upd-mark\">" + (ud.getMonth() + 1) + "/" + ud.getDate() + "</span>";
             }
-            var imgBtn = r.img ? "<button type=\"button\" class=\"img-mark\" data-scout-img=\"" + escHtml(r.img) + "\" data-scout-member=\"" + escHtml(r.member || r.short || "") + "\" aria-label=\"元のスクショを見る\">📷</button>" : "";
-            return "<div class=\"scout-item\"><div class=\"scout-line\" data-scout-toggle=\"" + i + "\" role=\"button\" aria-expanded=\"false\">" + escHtml(lines[i]) + imgBtn + updMark + "<span class=\"toggle-mark\">▼</span></div>"
+            return "<div class=\"scout-item\"><div class=\"scout-line\" data-scout-toggle=\"" + i + "\" role=\"button\" aria-expanded=\"false\">" + escHtml(lines[i]) + updMark + "<span class=\"toggle-mark\">▼</span></div>"
               + "<div class=\"scout-acc\" data-scout-acc=\"" + i + "\"></div></div>";
           }).join("");
           html += "<div class=\"scout-copy-row\">" + msgs.map(function (m, i) {
@@ -4605,7 +4603,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               if (acc.getAttribute("data-filled")) return;
               if (typeof analysisData !== "undefined" && analysisData) { scoutFillAcc(acc, tog); return; }
               if (++tries < 40) setTimeout(retry, 250);
-              else acc.innerHTML = "<div class=\"scout-acc-none\">編成データを読み込めませんでした。📷でスクショを確認してください。</div>";
+              else acc.innerHTML = "<div class=\"scout-acc-none\">編成データを読み込めませんでした。</div>";
             })();
             return;
           }
@@ -4614,15 +4612,13 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           acc.innerHTML = (r.squads || []).map(function (sq) {
             var comp = (typeof findComp === "function") ? findComp(guild, r.member, sq.t) : null;
             var head = "<div class=\"scout-acc-head\">" + fmtNum(sq.t) + "万の部隊（" + escHtml(sq.a || "") + "・最強" + fmtNum(sq.p) + "万）</div>";
-            if (!comp || typeof aceSquadThumbsHtml !== "function") return "<div class=\"scout-acc-squad\">" + head + "<div class=\"scout-acc-none\">編成データがありません。📷でスクショを確認してください。</div></div>";
+            if (!comp || typeof aceSquadThumbsHtml !== "function") return "<div class=\"scout-acc-squad\">" + head + "<div class=\"scout-acc-none\">編成データがありません。</div></div>";
             return "<div class=\"scout-acc-squad\">" + head + aceSquadThumbsHtml(comp) + "</div>";
           }).join("");
         }
         scoutEl.addEventListener("click", function (ev) {
           var t = ev.target;
           if (!t || !t.getAttribute) return;
-          var imgLine = t.closest ? t.closest("[data-scout-img]") : null;
-          if (imgLine) { openScoutImg(imgLine.getAttribute("data-scout-img"), imgLine.getAttribute("data-scout-member")); return; }
           var tog = t.closest ? t.closest("[data-scout-toggle]") : null;
           if (tog) {
             var item = tog.closest(".scout-item");
