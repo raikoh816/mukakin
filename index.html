@@ -687,16 +687,16 @@
       .pred-logic .pl-bullet { padding-left: 1.1em; text-indent: -1.1em; margin-top: 4px; }
       .pred-logic .pl-gap { height: 8px; }
       .pred-logic b { color: var(--ink); }
-      .rev-card { padding: 18px; text-align: left; min-height: 320px; }
+      .rev-card { padding: 18px 14px; text-align: left; min-height: 320px; }
       .rev-card h3 { margin: 0 0 4px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.05rem; text-align: center; }
       .rev-btn { display: block; width: 100%; font: inherit; font-weight: 800; font-size: .95rem; padding: 10px 6px; border-radius: 999px; border: 1.5px solid #b3543f; background: #b3543f; color: #fff; cursor: pointer; margin: 6px 0 4px; }
       .rev-status { text-align: center; font-size: .85rem; color: var(--ink-soft); margin: 8px 0; min-height: 1.2em; }
-      .rev-row { display: flex; align-items: baseline; gap: 8px; padding: 8px 2px; border-bottom: 1px dashed var(--card-edge); font-variant-numeric: tabular-nums; }
+      .rev-row { display: grid; grid-template-columns: minmax(0,1fr) 3.4em 8.6em; align-items: baseline; column-gap: 6px; padding: 8px 0; border-bottom: 1px dashed var(--card-edge); font-variant-numeric: tabular-nums; }
       .rev-row:last-child { border-bottom: none; }
-      .rev-name { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: .92rem; }
-      .rev-name small { display: block; font-weight: 400; font-size: .78rem; color: var(--ink-soft); }
-      .rev-win { flex: none; font-weight: 800; font-size: 1.05rem; }
-      .rev-need { flex: none; text-align: right; font-size: .82rem; color: var(--ink-soft); min-width: 118px; }
+      .rev-name { min-width: 0; font-weight: 700; font-size: .92rem; overflow-wrap: anywhere; }
+      .rev-name small { display: block; font-weight: 400; font-size: .78rem; color: var(--ink-soft); white-space: nowrap; }
+      .rev-win { font-weight: 800; font-size: 1.05rem; text-align: right; white-space: nowrap; }
+      .rev-need { text-align: right; font-size: .82rem; line-height: 1.4; color: var(--ink-soft); white-space: nowrap; }
       .rev-need b { color: var(--vermillion); }
       .rev-note { font-size: .78rem; line-height: 1.6; color: var(--ink-soft); margin-top: 8px; }
       .fwd-guild-head { margin: 16px 0 2px; padding: 6px 10px; border-radius: 8px; background: var(--bg-deep); font-weight: 800; font-size: .95rem; }
@@ -3210,7 +3210,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           if (!compB) {
             revComputed = false;
             revListEl.innerHTML = "";
-            revStatusEl.textContent = "この敵部隊は編成データ未登録のため計算できません";
+            revStatusEl.textContent = "この敵部隊は編成未登録のため計算できません";
             return;
           }
           var entries = [];
@@ -3326,19 +3326,19 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             if (r.noComp) {
               return "<div class=\"rev-row\">" + head
                 + "<div class=\"rev-win\">—</div>"
-                + "<div class=\"rev-need\">編成データ未登録</div></div>";
+                + "<div class=\"rev-need\">編成未登録</div></div>";
             }
             var needHtml;
             if (r.need === 0) {
-              needHtml = "<b>そのまま</b><br>敵疲労度0%で80%以上";
+              needHtml = "<b>そのまま</b><br>疲労0%で80%以上";
             } else if (r.need >= 80) {
               needHtml = "80%到達は困難";
             } else if (job.side === "defense") {
-              needHtml = "敵疲労度<b>" + (r.need * 1.25) + "%</b>（" + r.need + "部隊分）で80%"
-                + "<br>あと敵" + r.need + "部隊分";
+              needHtml = "敵疲労<b>" + (r.need * 1.25) + "%</b>で80%"
+                + "<br>" + r.need + "部隊分";
             } else {
               var rest = r.need - job.sliderSquads;
-              needHtml = "敵疲労度<b>" + (r.need * 1.25) + "%</b>（" + r.need + "部隊分）で80%"
+              needHtml = "敵疲労<b>" + (r.need * 1.25) + "%</b>で80%"
                 + (rest > 0 ? "<br>あと" + rest + "部隊分" : "<br>到達済み");
             }
             return "<div class=\"rev-row\">" + head
@@ -3521,7 +3521,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         if (!compA) {
         fwdComputed = false;
         fwdListEl.innerHTML = "";
-        fwdStatusEl.textContent = "この部隊は編成データ未登録のため計算できません";
+        fwdStatusEl.textContent = "この部隊は編成未登録のため計算できません";
         return;
         }
         var guilds = [];
@@ -3636,18 +3636,18 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         if (r.noComp) {
         html += "<div class=\"rev-row\">" + head
         + "<div class=\"rev-win\">—</div>"
-        + "<div class=\"rev-need\">編成データ未登録</div></div>";
+        + "<div class=\"rev-need\">編成未登録</div></div>";
         return;
         }
         var needHtml, needTxt;
         if (r.need === 0) {
-        needHtml = "<b>そのまま</b><br>疲労度0%で80%以上";
+        needHtml = "<b>そのまま</b><br>疲労0%で80%以上";
         needTxt = "";
         } else if (r.need >= 80) {
         needHtml = "80%到達は困難";
         needTxt = " 80%困難";
         } else {
-        needHtml = "相手疲労度<b>" + (r.need * 1.25) + "%</b>（" + r.need + "部隊分）で80%";
+        needHtml = "相手疲労<b>" + (r.need * 1.25) + "%</b>で80%<br>" + r.need + "部隊分";
         needTxt = " 疲" + (r.need * 1.25) + "%→80%";
         }
         html += "<div class=\"rev-row\">" + head
