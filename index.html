@@ -385,6 +385,9 @@
       .ace-char-name { display: block; font-weight: 800; font-size: .98rem; }
       .ace-char-meta { display: block; font-size: .8rem; color: var(--ink-soft); margin-top: 2px; }
       .ace-detail { margin-top: 14px; }
+      .ace-char-item { display: flex; flex-direction: column; }
+      .ace-inline-detail { margin: 2px 0 6px; padding: 12px 12px 4px; border: 1.5px solid #b3543f; border-top: none; border-radius: 0 0 12px 12px; background: rgba(179,84,63,.05); }
+      .ace-inline-detail .ace-detail-h { margin-bottom: 2px; }
       .ace-detail-h { margin: 0 0 10px; font-size: 1rem; font-weight: 800; }
       .ace-squad { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--bg); }
       .ace-squad-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -1262,7 +1265,7 @@
           <span class="note">属性で部隊検索</span>
         </div>
         <div class="card ace-card">
-          <p class="ace-lead">属性を選ぶと、今アップされている全データ（マルさん含む）の中で、その属性のキャラが部隊内最強になっている部隊を、キャラ名（肩書き付き）で一覧表示します。キャラを選ぶと部隊一覧が出て、📷で構成スクショが見られます。各部隊の特徴分析はアコーディオンで開けます。自分が育てている部隊の最強キャラが、他の部隊ではどう編成されているかの参考にしてください。※部隊戦力1,000万以上・最強キャラの戦力500万以上の部隊だけを表示しています。</p>
+          <p class="ace-lead">属性を選ぶと、今アップされている全データ（マルさん含む）の中で、その属性のキャラが部隊内最強になっている部隊を、キャラ名（肩書き付き）で一覧表示します。キャラを選ぶと、そのカードの直下にアコーディオンで部隊一覧が開きます（もう一度押すと閉じます）。各部隊の特徴分析はアコーディオンで開けます。自分が育てている部隊の最強キャラが、他の部隊ではどう編成されているかの参考にしてください。※部隊戦力1,000万以上・最強キャラの戦力500万以上の部隊だけを表示しています。</p>
           <div class="ace-attrs" id="aceAttrs">
             <button type="button" class="ace-attr-btn" data-ace-attr="闇">🌑 闇</button>
             <button type="button" class="ace-attr-btn" data-ace-attr="緑">🌿 緑</button>
@@ -5413,48 +5416,54 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             detailEl.innerHTML = "";
             return;
           }
+          detailEl.innerHTML = "";
+          function aceDetailHtml(name) {
+            var squads = byChar[name];
+            return '<div class="ace-inline-detail"><h3 class="ace-detail-h">' + escHtml(name) + ' が最強の部隊（戦力順）</h3>'
+              + squads.map(function (e, i) {
+                var analysis = aceSquadAnalysis(e.comp, e.ace);
+                if (e.dupOthers && e.dupOthers.length) {
+                  analysis.push("※ " + e.dupOthers.map(function (o) {
+                    return o.guild + "・" + o.member + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
+                  }).join("、") + "も同じ部隊あります");
+                }
+                if (e.orderDiffOthers && e.orderDiffOthers.length) {
+                  analysis.push("※ " + e.orderDiffOthers.map(function (o) {
+                    return o.guild + "・" + o.member + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
+                  }).join("、") + "も同じキャラ構成ですが、並び順が違います");
+                }
+                return '<div class="ace-squad">'
+                  + '<div class="ace-squad-head"><span class="ace-squad-who">' + escHtml(e.guild) + '・' + escHtml(e.member) + '</span>'
+                  + '<span class="ace-squad-meta">部隊 ' + fmtNum(Math.round(e.squadTotal)) + '万／このキャラ ' + fmtNum(Math.round(e.ace.power)) + '万</span>'
+                  + '</div>'
+                  + aceSquadThumbsHtml(e.comp)
+                  + '<div class="ace-acc"><button type="button" class="ace-acc-btn" data-ace-acc="' + i + '" aria-expanded="false">▶ 特徴分析</button>'
+                  + '<div class="ace-acc-body"><ul>' + analysis.map(function (ln) { return '<li>' + escHtml(ln) + '</li>'; }).join("") + '</ul></div></div>'
+                  + '</div>';
+              }).join("") + '</div>';
+          }
           listEl.innerHTML = '<div class="ace-char-list">' + order.map(function (name, i) {
             var top = byChar[name][0];
-            var cls = name === aceCharSel ? "ace-char-btn active" : "ace-char-btn";
-            return '<button type="button" class="' + cls + '" data-ace-char="' + i + '">'
+            var open = name === aceCharSel;
+            var cls = open ? "ace-char-btn active" : "ace-char-btn";
+            return '<div class="ace-char-item"><button type="button" class="' + cls + '" data-ace-char="' + i + '" aria-expanded="' + (open ? "true" : "false") + '">'
               + charIconHtml(top.ace.card)
               + '<span class="ace-char-text"><span class="ace-char-name">' + escHtml(name) + '</span>'
-              + '<span class="ace-char-meta">最強 ' + fmtNum(Math.round(top.ace.power)) + '万（' + escHtml(top.guild) + '・' + escHtml(top.member) + '）／' + byChar[name].length + '部隊</span></span>'
-              + '</button>';
+              + '<span class="ace-char-meta">最強 ' + fmtNum(Math.round(top.ace.power)) + '万（' + escHtml(top.guild) + '・' + escHtml(top.member) + '）／' + byChar[name].length + '部隊' + (open ? '　▲ 閉じる' : '　▼ 部隊を見る') + '</span></span>'
+              + '</button>'
+              + (open ? aceDetailHtml(name) : "")
+              + '</div>';
           }).join("") + '</div>';
           listEl.querySelectorAll("[data-ace-char]").forEach(function (btn) {
             btn.addEventListener("click", function () {
-              aceCharSel = order[Number(btn.getAttribute("data-ace-char"))];
+              var name = order[Number(btn.getAttribute("data-ace-char"))];
+              aceCharSel = (aceCharSel === name) ? null : name;
               renderAceSearch();
-              var d = document.getElementById("aceDetail");
-              if (d) d.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              var b = listEl.querySelector('[data-ace-char="' + btn.getAttribute("data-ace-char") + '"]');
+              if (b) b.scrollIntoView({ behavior: "smooth", block: "nearest" });
             });
           });
-          if (!aceCharSel || !byChar[aceCharSel]) { detailEl.innerHTML = ""; return; }
-          var squads = byChar[aceCharSel];
-          detailEl.innerHTML = '<h3 class="ace-detail-h">' + escHtml(aceCharSel) + ' が最強の部隊（戦力順）</h3>'
-            + squads.map(function (e, i) {
-              var analysis = aceSquadAnalysis(e.comp, e.ace);
-              if (e.dupOthers && e.dupOthers.length) {
-                analysis.push("※ " + e.dupOthers.map(function (o) {
-                  return o.guild + "・" + o.member + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
-                }).join("、") + "も同じ部隊あります");
-              }
-              if (e.orderDiffOthers && e.orderDiffOthers.length) {
-                analysis.push("※ " + e.orderDiffOthers.map(function (o) {
-                  return o.guild + "・" + o.member + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
-                }).join("、") + "も同じキャラ構成ですが、並び順が違います");
-              }
-              return '<div class="ace-squad">'
-                + '<div class="ace-squad-head"><span class="ace-squad-who">' + escHtml(e.guild) + '・' + escHtml(e.member) + '</span>'
-                + '<span class="ace-squad-meta">部隊 ' + fmtNum(Math.round(e.squadTotal)) + '万／このキャラ ' + fmtNum(Math.round(e.ace.power)) + '万</span>'
-                + '</div>'
-                + aceSquadThumbsHtml(e.comp)
-                + '<div class="ace-acc"><button type="button" class="ace-acc-btn" data-ace-acc="' + i + '" aria-expanded="false">▶ 特徴分析</button>'
-                + '<div class="ace-acc-body"><ul>' + analysis.map(function (ln) { return '<li>' + escHtml(ln) + '</li>'; }).join("") + '</ul></div></div>'
-                + '</div>';
-            }).join("");
-          detailEl.querySelectorAll("[data-ace-acc]").forEach(function (btn) {
+          listEl.querySelectorAll("[data-ace-acc]").forEach(function (btn) {
             btn.addEventListener("click", function () {
               var acc = btn.closest(".ace-acc");
               var open = acc.classList.toggle("open");
