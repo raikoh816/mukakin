@@ -795,10 +795,17 @@
       .modal-actions { display: flex; gap: 10px; margin-top: 18px; align-items: center; position: sticky; bottom: 0; background: #fffdf6; padding: 12px 0 18px; border-top: 1px solid rgba(200, 171, 99, .45); z-index: 1; }
       .up-events { margin: 2px 0 4px; }
       .modal-card .up-ev { display: inline-flex; align-items: center; gap: 5px; margin: 0 16px 0 0; font-weight: 400; font-size: .95rem; cursor: pointer; }
-      .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; }
-      .scout-line.has-img { cursor: pointer; }
-      .scout-line.has-img:active { background: rgba(200, 171, 99, .18); }
-      .scout-line .img-mark { float: right; opacity: .65; font-size: .85rem; }
+      .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; cursor: pointer; }
+      .scout-line:active { background: rgba(200, 171, 99, .18); }
+      .scout-line .img-mark { float: right; opacity: .8; font-size: .95rem; background: none; border: none; padding: 2px 4px; margin-left: 6px; cursor: pointer; font-family: inherit; }
+      .scout-line .toggle-mark { float: right; opacity: .55; font-size: .75rem; padding-top: 3px; margin-left: 2px; }
+      /* 対戦相手データ直下アコーディオン（平井さん 2026-12-17）: 行タップで部隊6人アイコン表示。
+         スクショポップアップは📷ボタンとして残す（元のスクショ確認用）。悪かったら戻す前提の試行。 */
+      .scout-acc { display: none; padding: 4px 2px 10px; border-bottom: 1px solid #e5d9bd; }
+      .scout-acc.open { display: block; }
+      .scout-acc-squad { margin-top: 8px; }
+      .scout-acc-head { font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+      .scout-acc-none { font-size: .82rem; opacity: .75; margin-top: 8px; }
       .upd-mark { float: right; font-size: .72rem; opacity: .65; margin-right: 4px; padding-top: 2px; }
       #scoutImgModal { background: rgba(20, 12, 4, .35); }
       .scout-img-card { max-width: min(94vw, 560px); background: rgba(255, 253, 246, .7); }
@@ -4361,7 +4368,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             grid += "</div>";
           }
           scoutGuildsEl.innerHTML = "<p class=\"scout-head-big\">登録済みギルド</p>"
-            + "<p class=\"scout-head-note\">ギルドを選ぶとデータ表示（📷の行はタップで元のスクショ）</p>"
+            + "<p class=\"scout-head-note\">ギルドを選ぶとデータ表示（行タップで部隊編成、📷で元のスクショ）</p>"
             + "<div class=\"scout-tabs\">" + tabBtn("野望", "同鯖内対戦") + tabBtn("統一", "他鯖含む対戦") + tabBtn("自ギルド", "無課金の逆襲") + "</div>"
             + grid
             + (scoutTab === "自ギルド" ? "<p class=\"scout-head-note\">※ 2,000万超えの部隊が無い人は、最高の部隊だけ表示しています。</p>" : "");
@@ -4394,8 +4401,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               var ud = new Date(r.updated);
               if (!isNaN(ud)) updMark = "<span class=\"upd-mark\">" + (ud.getMonth() + 1) + "/" + ud.getDate() + "</span>";
             }
-            if (r.img) return "<div class=\"scout-line has-img\" data-scout-img=\"" + escHtml(r.img) + "\" data-scout-member=\"" + escHtml(r.member || r.short || "") + "\">" + escHtml(lines[i]) + updMark + "<span class=\"img-mark\">📷</span></div>";
-            return "<div class=\"scout-line\">" + escHtml(lines[i]) + updMark + "</div>";
+            var imgBtn = r.img ? "<button type=\"button\" class=\"img-mark\" data-scout-img=\"" + escHtml(r.img) + "\" data-scout-member=\"" + escHtml(r.member || r.short || "") + "\" aria-label=\"元のスクショを見る\">📷</button>" : "";
+            return "<div class=\"scout-item\"><div class=\"scout-line\" data-scout-toggle=\"" + i + "\" role=\"button\" aria-expanded=\"false\">" + escHtml(lines[i]) + imgBtn + updMark + "<span class=\"toggle-mark\">▼</span></div>"
+              + "<div class=\"scout-acc\" data-scout-acc=\"" + i + "\"></div></div>";
           }).join("");
           html += "<div class=\"scout-copy-row\">" + msgs.map(function (m, i) {
             return "<button class=\"btn-sub\" type=\"button\" data-scout-copy=\"" + i + "\">" + (i + 1) + "通目をコピー</button>";
@@ -4410,6 +4418,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           var oldH = panel.offsetHeight;
           inner.innerHTML = html;
           panel._msgs = msgs;
+          panel._rows = sortedRows;
+          panel._guild = g.guild;
           if (dir && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             panel.style.height = "auto";
             var newH = panel.offsetHeight;
@@ -4579,11 +4589,53 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           scoutImgIdx = (scoutImgIdx + 1) % scoutImgList.length;
           showScoutImg(1);
         });
+        /* 対戦相手データ直下アコーディオンの中身（平井さん 2026-12-17）:
+           編成データ（compositions.json）から各部隊の6人アイコンを遅延生成する。
+           アイコン画像は既存のicons.json遅延読み込みを共用し軽量維持。 */
+        function scoutFillAcc(acc, tog) {
+          var panel = tog.closest ? tog.closest(".scout-panel") : null;
+          var rows = panel ? panel._rows : null;
+          var r = rows ? rows[Number(tog.getAttribute("data-scout-toggle"))] : null;
+          if (!r) return;
+          if (typeof analysisData === "undefined" || !analysisData) {
+            acc.innerHTML = "<div class=\"scout-acc-none\">編成データを読み込み中…</div>";
+            if (typeof loadAnalysisData === "function") loadAnalysisData();
+            var tries = 0;
+            (function retry() {
+              if (acc.getAttribute("data-filled")) return;
+              if (typeof analysisData !== "undefined" && analysisData) { scoutFillAcc(acc, tog); return; }
+              if (++tries < 40) setTimeout(retry, 250);
+              else acc.innerHTML = "<div class=\"scout-acc-none\">編成データを読み込めませんでした。📷でスクショを確認してください。</div>";
+            })();
+            return;
+          }
+          acc.setAttribute("data-filled", "1");
+          var guild = panel._guild || "";
+          acc.innerHTML = (r.squads || []).map(function (sq) {
+            var comp = (typeof findComp === "function") ? findComp(guild, r.member, sq.t) : null;
+            var head = "<div class=\"scout-acc-head\">" + fmtNum(sq.t) + "万の部隊（" + escHtml(sq.a || "") + "・最強" + fmtNum(sq.p) + "万）</div>";
+            if (!comp || typeof aceSquadThumbsHtml !== "function") return "<div class=\"scout-acc-squad\">" + head + "<div class=\"scout-acc-none\">編成データがありません。📷でスクショを確認してください。</div></div>";
+            return "<div class=\"scout-acc-squad\">" + head + aceSquadThumbsHtml(comp) + "</div>";
+          }).join("");
+        }
         scoutEl.addEventListener("click", function (ev) {
           var t = ev.target;
           if (!t || !t.getAttribute) return;
           var imgLine = t.closest ? t.closest("[data-scout-img]") : null;
           if (imgLine) { openScoutImg(imgLine.getAttribute("data-scout-img"), imgLine.getAttribute("data-scout-member")); return; }
+          var tog = t.closest ? t.closest("[data-scout-toggle]") : null;
+          if (tog) {
+            var item = tog.closest(".scout-item");
+            var acc = item ? item.querySelector(".scout-acc") : null;
+            if (!acc) return;
+            var willOpen = !acc.classList.contains("open");
+            acc.classList.toggle("open", willOpen);
+            tog.setAttribute("aria-expanded", willOpen ? "true" : "false");
+            var mark = tog.querySelector(".toggle-mark");
+            if (mark) mark.textContent = willOpen ? "▲" : "▼";
+            if (willOpen && !acc.getAttribute("data-filled")) scoutFillAcc(acc, tog);
+            return;
+          }
           var k = t.getAttribute("data-scout-copy");
           if (k === null) return;
           var card = t.closest ? t.closest(".scout-panel") : null;
