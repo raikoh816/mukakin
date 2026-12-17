@@ -391,6 +391,18 @@
       .ace-squad-who { font-weight: 800; }
       .ace-squad-meta { font-size: .82rem; color: var(--ink-soft); }
       .ace-img-btn { margin-left: auto; font: inherit; font-weight: 700; font-size: .85rem; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #c8ab63; background: #fff8e6; color: #7a4b12; cursor: pointer; }
+.ace-thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 10px; }
+      .ace-thumb { min-width: 0; text-align: center; }
+      .ace-thumb-frame { position: relative; border: 2.5px solid #999; border-radius: 8px; overflow: hidden; background: rgba(120,84,50,.12); aspect-ratio: 13 / 16; }
+      .ace-thumb-frame.attr-dark { border-color: #7b5ea7; box-shadow: inset 0 0 0 1px rgba(123,94,167,.5); }
+      .ace-thumb-frame.attr-green { border-color: #4d9b5f; box-shadow: inset 0 0 0 1px rgba(77,155,95,.5); }
+      .ace-thumb-frame.attr-light { border-color: #d9a441; box-shadow: inset 0 0 0 1px rgba(217,164,65,.55); }
+      .ace-thumb-icon { width: 100%; height: 100%; display: block; object-fit: cover; object-position: top center; }
+      .ace-thumb-empty { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); font-size: .65rem; }
+      .ace-thumb-lv { position: absolute; top: 0; left: 0; padding: 1px 4px; border-radius: 0 0 6px 0; background: rgba(0,0,0,.62); color: #fff; font-size: .6rem; font-weight: 800; line-height: 1.35; }
+      .ace-thumb-stars { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0; background: rgba(0,0,0,.55); color: #ffd94d; font-size: .58rem; letter-spacing: .5px; line-height: 1.3; white-space: nowrap; overflow: hidden; }
+      .ace-thumb-power { margin-top: 2px; font-size: .66rem; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; }
+      .ace-thumb-pos { font-size: .58rem; color: var(--ink-soft); line-height: 1.2; }
       .ace-acc { margin-top: 10px; border-top: 1px dashed var(--card-edge); padding-top: 8px; }
       .ace-acc-btn { font: inherit; font-weight: 700; font-size: .88rem; background: none; border: none; color: #b3543f; cursor: pointer; padding: 4px 0; }
       .ace-acc-body { display: none; font-size: .88rem; line-height: 1.75; color: var(--ink); padding-top: 6px; }
@@ -5356,6 +5368,26 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           });
           return deduped;
         }
+/* 部隊カードの6人サムネイル（平井さん 2026-12-17）: 構成画像を開かなくても編成が見えるよう、
+           アイコン横並び＋属性色枠＋Lv・星・戦力を再現する。アイコンは既存の遅延読み込みを共用し軽量維持。
+           詳しく見たい時用に構成画像ボタンは残す。 */
+        function aceSquadThumbsHtml(comp) {
+          if (!comp || !comp.chars || !comp.chars.length) return "";
+          var attrCls = { "闇": "attr-dark", "緑": "attr-green", "光": "attr-light" };
+          return '<div class="ace-thumbs">' + comp.chars.map(function (ch, idx) {
+            var stars = (ch.stars == null ? "" : ("★★★★★".slice(0, Math.max(0, Math.min(5, ch.stars))) || "☆"));
+            var title = escHtml(ch.name || "") + (ch.attr ? "（" + escHtml(ch.attr) + "）" : "");
+            return '<div class="ace-thumb" title="' + title + '">'
+              + '<div class="ace-thumb-frame ' + (attrCls[ch.attr] || "") + '">'
+              + (ch.card ? charIconHtml(ch.card, "ace-thumb-icon") : '<span class="ace-thumb-empty">?</span>')
+              + (ch.lv ? '<span class="ace-thumb-lv">Lv' + escHtml(String(ch.lv)) + '</span>' : "")
+              + (stars ? '<span class="ace-thumb-stars">' + stars + '</span>' : "")
+              + '</div>'
+              + '<div class="ace-thumb-power">' + fmtNum(Math.round(ch.power || 0)) + '万</div>'
+              + '<div class="ace-thumb-pos">' + (idx + 1) + (idx >= 4 ? "・控え" : "") + '</div>'
+              + '</div>';
+          }).join("") + '</div>';
+        }
         function renderAceSearch() {
           var listEl = document.getElementById("aceCharList");
           var detailEl = document.getElementById("aceDetail");
@@ -5419,6 +5451,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
                 + '<span class="ace-squad-meta">部隊 ' + fmtNum(Math.round(e.squadTotal)) + '万／このキャラ ' + fmtNum(Math.round(e.ace.power)) + '万</span>'
                 + (e.img ? '<button type="button" class="ace-img-btn" data-ace-img="' + i + '">📷 構成画像</button>' : '<span class="ace-squad-meta">画像なし</span>')
                 + '</div>'
+                + aceSquadThumbsHtml(e.comp)
                 + '<div class="ace-acc"><button type="button" class="ace-acc-btn" data-ace-acc="' + i + '" aria-expanded="false">▶ 特徴分析</button>'
                 + '<div class="ace-acc-body"><ul>' + analysis.map(function (ln) { return '<li>' + escHtml(ln) + '</li>'; }).join("") + '</ul></div></div>'
                 + '</div>';
