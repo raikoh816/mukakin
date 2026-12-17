@@ -1281,7 +1281,7 @@
           <span class="note">理想編成ランキング</span>
         </div>
         <div class="card ace-card">
-          <p class="ace-lead">属性とキャラを選ぶと、そのキャラを軸にした理想の部隊編成を、りふぁがカードDBから組み立ててランキング表示します。実在する強い部隊の紹介ではなく、キースキルの噛み合い・役割カバー・属性・並び順（前衛／控えの順番まで）から選び抜いた「こう組むと強い」という提案編成です。自分が育てているキャラの完成形と、次に取るべき・育てるべき相方の参考にしてください。軸キャラの星数（凸数）も選べます。完凸でないと入場・オート・復讐系などの発動率が下がって連鎖の確実性が変わり、Lv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合もあるため、星数によって推奨ランキングも変わります。※新キャラの追加や分析アルゴリズムの更新、データの蓄積によって推奨ランキングが変わる可能性があります。</p>
+          <p class="ace-lead">属性とSSRキャラを選ぶと、そのキャラを軸にした理想の部隊編成を、りふぁがカードDBから組み立ててランキング表示します。実在する強い部隊の紹介ではなく、キースキルの噛み合い・役割カバー・属性・並び順（前衛／控えの順番まで）から選び抜いた「こう組むと強い」という提案編成です。自分が育てているキャラの完成形と、次に取るべき・育てるべき相方の参考にしてください。軸キャラの星数（凸数）も選べます。完凸でないと入場・オート・復讐系などの発動率が下がって連鎖の確実性が変わり、Lv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合もあるため、星数によって推奨ランキングも変わります。※新キャラの追加や分析アルゴリズムの更新、データの蓄積によって推奨ランキングが変わる可能性があります。</p>
           <div class="ace-attrs" id="recoAttrs">
             <button type="button" class="ace-attr-btn" data-reco-attr="闇">🌑 闇</button>
             <button type="button" class="ace-attr-btn" data-reco-attr="緑">🌿 緑</button>
@@ -6332,7 +6332,7 @@ if (typeof loadAnalysisData === "function") loadAnalysisData();
 return;
 }
 var chars = recoPool().filter(function (c) {
-return c.attr === recoAttrSel && (c.rarity === "SSR" || c.rarity === "SR");
+return c.attr === recoAttrSel && c.rarity === "SSR"; /* 軸キャラ選択はSSRのみ（HIRAI 2026-12-17） */
 });
 chars.sort(function (a, b) {
 return b.obs.strong - a.obs.strong || b.quality - a.quality;
