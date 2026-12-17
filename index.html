@@ -674,8 +674,15 @@
       .timer-stars { display:flex; gap:8px; margin:0 0 12px; }
       .timer-star-btn { flex:1 1 0; min-width:0; min-height:48px; border-radius:12px; border:1.5px solid var(--line,#d8c9a3); background:transparent; color:inherit; font:inherit; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
       .timer-star-btn.is-active { background:#b3543f; border-color:#b3543f; color:#fff; }
-      .timer-inputs { display:flex; align-items:center; justify-content:center; gap:6px; margin:0 0 6px; font-weight:700; }
-      .timer-inputs input { width:72px; min-height:44px; text-align:center; font:inherit; font-size:1.15rem; font-weight:800; border-radius:10px; border:1.5px solid var(--line,#d8c9a3); background:transparent; color:inherit; }
+      .timer-inputs { display:flex; align-items:flex-start; justify-content:center; gap:10px; margin:0 0 8px; font-weight:700; }
+      .timer-inputs > label { padding-top:11px; }
+      .timer-field { display:flex; flex-direction:column; gap:6px; }
+      .timer-field-top { display:flex; align-items:center; gap:6px; }
+      .timer-inputs input { width:72px; min-height:44px; text-align:center; font:inherit; font-size:1.15rem; font-weight:800; border-radius:10px; border:1.5px solid var(--line,#d8c9a3); background:transparent; color:inherit; box-sizing:border-box; }
+      .timer-step-row { display:flex; gap:6px; width:72px; }
+      .timer-step-btn { flex:1 1 0; min-width:0; min-height:40px; border-radius:10px; border:1.5px solid #b3543f; background:transparent; color:#b3543f; font:inherit; font-size:1.15rem; font-weight:800; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+      .timer-step-btn:active { background:#b3543f; color:#fff; }
+      .timer-bar-step { width:auto; min-width:64px; padding:0 8px; font-size:.88rem; white-space:nowrap; }
       .timer-result { text-align:center; font-size:1.25rem; font-weight:900; margin:10px 0; line-height:1.6; white-space:pre-line; }
       .timer-copy-row { text-align:center; margin:0; }
       .pred-desc { margin: 0 0 14px; font-size: .82rem; color: var(--ink-soft); text-align: center; }
@@ -1172,13 +1179,29 @@
           </div>
           <div class="timer-inputs">
             <label for="timerMin">残り</label>
-            <input type="number" id="timerMin" min="0" max="45" step="1" value="12" inputmode="numeric"><span>分</span>
-            <input type="number" id="timerSec" min="0" max="59" step="1" value="34" inputmode="numeric"><span>秒</span>
+            <div class="timer-field">
+              <div class="timer-field-top">
+                <input type="number" id="timerMin" min="0" max="45" step="1" value="12" inputmode="numeric"><span>分</span>
+              </div>
+              <div class="timer-step-row">
+                <button type="button" class="timer-step-btn" id="timerMinMinus" aria-label="残り時間を1分減らす">−</button>
+                <button type="button" class="timer-step-btn" id="timerMinPlus" aria-label="残り時間を1分増やす">＋</button>
+              </div>
+            </div>
+            <div class="timer-field">
+              <div class="timer-field-top">
+                <input type="number" id="timerSec" min="0" max="59" step="1" value="34" inputmode="numeric"><span>秒</span>
+              </div>
+              <div class="timer-step-row">
+                <button type="button" class="timer-step-btn" id="timerSecMinus" aria-label="残り時間を1秒減らす">−</button>
+                <button type="button" class="timer-step-btn" id="timerSecPlus" aria-label="残り時間を1秒増やす">＋</button>
+              </div>
+            </div>
           </div>
           <div class="fatigue-slider">
-            <button type="button" class="fatigue-step" id="timerMinus" aria-label="残り時間を10秒減らす">−</button>
+            <button type="button" class="fatigue-step timer-bar-step" id="timerMinus" aria-label="残り時間を10秒減らす">−10秒</button>
             <input type="range" class="fatigue-range" id="timerRange" min="0" max="2700" step="1" value="754" aria-label="残り時間（45分から0秒）">
-            <button type="button" class="fatigue-step" id="timerPlus" aria-label="残り時間を10秒増やす">＋</button>
+            <button type="button" class="fatigue-step timer-bar-step" id="timerPlus" aria-label="残り時間を10秒増やす">＋10秒</button>
           </div>
           <p class="timer-result" id="timerResult"></p>
           <p class="timer-copy-row"><button class="btn-sub" id="timerCopyBtn" type="button">ギルチャ用にコピー</button></p>
@@ -6837,6 +6860,10 @@ renderRecoSquads();
       minEl.addEventListener('change',fromInputs); secEl.addEventListener('change',fromInputs);
       document.getElementById('timerMinus').addEventListener('click',function(){ total-=10; render(); });
       document.getElementById('timerPlus').addEventListener('click',function(){ total+=10; render(); });
+      document.getElementById('timerMinMinus').addEventListener('click',function(){ total-=60; render(); });
+      document.getElementById('timerMinPlus').addEventListener('click',function(){ total+=60; render(); });
+      document.getElementById('timerSecMinus').addEventListener('click',function(){ total-=1; render(); });
+      document.getElementById('timerSecPlus').addEventListener('click',function(){ total+=1; render(); });
       copyBtn.addEventListener('click',function(){
         var t=text(), done=function(){ copyBtn.textContent='コピーしました！'; setTimeout(function(){ copyBtn.textContent='ギルチャ用にコピー'; },1600); };
         var fallback=function(){
