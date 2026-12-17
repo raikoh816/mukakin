@@ -12462,244 +12462,6 @@
     ]
    }
   ],
-  "無課金の逆襲|アノリュー": [
-   {
-    "total": 3101,
-    "chars": [
-     {
-      "card": "SSR_honda_minami_summer_sister_fight.webp",
-      "name": "本田美波「真夏の姉妹ゲンカ」",
-      "rarity": "SSR",
-      "attr": "光",
-      "stars": 4,
-      "lv": 191,
-      "power": 1555.0
-     },
-     {
-      "card": "SSR_mikage_meisa_tonights_last_target.webp",
-      "name": "美影メイサ「今宵最後のターゲット」",
-      "rarity": "SSR",
-      "attr": "闇",
-      "stars": 0,
-      "lv": 175,
-      "power": 825.0
-     },
-     {
-      "card": "SSR_aoki_shoko_hungry_meeting.webp",
-      "name": "蒼木祥子「空腹の待ち合わせ」",
-      "rarity": "SSR",
-      "attr": "闇",
-      "stars": 4,
-      "lv": 58,
-      "power": 286.0
-     },
-     {
-      "card": "SSR_kurosawa_anna_misleading_liePNG.webp",
-      "name": "黒澤アンナ「心を惑わす嘘」",
-      "rarity": "SSR",
-      "attr": "緑",
-      "stars": 0,
-      "lv": 101,
-      "power": 92.0
-     },
-     {
-      "card": "SSR_mochizuki_nayuta_first_love.webp",
-      "name": "望月那由多「ファースト・ラブ」",
-      "rarity": "SSR",
-      "attr": "緑",
-      "stars": 0,
-      "lv": 101,
-      "power": 74.0
-     },
-     {
-      "card": "SSR_miyamoto_renji_watching_father.webp",
-      "name": "宮本蓮士「見ててくれよ、親父」",
-      "rarity": "SSR",
-      "attr": "光",
-      "stars": 0,
-      "lv": 115,
-      "power": 269.0
-     }
-    ]
-   },
-   {
-    "total": 89,
-    "chars": [
-     {
-      "card": "SSR_miyamoto_renji_ashioto.webp",
-      "name": "宮本蓮士「聴きなれた足音」",
-      "rarity": "SSR",
-      "attr": "闇",
-      "stars": 0,
-      "lv": 1,
-      "power": 16.0
-     },
-     {
-      "card": "SSR_yoko_flight.webp",
-      "name": "ヨーコ「フライトの前に」",
-      "rarity": "SSR",
-      "attr": "闇",
-      "stars": 0,
-      "lv": 1,
-      "power": 17.0
-     },
-     {
-      "card": "SSR_kurosawa_anna_secret_meeting.webp",
-      "name": "黒澤アンナ「密室のミーティング」",
-      "rarity": "SSR",
-      "attr": "闇",
-      "stars": 2,
-      "lv": 4,
-      "power": 32.0
-     },
-     {
-      "card": "SR_hourly_erihana_sister_in_flames.webp",
-      "name": "鳳梨 絵理華「炎と共に消えた姉」",
-      "rarity": "SR",
-      "attr": "緑",
-      "stars": 1,
-      "lv": 1,
-      "power": 11.0
-     },
-     {
-      "card": "SR_nescoural_coral_guardian.webp",
-      "name": "ネスコーラル「サンゴの海の守り神」",
-      "rarity": "SR",
-      "attr": "闇",
-      "stars": 0,
-      "lv": 1,
-      "power": 4.8
-     },
-     {
-      "card": "SR_sakakibara_daichi_cunning_yakuza.webp",
-      "name": "榊原 大地「器用に生きる曲者ヤクザ」",
-      "rarity": "SR",
-      "attr": "光",
-      "stars": 3,
-      "lv": 1,
-      "power": 8.8
-     }
-    ]
-   },
-   {
-    "total": 89,
-    "chars": [
-     {
-      "card": "SR_tachibana_yui_kendo_girl.webp",
-      "name": "橘 結衣「天真爛漫な剣道女子」",
-      "rarity": "SR",
-      "attr": "光",
-      "stars": 4,
-      "lv": 28,
-      "power": 24.0
-     },
-     {
-      "card": "SR_honda_minami_young_ace.webp",
-      "name": "本田 美波「神奈川県警の若きエース」",
-      "rarity": "SR",
-      "attr": "光",
-      "stars": 0,
-      "lv": 1,
-      "power": 8.1
-     },
-     {
-      "card": "SR_banisher_punishment.webp",
-      "name": "バニッシャー「悪い子にはお仕置を」",
-      "rarity": "SR",
-      "attr": "緑",
-      "stars": 0,
-      "lv": 1,
-      "power": 12.0
-     },
-     {
-      "card": "SR_miyamoto_renji_dark_blade.webp",
-      "name": "宮本 蓮士「黒き刃を振るう青年」",
-      "rarity": "SR",
-      "attr": "闇",
-      "stars": 1,
-      "lv": 1,
-      "power": 8.9
-     },
-     {
-      "card": "SR_holycow_sacred_cow.webp",
-      "name": "ホーリーカウ「聖なる乳牛」",
-      "rarity": "SR",
-      "attr": "光",
-      "stars": 4,
-      "lv": 25,
-      "power": 18.0
-     },
-     {
-      "card": "SSR_tachibana_yui_senko_hanabi.webp",
-      "name": "橘結衣「線香花火の約束」",
-      "rarity": "SSR",
-      "attr": "光",
-      "stars": 0,
-      "lv": 1,
-      "power": 18.0
-     }
-    ]
-   },
-   {
-    "total": 47,
-    "chars": [
-     {
-      "card": "SR_mikage_meisa_hidden_blade.webp",
-      "name": "美影 メイサ「闇に舞う鳳梨の隠し刀」",
-      "rarity": "SR",
-      "attr": "緑",
-      "stars": 0,
-      "lv": 1,
-      "power": 5.3
-     },
-     {
-      "card": "SR_miyamoto_ryoko_caring_mother.webp",
-      "name": "宮本 涼子「家族思いの元ヤンドライバー」",
-      "rarity": "SR",
-      "attr": "緑",
-      "stars": 0,
-      "lv": 1,
-      "power": 9.2
-     },
-     {
-      "card": "SR_dreshat_whip_tail.webp",
-      "name": "ドレシャット「踊るシッポを鞭にして」",
-      "rarity": "SR",
-      "attr": "緑",
-      "stars": 0,
-      "lv": 1,
-      "power": 8.0
-     },
-     {
-      "card": "R_lamooma_sleepy_touch.webp",
-      "name": "ラムーマ「眠りに誘う触り心地」",
-      "rarity": "R",
-      "attr": "緑",
-      "stars": 0,
-      "lv": 1,
-      "power": 5.4
-     },
-     {
-      "card": "R_otsukimimi_autumn_appetite.webp",
-      "name": "オツキミミ「一年中食欲の秋」",
-      "rarity": "R",
-      "attr": "闇",
-      "stars": 4,
-      "lv": 1,
-      "power": 9.5
-     },
-     {
-      "card": "R_bracorone_unraveled_blade.webp",
-      "name": "ブラコロネ「ほどける刃で敵を切り裂く」",
-      "rarity": "R",
-      "attr": "闇",
-      "stars": 4,
-      "lv": 1,
-      "power": 9.4
-     }
-    ]
-   }
-  ],
   "無課金の逆襲|あきら": [
    {
     "total": 689,
@@ -24186,6 +23948,244 @@
       "stars": null,
       "lv": 80,
       "power": 53.0
+     }
+    ]
+   }
+  ],
+  "無課金の逆襲|カジノ": [
+   {
+    "total": 3120,
+    "chars": [
+     {
+      "card": "SSR_honda_minami_summer_sister_fight.webp",
+      "name": "本田美波「真夏の姉妹ゲンカ」",
+      "rarity": "SSR",
+      "attr": "光",
+      "stars": 4,
+      "lv": 191,
+      "power": 1555.0
+     },
+     {
+      "card": "SSR_mikage_meisa_tonights_last_target.webp",
+      "name": "美影メイサ「今宵最後のターゲット」",
+      "rarity": "SSR",
+      "attr": "闇",
+      "stars": 0,
+      "lv": 175,
+      "power": 825.0
+     },
+     {
+      "card": "SSR_aoki_shoko_hungry_meeting.webp",
+      "name": "蒼木祥子「空腹の待ち合わせ」",
+      "rarity": "SSR",
+      "attr": "闇",
+      "stars": 4,
+      "lv": 58,
+      "power": 286.0
+     },
+     {
+      "card": "SSR_kurosawa_anna_misleading_liePNG.webp",
+      "name": "黒澤アンナ「心を惑わす嘘」",
+      "rarity": "SSR",
+      "attr": "緑",
+      "stars": 2,
+      "lv": 101,
+      "power": 92.0
+     },
+     {
+      "card": "SSR_mochizuki_nayuta_first_love.webp",
+      "name": "望月那由多「ファースト・ラブ」",
+      "rarity": "SSR",
+      "attr": "緑",
+      "stars": 0,
+      "lv": 101,
+      "power": 74.0
+     },
+     {
+      "card": "SSR_miyamoto_renji_watching_father.webp",
+      "name": "宮本蓮士「見ててくれよ、親父」",
+      "rarity": "SSR",
+      "attr": "光",
+      "stars": 0,
+      "lv": 115,
+      "power": 269.0
+     }
+    ]
+   },
+   {
+    "total": 89,
+    "chars": [
+     {
+      "card": "SSR_miyamoto_renji_ashioto.webp",
+      "name": "宮本蓮士「聴きなれた足音」",
+      "rarity": "SSR",
+      "attr": "闇",
+      "stars": 0,
+      "lv": 1,
+      "power": 16.0
+     },
+     {
+      "card": "SSR_yoko_flight.webp",
+      "name": "ヨーコ「フライトの前に」",
+      "rarity": "SSR",
+      "attr": "闇",
+      "stars": 0,
+      "lv": 1,
+      "power": 17.0
+     },
+     {
+      "card": "SSR_kurosawa_anna_secret_meeting.webp",
+      "name": "黒澤アンナ「密室のミーティング」",
+      "rarity": "SSR",
+      "attr": "闇",
+      "stars": 2,
+      "lv": 4,
+      "power": 32.0
+     },
+     {
+      "card": "SR_hourly_erihana_sister_in_flames.webp",
+      "name": "鳳梨 絵理華「炎と共に消えた姉」",
+      "rarity": "SR",
+      "attr": "緑",
+      "stars": 1,
+      "lv": 1,
+      "power": 11.0
+     },
+     {
+      "card": "SR_nescoural_coral_guardian.webp",
+      "name": "ネスコーラル「サンゴの海の守り神」",
+      "rarity": "SR",
+      "attr": "闇",
+      "stars": 0,
+      "lv": 1,
+      "power": 4.8
+     },
+     {
+      "card": "SR_sakakibara_daichi_cunning_yakuza.webp",
+      "name": "榊原 大地「器用に生きる曲者ヤクザ」",
+      "rarity": "SR",
+      "attr": "光",
+      "stars": 3,
+      "lv": 1,
+      "power": 8.8
+     }
+    ]
+   },
+   {
+    "total": 89,
+    "chars": [
+     {
+      "card": "SR_tachibana_yui_kendo_girl.webp",
+      "name": "橘 結衣「天真爛漫な剣道女子」",
+      "rarity": "SR",
+      "attr": "光",
+      "stars": 4,
+      "lv": 28,
+      "power": 24.0
+     },
+     {
+      "card": "SR_honda_minami_young_ace.webp",
+      "name": "本田 美波「神奈川県警の若きエース」",
+      "rarity": "SR",
+      "attr": "光",
+      "stars": 0,
+      "lv": 1,
+      "power": 8.1
+     },
+     {
+      "card": "SR_banisher_punishment.webp",
+      "name": "バニッシャー「悪い子にはお仕置を」",
+      "rarity": "SR",
+      "attr": "緑",
+      "stars": 0,
+      "lv": 1,
+      "power": 12.0
+     },
+     {
+      "card": "SR_miyamoto_renji_dark_blade.webp",
+      "name": "宮本 蓮士「黒き刃を振るう青年」",
+      "rarity": "SR",
+      "attr": "闇",
+      "stars": 1,
+      "lv": 1,
+      "power": 8.9
+     },
+     {
+      "card": "SR_holycow_sacred_cow.webp",
+      "name": "ホーリーカウ「聖なる乳牛」",
+      "rarity": "SR",
+      "attr": "光",
+      "stars": 4,
+      "lv": 25,
+      "power": 18.0
+     },
+     {
+      "card": "SSR_tachibana_yui_senko_hanabi.webp",
+      "name": "橘結衣「線香花火の約束」",
+      "rarity": "SSR",
+      "attr": "光",
+      "stars": 0,
+      "lv": 1,
+      "power": 18.0
+     }
+    ]
+   },
+   {
+    "total": 47,
+    "chars": [
+     {
+      "card": "SR_mikage_meisa_hidden_blade.webp",
+      "name": "美影 メイサ「闇に舞う鳳梨の隠し刀」",
+      "rarity": "SR",
+      "attr": "緑",
+      "stars": 0,
+      "lv": 1,
+      "power": 5.3
+     },
+     {
+      "card": "SR_miyamoto_ryoko_caring_mother.webp",
+      "name": "宮本 涼子「家族思いの元ヤンドライバー」",
+      "rarity": "SR",
+      "attr": "緑",
+      "stars": 0,
+      "lv": 1,
+      "power": 9.2
+     },
+     {
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
+      "rarity": "SR",
+      "attr": "緑",
+      "stars": 0,
+      "lv": 1,
+      "power": 8.0
+     },
+     {
+      "card": "R_lamooma_sleepy_touch.webp",
+      "name": "ラムーマ「眠りに誘う触り心地」",
+      "rarity": "R",
+      "attr": "緑",
+      "stars": 0,
+      "lv": 1,
+      "power": 5.4
+     },
+     {
+      "card": "R_otsukimimi_autumn_appetite.webp",
+      "name": "オツキミミ「一年中食欲の秋」",
+      "rarity": "R",
+      "attr": "闇",
+      "stars": 4,
+      "lv": 1,
+      "power": 9.5
+     },
+     {
+      "card": "R_bracorone_unraveled_blade.webp",
+      "name": "ブラコロネ「ほどける刃で敵を切り裂く」",
+      "rarity": "R",
+      "attr": "闇",
+      "stars": 4,
+      "lv": 1,
+      "power": 9.4
      }
     ]
    }
