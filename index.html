@@ -659,14 +659,6 @@
       .collection-list li .col-count { display: block; font-family: "Zen Kaku Gothic New", sans-serif; font-size: .7rem; font-weight: 700; color: var(--gold); margin-top: 1px; }
       .collection-list li:not(.got) .col-count { color: var(--ink-soft); opacity: .7; }
 
-      .debuff-card { padding: 18px; text-align: left; min-height: 340px; }
-      .debuff-card h3 { margin: 0 0 4px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.05rem; text-align: center; }
-      .debuff-card .debuff-desc { margin: 0 0 14px; font-size: .82rem; color: var(--ink-soft); text-align: center; }
-      .debuff-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-      .debuff-row label { flex: none; width: 92px; font-size: .88rem; font-weight: 700; }
-      .debuff-row input[type="number"] { flex: none; width: 92px; padding: 8px 10px; border: 1px solid var(--card-edge); border-radius: 8px; background: var(--bg); color: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; }
-      .debuff-row .unit { flex: none; font-size: .88rem; color: var(--ink-soft); }
-      .debuff-row input[type="range"] { flex: 1; min-width: 0; accent-color: var(--vermillion); height: 28px; }
       /* 疲労度スライダー改善（平井さん 2026-12-17）: つまみ大きく、±ボタン、ドラッグ中は数値のみ */
       .fatigue-slider { display:flex; align-items:center; gap:8px; margin:2px 0 6px; }
       .fatigue-step { flex:none; width:44px; height:44px; border-radius:999px; border:1.5px solid #b3543f; background:transparent; color:#b3543f; font:inherit; font-size:1.3rem; font-weight:800; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
@@ -674,8 +666,6 @@
       input[type="range"].fatigue-range { flex:1; min-width:0; height:44px; margin:0; accent-color: var(--vermillion); touch-action: pan-y; cursor:pointer; }
       input[type="range"].fatigue-range::-webkit-slider-thumb { width:34px; height:34px; }
       input[type="range"].fatigue-range::-moz-range-thumb { width:34px; height:34px; }
-      .debuff-result { text-align: center; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.25rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
-      .debuff-result .minus { color: var(--vermillion); font-size: 1rem; }
       .pred-card { padding: 18px; text-align: left; min-height: 720px; }
       .pred-card h3 { margin: 0 0 4px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.05rem; text-align: center; }
       .pred-desc { margin: 0 0 14px; font-size: .82rem; color: var(--ink-soft); text-align: center; }
@@ -978,7 +968,6 @@
           <div class="menu-group-title">⚔ 戦闘</div>
           <div class="menu-tree">
             <button type="button" data-goto="scout-h">🔭 野望・統一対戦相手データ</button>
-            <button type="button" data-goto="debuff-h">🧮 デバフ計算機</button>
             <button type="button" data-goto="pred-h">🎯 勝負予想</button>
             <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
             <button type="button" data-goto="fwd-h">🧭 順引き勝敗予想</button>
@@ -1154,34 +1143,6 @@
         </div>
       </section>
 
-      <!-- デバフ計算機 -->
-      <section class="accordion" aria-labelledby="debuff-h" data-tab-group="battle">
-        <div class="sec-head">
-          <h2 id="debuff-h">野望・統一 デバフ計算機</h2>
-          <div class="rule"></div>
-        </div>
-          <div class="card debuff-card">
-            <p class="debuff-desc">1回勝つごとに勝った側へ1.25%のデバフがかかります。</p>
-            <div class="debuff-row">
-              <label for="dbPower">敵の戦力</label>
-              <input type="number" id="dbPower" value="" placeholder="例: 6000" min="0" step="100" inputmode="numeric">
-              <span class="unit">万</span>
-            </div>
-            <div class="debuff-row">
-              <label for="dbWins">勝ち部隊数</label>
-              <input type="number" id="dbWins" value="8" min="0" max="80" step="1" inputmode="numeric">
-              <span class="unit">部隊</span>
-              <input type="range" id="dbWinsRange" value="8" min="0" max="80" step="1" aria-label="勝ち部隊数スライダー">
-            </div>
-            <div class="debuff-row">
-              <label for="dbPct">デバフ</label>
-              <input type="number" id="dbPct" value="10" min="0" max="100" step="1.25" inputmode="decimal">
-              <span class="unit">%</span>
-              <input type="range" id="dbPctRange" value="10" min="0" max="100" step="1.25" aria-label="デバフ%スライダー">
-            </div>
-            <p class="debuff-result" id="dbResult"></p>
-          </div>
-      </section>
 
       <!-- 勝負予想 -->
       <section aria-labelledby="pred-title" id="pred-h" data-tab-group="battle">
@@ -2171,51 +2132,6 @@
 
         renderOmikujiState();
 
-        /* ---------- 野望・統一 デバフ計算機 ---------- */
-        (function () {
-          var powerEl = document.getElementById("dbPower");
-          var winsEl = document.getElementById("dbWins");
-          var winsRange = document.getElementById("dbWinsRange");
-          var pctEl = document.getElementById("dbPct");
-          var pctRange = document.getElementById("dbPctRange");
-          var resultEl = document.getElementById("dbResult");
-          if (!powerEl) return;
-          function fmt(n) { return Math.round(n).toLocaleString("ja-JP"); }
-          function render(pct) {
-            if (powerEl.value === "" || isNaN(parseFloat(powerEl.value))) {
-              resultEl.innerHTML = "<span class=\"minus\">敵の戦力を入れると計算します</span>";
-              return;
-            }
-            var power = parseFloat(powerEl.value) || 0;
-            var after = power * (1 - pct / 100);
-            resultEl.innerHTML = fmt(power) + "万 → " + fmt(after) + "万"
-              + (pct > 0 ? " <span class=\"minus\">（−" + fmt(power - after) + "万）</span>" : "");
-          }
-          function setFromWins(wins) {
-            wins = Math.max(0, Math.min(80, wins || 0));
-            var pct = wins * 1.25;
-            winsEl.value = wins;
-            winsRange.value = wins;
-            pctEl.value = Math.round(pct * 100) / 100;
-            pctRange.value = pct;
-            render(pct);
-          }
-          function setFromPct(pct) {
-            pct = Math.max(0, Math.min(100, pct || 0));
-            var wins = pct / 1.25;
-            pctEl.value = Math.round(pct * 100) / 100;
-            pctRange.value = pct;
-            winsEl.value = Math.round(wins * 10) / 10;
-            winsRange.value = Math.round(wins);
-            render(pct);
-          }
-          winsEl.addEventListener("input", function () { setFromWins(parseFloat(winsEl.value)); });
-          winsRange.addEventListener("input", function () { setFromWins(parseFloat(winsRange.value)); });
-          pctEl.addEventListener("input", function () { setFromPct(parseFloat(pctEl.value)); });
-          pctRange.addEventListener("input", function () { setFromPct(parseFloat(pctRange.value)); });
-          powerEl.addEventListener("input", function () { render(parseFloat(pctEl.value) || 0); });
-          setFromWins(8);
-        })();
 
         /* ---------- 勝負予想 ---------- */
         var predOwnNameEl = document.getElementById("predOwnName");
@@ -6856,7 +6772,7 @@ renderRecoSquads();
     (function(){
       function send(name, params){ try{ if(window.gtag) gtag('event', name, params||{}); }catch(e){} }
       function clean(v){ return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,100); }
-      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','debuff-h':'debuff','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','reco-h':'recommend','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
+      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','reco-h':'recommend','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
       function featureOf(el){
         var sec=el&&el.closest?el.closest('section'):null;
         if(!sec) return null;
