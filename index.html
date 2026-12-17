@@ -4192,7 +4192,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         var scoutGroups = null, scoutOrder = [], scoutSelKey = null, scoutShowAllEv = {}, scoutTab = null;
         function renderScout(rows) {
-          var REMOVED = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1, "マル":1 }; // カジノは改名ではなく自ギルド登録（名簿なし、2026-12-17平井さん訂正）
+          var REMOVED = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1, "マル":1, "カジノ":1 }; // カジノは削除しアノリューへ上書き（2026-12-17平井さん確認）
           rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length && !(r.event === "自ギルド" && REMOVED[r.member]); });
           // 表示名の個別指定（平井さん指示 2026-12-12）: ひまわり「らくしゅみー」は「らく」ではなく「らくしゅみ」
           rows.forEach(function (r) {
@@ -4652,7 +4652,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         /* ---------- 成長記録（GAS経由でスプシに保存） ---------- */
         var growthEl = document.getElementById("growthList");
         function renderGrowth(rows) {
-          var REMOVED_G = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1, "マル":1 };
+          var REMOVED_G = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1, "マル":1, "カジノ":1 };
           rows = (rows || []).filter(function (r) { return r && !REMOVED_G[r.name]; });
           if (!rows || !rows.length) {
             growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>伸び率ランキング</h3><p class=\"finance-desc\">まだ記録がありません。最初の登録をお待ちしています。</p></div>";
