@@ -1074,6 +1074,8 @@
               <label class="up-ev"><input type="radio" name="upEvent" value="野望＆統一" /> 野望＆統一</label>
               <label class="up-ev"><input type="radio" name="upEvent" value="自ギルド" /> 自ギルド（無課金の逆襲）</label>
             </div>
+            <label class="up-ev" style="margin-top:8px"><input type="checkbox" id="upDataOnly" /> データのみ（最強キャラ・組合せランキング用）</label>
+            <p class="finance-desc" style="margin:4px 0 0">対戦しない強い人の部隊を、最強キャラから探す・組合せランキングにだけ反映したい時にチェックしてください。対戦相手データや勝負予想・逆引き・順引きには出ません。チェックした時はギルド名の入力が必須です。</p>
             <label for="upFiles">スクショ画像（複数選択可）</label>
             <input type="file" id="upFiles" accept="image/*" multiple />
             <div class="modal-actions">
@@ -1098,6 +1100,8 @@
               <li>スクショを選んで「送信する」（複数枚まとめて送れます）</li>
             </ol>
             <p>名前はスクショから読み取って、確認後に自ギルドデータへ反映されます。第1〜第4部隊の合計は成長記録（伸び率ランキング）にも反映されるので、定期的に送ると伸びが記録されます。自ギルドは2,000万以上の部隊が全部、なければ一番強い部隊が登録されます。</p>
+            <h4>データのみで送る（最強キャラ・組合せランキング用）</h4>
+            <p>野望・統一で対戦しない強い人の部隊は、「データのみ」にチェックして送ってください。最強キャラから探す・組合せランキングにだけ反映され、対戦相手データや勝負予想・逆引き・順引きには出ません。より強い人たちの編成を参考にできるようにするための登録です。データのみの時は、どのギルドの人か分かるようギルド名の入力が必須です。</p>
             <div class="modal-actions">
               <button class="btn-sub" id="btnScoutTipsClose" type="button">閉じる</button>
             </div>
@@ -2215,6 +2219,7 @@
           var own = [], enemyGuilds = [];
           scoutOrder.forEach(function (key) {
             var g = scoutGroups[key];
+            if (/（データ）$/.test(g.event)) return; // データのみは勝負予想・逆引き・順引きに出さない（最強キャラ／組合せ専用）
             if (g.event === "自ギルド") own = own.concat(predMembersOf(g));
             else enemyGuilds.push({ label: g.guild + "（" + g.event + (guildUpdLabel(g.updated) ? "・" + guildUpdLabel(g.updated) : "") + "）", guild: g.guild, event: g.event, updated: g.updated || 0, members: predMembersOf(g) });
           });
@@ -4037,14 +4042,19 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var scoutModal = document.getElementById("scoutModal");
         var upGuildSel = document.getElementById("upGuildSel");
         var upGuildText = document.getElementById("upGuildText");
+        var upDataOnlyEl = document.getElementById("upDataOnly");
+        function syncUpGuildFields() {
+          var own = document.querySelector('input[name="upEvent"]:checked').value === "自ギルド";
+          var dataOnly = !!(upDataOnlyEl && upDataOnlyEl.checked);
+          // データのみ（平井さん 2026-12-17）: 自ギルド選択時でもギルド名を入力させる
+          upGuildSel.disabled = own && !dataOnly;
+          upGuildText.disabled = own && !dataOnly;
+          upGuildText.placeholder = dataOnly ? "ギルド名（必須）例：朝パン" : (own ? "自ギルド（無課金の逆襲）" : "例：朝パン");
+        }
         Array.prototype.forEach.call(document.querySelectorAll('input[name="upEvent"]'), function (r) {
-          r.addEventListener("change", function () {
-            var own = document.querySelector('input[name="upEvent"]:checked').value === "自ギルド";
-            upGuildSel.disabled = own;
-            upGuildText.disabled = own;
-            upGuildText.placeholder = own ? "自ギルド（無課金の逆襲）" : "例：朝パン";
-          });
+          r.addEventListener("change", syncUpGuildFields);
         });
+        if (upDataOnlyEl) upDataOnlyEl.addEventListener("change", syncUpGuildFields);
         var upFilesEl = document.getElementById("upFiles");
         var upMsgEl = document.getElementById("upMsg");
         document.getElementById("scoutUploadBtn").addEventListener("click", function () {
@@ -4100,9 +4110,15 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         document.getElementById("btnUpSend").addEventListener("click", function () {
           var evSel = document.querySelector('input[name="upEvent"]:checked');
           var evName = evSel ? evSel.value : "統一";
-          var guild = evName === "自ギルド" ? "無課金の逆襲" : (upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value);
+          var dataOnly = !!(upDataOnlyEl && upDataOnlyEl.checked);
+          // データのみはイベント名に「（データ）」を付けて送る（GASはイベント名をそのまま保存するので再デプロイ不要。
+          // GAS側でイベント名は10文字まで保存されるため、野望＆統一（データ）=10文字に収まる形にしている）
+          var sendEvent = dataOnly ? evName + "（データ）" : evName;
+          var guild = dataOnly
+            ? upGuildText.value.replace(/^\s+|\s+$/g, "")
+            : (evName === "自ギルド" ? "無課金の逆襲" : (upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value));
           var fs = upFilesEl.files;
-          if (!guild) { upMsgEl.textContent = "ギルド名を選択するか、新しいギルド名を書いてください。"; return; }
+          if (!guild) { upMsgEl.textContent = dataOnly ? "データのみの時はギルド名を入力してください。" : "ギルド名を選択するか、新しいギルド名を書いてください。"; return; }
           if (!fs || !fs.length) { upMsgEl.textContent = "画像を選んでください。"; return; }
           var btn = this;
           btn.disabled = true;
@@ -4124,7 +4140,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               fetch(FIN_GAS_URL, {
                 method: "POST", mode: "no-cors",
                 headers: { "Content-Type": "text/plain" },
-                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, event: evName, filename: filename, mime: mime, data: b64 })
+                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, event: sendEvent, filename: filename, mime: mime, data: b64 })
               }).then(function () { done++; fin(); sendNext(); }, function () { fail++; fin(); sendNext(); });
             });
           })();
@@ -4179,7 +4195,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           // 改名・移籍したメンバーが前回データに残っていても出さないため。
           order.forEach(function (k) {
             var g = groups[k];
-            if (g.event === "自ギルド") return; // 自ギルドはメンバー個別登録なので全員分を表示
+            if (g.event === "自ギルド" || /（データ）$/.test(g.event)) return; // 自ギルド・データのみはメンバー個別登録なので全員分を保持（最強キャラ／組合せ用に蓄積）
             g.rows = g.rows.filter(function (r) { return (g.updated - (r.updated || 0)) <= 30 * 60 * 1000; });
           });
           // 最新シーズンのみ表示：イベントごとに最新の開始日のグループだけ残す。
@@ -4189,7 +4205,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             var g = groups[k];
             if (!latestStart[g.event] || g.start > latestStart[g.event]) latestStart[g.event] = g.start;
           });
-          order = order.filter(function (k) { return groups[k].start === latestStart[groups[k].event]; });
+          order = order.filter(function (k) { return /（データ）$/.test(groups[k].event) || groups[k].start === latestStart[groups[k].event]; }); // データのみはシーズンで消さない（蓄積）
           var keptGroups = {};
           order.forEach(function (k) { keptGroups[k] = groups[k]; });
           groups = keptGroups;
@@ -4198,7 +4214,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           });
           var curGuild = upGuildSel.value;
           var guildNames = [];
-          order.forEach(function (key) { if (guildNames.indexOf(groups[key].guild) < 0) guildNames.push(groups[key].guild); });
+          order.forEach(function (key) { if (!/（データ）$/.test(groups[key].event) && guildNames.indexOf(groups[key].guild) < 0) guildNames.push(groups[key].guild); });
           upGuildSel.innerHTML = "<option value=\"\">選択してください</option>" + guildNames.map(function (g) {
             return "<option value=\"" + escHtml(g) + "\">" + escHtml(g) + "</option>";
           }).join("");
@@ -5981,8 +5997,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           var files=document.getElementById('upFiles'); var ev=document.querySelector('input[name="upEvent"]:checked');
           var guildSel=document.getElementById('upGuildSel');
           if(files&&files.files&&files.files.length){
-            send('upload_submit',{feature_name:'scout',file_count:files.files.length,event_name:ev?ev.value:'',
-              guild_name:(ev&&ev.value==='自ギルド')?'無課金の逆襲':clean(guildSel?guildSel.value:'')});
+            var dOnly=document.getElementById('upDataOnly');
+            send('upload_submit',{feature_name:'scout',file_count:files.files.length,event_name:(ev?ev.value:'')+((dOnly&&dOnly.checked)?'（データ）':''),
+              guild_name:((ev&&ev.value==='自ギルド')&&!(dOnly&&dOnly.checked))?'無課金の逆襲':clean(guildSel?guildSel.value:'')});
           }
         }
         if(t.closest('#btnPostSend')) send('post_submit',{feature_name:'post'});
