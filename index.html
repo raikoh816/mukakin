@@ -668,6 +668,15 @@
       input[type="range"].fatigue-range::-moz-range-thumb { width:34px; height:34px; }
       .pred-card { padding: 18px; text-align: left; min-height: 720px; }
       .pred-card h3 { margin: 0 0 4px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 1.05rem; text-align: center; }
+
+      /* 残り時間計算機（平井さん 2026-12-18）: 星1=4秒/戦・星2=3秒・星3=2秒 */
+      .timer-stars { display:flex; gap:8px; margin:0 0 12px; }
+      .timer-star-btn { flex:1; min-height:48px; border-radius:12px; border:1.5px solid var(--line,#d8c9a3); background:transparent; color:inherit; font:inherit; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+      .timer-star-btn.is-active { background:#b3543f; border-color:#b3543f; color:#fff; }
+      .timer-inputs { display:flex; align-items:center; justify-content:center; gap:6px; margin:0 0 6px; font-weight:700; }
+      .timer-inputs input { width:72px; min-height:44px; text-align:center; font:inherit; font-size:1.15rem; font-weight:800; border-radius:10px; border:1.5px solid var(--line,#d8c9a3); background:transparent; color:inherit; }
+      .timer-result { text-align:center; font-size:1.25rem; font-weight:900; margin:10px 0; line-height:1.6; white-space:pre-line; }
+      .timer-copy-row { text-align:center; margin:0; }
       .pred-desc { margin: 0 0 14px; font-size: .82rem; color: var(--ink-soft); text-align: center; }
       .pred-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
       .pred-row label { flex: none; width: 104px; font-size: .88rem; font-weight: 700; }
@@ -968,6 +977,7 @@
           <div class="menu-group-title">⚔ 戦闘</div>
           <div class="menu-tree">
             <button type="button" data-goto="scout-h">🔭 野望・統一対戦相手データ</button>
+            <button type="button" data-goto="timer-h">⏱ 残り時間計算機</button>
             <button type="button" data-goto="pred-h">🎯 勝負予想</button>
             <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
             <button type="button" data-goto="fwd-h">🧭 順引き勝敗予想</button>
@@ -1143,6 +1153,36 @@
         </div>
       </section>
 
+
+
+      <!-- 残り時間計算機（旧デバフ計算機の場所。平井さん 2026-12-18） -->
+      <section aria-labelledby="timer-h" id="timer-sec" data-tab-group="battle">
+        <div class="sec-head">
+          <h2 id="timer-h">残り時間計算機</h2>
+          <div class="rule"></div>
+          <span class="note">野望・統一</span>
+        </div>
+        <div class="card">
+          <p class="pred-desc">野望・統一の残り時間で、あと何戦できるかを計算してギルチャに共有するための機能です。拠点の星で1回の戦闘にかかる時間が違う（星1＝4秒／星2＝3秒／星3＝2秒）ので、星と残り時間を選ぶと、タイムアップまでの戦闘回数を出します。</p>
+          <div class="timer-stars" role="group" aria-label="拠点の星">
+            <button type="button" class="timer-star-btn" data-timer-star="1">★1<br>1戦4秒</button>
+            <button type="button" class="timer-star-btn is-active" data-timer-star="2">★2<br>1戦3秒</button>
+            <button type="button" class="timer-star-btn" data-timer-star="3">★3<br>1戦2秒</button>
+          </div>
+          <div class="timer-inputs">
+            <label for="timerMin">残り</label>
+            <input type="number" id="timerMin" min="0" max="45" step="1" value="12" inputmode="numeric"><span>分</span>
+            <input type="number" id="timerSec" min="0" max="59" step="1" value="34" inputmode="numeric"><span>秒</span>
+          </div>
+          <div class="fatigue-slider">
+            <button type="button" class="fatigue-step" id="timerMinus" aria-label="残り時間を10秒減らす">−</button>
+            <input type="range" class="fatigue-range" id="timerRange" min="0" max="2700" step="1" value="754" aria-label="残り時間（45分から0秒）">
+            <button type="button" class="fatigue-step" id="timerPlus" aria-label="残り時間を10秒増やす">＋</button>
+          </div>
+          <p class="timer-result" id="timerResult"></p>
+          <p class="timer-copy-row"><button class="btn-sub" id="timerCopyBtn" type="button">ギルチャ用にコピー</button></p>
+        </div>
+      </section>
 
       <!-- 勝負予想 -->
       <section aria-labelledby="pred-title" id="pred-h" data-tab-group="battle">
@@ -6766,13 +6806,58 @@ renderRecoSquads();
 })();
 </script>
 
+
+    <script>
+    /* 残り時間計算機: 星1=4秒/戦・星2=3秒・星3=2秒（平井さん 2026-12-18） */
+    (function(){
+      var PER={1:4,2:3,3:2}, star=2, total=754;
+      var range=document.getElementById('timerRange'), minEl=document.getElementById('timerMin'),
+          secEl=document.getElementById('timerSec'), result=document.getElementById('timerResult'),
+          copyBtn=document.getElementById('timerCopyBtn');
+      if(!range||!result) return;
+      function clamp(v){ return Math.max(0,Math.min(2700,Math.round(v)||0)); }
+      function text(){
+        var m=Math.floor(total/60), sec=total%60, battles=Math.floor(total/PER[star]);
+        return '残り'+m+'分'+sec+'秒\n1戦'+PER[star]+'秒（星'+star+'）\n'+battles+'戦でタイムアップ';
+      }
+      function render(){
+        total=clamp(total);
+        range.value=total; minEl.value=Math.floor(total/60); secEl.value=total%60;
+        result.textContent=text();
+        document.querySelectorAll('[data-timer-star]').forEach(function(b){
+          b.classList.toggle('is-active', Number(b.getAttribute('data-timer-star'))===star);
+        });
+      }
+      document.querySelectorAll('[data-timer-star]').forEach(function(b){
+        b.addEventListener('click',function(){ star=Number(b.getAttribute('data-timer-star')); render(); });
+      });
+      range.addEventListener('input',function(){ total=Number(range.value); render(); });
+      function fromInputs(){ total=clamp((Number(minEl.value)||0)*60+(Number(secEl.value)||0)); render(); }
+      minEl.addEventListener('change',fromInputs); secEl.addEventListener('change',fromInputs);
+      document.getElementById('timerMinus').addEventListener('click',function(){ total-=10; render(); });
+      document.getElementById('timerPlus').addEventListener('click',function(){ total+=10; render(); });
+      copyBtn.addEventListener('click',function(){
+        var t=text(), done=function(){ copyBtn.textContent='コピーしました！'; setTimeout(function(){ copyBtn.textContent='ギルチャ用にコピー'; },1600); };
+        var fallback=function(){
+          var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
+          document.body.appendChild(ta); ta.select();
+          try{ document.execCommand('copy'); done(); }catch(e){}
+          document.body.removeChild(ta);
+        };
+        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,fallback);
+        else fallback();
+      });
+      render();
+    })();
+    </script>
+
     <script>
     /* GA event tracking: feature usage only, no viewer personal data.
        Character/member/guild names below are the viewed targets, not the viewer. */
     (function(){
       function send(name, params){ try{ if(window.gtag) gtag('event', name, params||{}); }catch(e){} }
       function clean(v){ return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,100); }
-      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','reco-h':'recommend','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
+      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','timer-h':'timer','timer-sec':'timer','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','reco-h':'recommend','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
       function featureOf(el){
         var sec=el&&el.closest?el.closest('section'):null;
         if(!sec) return null;
@@ -6814,6 +6899,7 @@ renderRecoSquads();
         if(guildCopy){ var m=clean(guildCopy.textContent).match(/^【([^】]+)】/); send('guild_chat_copy',{feature_name:featureOf(guildCopy)||'',guild_name:m?clean(m[1]):''}); }
         var scoutCopy=t.closest('[data-scout-copy]');
         if(scoutCopy) send('guild_chat_copy',{feature_name:'scout',guild_name:activeScoutGuild()});
+        if(t.closest('#timerCopyBtn')) send('guild_chat_copy',{feature_name:'timer',guild_name:''});
         if(t.closest('#btnCopyFortune')) send('guild_chat_copy',{feature_name:'omikuji',guild_name:''});
         if(t.closest('.btn-recruit-copy')){ var ri=t.closest('.recruit-item'); var rt=ri?ri.querySelector('.recruit-title'):null; send('guild_chat_copy',{feature_name:'recruit',copy_title:clean(rt?rt.textContent:'')}); }
         if(t.closest('#btnCopyUrl')) send('url_copy',{feature_name:'header'});
