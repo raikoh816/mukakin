@@ -1384,7 +1384,6 @@
           </div>
           <div class="finance-tiers">
             <span>投資した最大枠（下位枠含む）</span>
-            <label><input type="radio" name="finTier" class="fin-tier" value="0" checked />なし</label>
             <label><input type="radio" name="finTier" class="fin-tier" value="30" />30</label>
             <label><input type="radio" name="finTier" class="fin-tier" value="300" />300</label>
             <label><input type="radio" name="finTier" class="fin-tier" value="3000" />3,000</label>
@@ -3911,9 +3910,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               "+" + fmtNum(gainOf(r)) + "（投資比" + invRatioOf(r).toFixed(2) + "倍）"].join("\n");
           }
           if (r.before !== undefined) {
+            /* 枠なしでも総数・前比は出さない（増加数と合わせると総数を逆算できるため。平井さん承認 2026-12-18） */
             return ["【ワニナシ金融】" + r.d,
-              "ダイヤ " + fmtNum(r.before) + "→" + fmtNum(r.after),
-              "+" + fmtNum(gainOf(r)) + "（前比" + ratioOf(r).toFixed(2) + "倍）"].join("\n");
+              "+" + fmtNum(gainOf(r))].join("\n");
           }
           return ["【ワニナシ金融】" + r.d,
             "投資" + fmtNum(r.inv) + "→返還" + fmtNum(r.ret),
@@ -3945,10 +3944,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             }
             var card = document.createElement("div");
             card.className = "card finance-item";
-            /* 投資枠ありの記録はコピー文に総数を含めない。その旨をコピーボタン近くに明記（平井さん 2026-12-18） */
-            var copyNote = investedOf(r) > 0
-              ? "<div class=\"finance-copy-note\">※総数はコピーされません。今持っているダイヤを公表しないのでご安心ください。</div>"
-              : "";
+            /* コピー文に総数を含めない（枠なし含む）。その旨をコピーボタン近くに常に明記（平井さん 2026-12-18） */
+            var copyNote = "<div class=\"finance-copy-note\">※総数はコピーされません。今持っているダイヤを公表しないのでご安心ください。</div>";
             card.innerHTML =
               "<div class=\"finance-item-main\"><span class=\"finance-date\">" + r.d + "</span>" +
               "<span>" + nums + "</span>" +
@@ -4010,13 +4007,14 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           var before = parseInt(finBeforeEl.value, 10);
           var after = parseInt(finAfterEl.value, 10);
           if (isNaN(before) || isNaN(after) || before < 0 || after < 0) { finPreviewEl.textContent = "投資前と投資後のダイヤを入れてください。"; return; }
+          if (!selectedTiers().length) { finPreviewEl.textContent = "投資した最大枠を選んでください。"; return; }
           var now = new Date();
           var recNew = { id: nextId("f"), d: (now.getMonth() + 1) + "/" + now.getDate(), ts: now.getTime(), before: before, after: after, tiers: selectedTiers() };
           store.finance.push(recNew);
           fillSendText(financeCopyText(recNew));
           save();
           finBeforeEl.value = ""; finAfterEl.value = ""; finPreviewEl.textContent = "";
-          document.querySelectorAll(".fin-tier").forEach(function (el) { el.checked = (el.value === "0"); });
+          document.querySelectorAll(".fin-tier").forEach(function (el) { el.checked = false; });
           document.getElementById("finTierSum").textContent = "";
           renderFinance();
         });
