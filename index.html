@@ -475,11 +475,11 @@
       .hall-total { font-size: 1.5rem; font-weight: 800; margin: 10px 0 2px; }
       .hall-sub { font-size: .8rem; opacity: .75; margin: 0 0 14px; line-height: 1.7; }
       .hall-thanks { font-size: .9rem; line-height: 1.9; margin: 14px 0 0; }
-      .hall-squads { cursor: pointer; text-align: left; }
-      .hall-squads:active { opacity: .85; }
+      .hall-acc { margin: 0 0 4px; text-align: left; }
+      .hall-acc-title { font-family: "Shippori Mincho", serif; font-weight: 700; font-size: 1rem; }
+      .hall-squads { text-align: left; }
       .hall-squad { margin: 0 0 14px; }
       .hall-squad:last-child { margin-bottom: 0; }
-      .hall-img-note { font-size: .8rem; opacity: .75; margin: 8px 0 0; }
       .chie-card { padding: 18px 18px 20px; }
       .chie-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
       .chie-tab { flex: 1 1 0; padding: 10px 6px; border-radius: 999px; border: 1.5px solid #b3543f; background: transparent; color: #b3543f; font-weight: 700; font-size: .92rem; cursor: pointer; white-space: nowrap; }
@@ -1483,11 +1483,19 @@
         <div class="card hall-card">
           <div class="hall-name">🏆 マル</div>
           <p class="hall-title">無課金の逆襲・歴代最強</p>
-          <!-- マルさんの部隊も対戦相手データと同じアイコン表示（平井さん 2026-12-19）。中身はACE_MARU_SQUADSから生成 -->
-          <div class="hall-squads" id="hallSquads" role="button" tabindex="0" aria-label="マルさんの部隊スクショを見る" data-scout-img="1TwggE-mysg391iGOakoA1tedkNJe7tfB" data-scout-member="マル"></div>
-          <p class="hall-img-note">📷 部隊をタップするとスクショが見られます</p>
+          <!-- マルさんの部隊も対戦相手データと同じアイコン表示（平井さん 2026-12-19）。
+               アイコンはアコーディオン表示でデフォルトは閉じ（平井さん 2026-12-19）。中身はACE_MARU_SQUADSから生成 -->
+          <div class="hall-acc sub-acc closed" data-acc-key="hall-maru-squads">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="hall-acc-title">部隊編成を見る</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body">
+              <div class="hall-squads" id="hallSquads"></div>
+            </div>
+          </div>
           <div class="hall-total">部隊合計 288,299,444</div>
-          <p class="hall-sub">2026年12月11日登録時点の最終記録（各部隊は概数）<br />ギルド最強として、野望・統一の最前線を支え続けてくれました。</p>
+          <p class="hall-sub">2026年12月11日登録時点の最終記録（各部隊は概数）<br />ギルド、同サーバー最強として、<br />野望・統一の最前線を支え続けてくれました。</p>
           <p class="hall-thanks">マルさん、<br />今まで本当にありがとうございました。<br />またいつか戻ってこられる日を、<br />神社はいつでもお待ちしています。</p>
         </div>
       </section>
@@ -5116,7 +5124,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         /* 殿堂入りマルさんの部隊表示（平井さん 2026-12-19）: 対戦相手データと同じ
            アイコン表示（aceSquadThumbsHtml共用）。成長の記録表は期間が短いため削除。
-           アイコン画像の遅延読み込みを保つため、殿堂入りが画面に入ってから生成する。 */
+           アイコンはアコーディオン表示でデフォルト閉じ（sub-acc、開状態は端末保存・初回は閉じ）。
+           写真スクショ表示は削除済み（平井さん 2026-12-19）。
+           アイコン画像の遅延読み込みを保つため、アコーディオンを開いて画面に入ってから生成する。 */
         (function renderHallSquads() {
           var el = document.getElementById("hallSquads");
           if (!el || typeof ACE_MARU_SQUADS === "undefined") return;
