@@ -1352,10 +1352,10 @@
             <button type="button" class="ace-attr-btn" data-reco-attr="光">✨ 光</button>
           </div>
           <div class="ace-attrs" id="recoStars" aria-label="軸キャラの星数（凸数）">
-            <button type="button" class="ace-attr-btn" data-reco-star="0">0凸</button>
-            <button type="button" class="ace-attr-btn" data-reco-star="1">1凸</button>
-            <button type="button" class="ace-attr-btn" data-reco-star="2">2凸</button>
-            <button type="button" class="ace-attr-btn" data-reco-star="3">3凸</button>
+            <button type="button" class="ace-attr-btn" data-reco-star="0">⭐️0</button>
+            <button type="button" class="ace-attr-btn" data-reco-star="1">⭐️1</button>
+            <button type="button" class="ace-attr-btn" data-reco-star="2">⭐️2</button>
+            <button type="button" class="ace-attr-btn" data-reco-star="3">⭐️3</button>
             <button type="button" class="ace-attr-btn active" data-reco-star="4">完凸</button>
           </div>
           <div id="recoCharList"><p class="ace-empty">属性を選んでください。</p></div>
@@ -5926,7 +5926,7 @@ var recoAttrSel = null, recoCharSel = null, recoStarSel = 4, recoPoolCache = nul
 /* その他5人の星数（カードキー→0〜4、未設定=完凸）。同じキャラは編成をまたいで共通 */
 var recoMemberStars = {};
 function recoNormAttr(a) { return a === "地"? "緑": a;}
-function recoStarLabel(stars) { return stars >= 4 ? "完凸" : stars + "凸"; }
+function recoStarLabel(stars) { return stars >= 4 ? "完凸" : "⭐️" + stars; } /* 完凸以外は⭐️0/1/2/3表記、完凸はそのまま（HIRAI 2026-12-18）。軸ボタン・メンバー行セレクト・役割表示で統一 */
 /* 軸キャラの星数（凸数）分析: 完凸でないと発動率ラダー（0凸〜完凸で変動する
    入場・オート・復讐系等）が下がり連鎖の確実性が変わる。Lv上限の関係で
    解放スキル（Lv76/101のEX等）まで届かない場合もあるため、星数で推奨が変わる。
