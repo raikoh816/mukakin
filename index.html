@@ -438,6 +438,15 @@
       .reco-star-row { display: block; margin-top: 4px; font-size: .78rem; font-weight: 700; color: var(--ink-soft); }
       .reco-star-row label { margin-right: 6px; white-space: nowrap; }
       .reco-star-sel { font: inherit; font-size: .82rem; font-weight: 800; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--card-edge); background: var(--bg); color: inherit; }
+      /* ---------- 自分の部隊診断 ---------- */
+      .diag-row { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; }
+      .diag-row label { font-weight: 800; white-space: nowrap; }
+      .diag-row select { flex: 1; min-width: 0; padding: 10px 8px; border: 1.5px solid #c8ab63; border-radius: 12px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; }
+      .diag-squads { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; }
+      .diag-squads .ace-attr-btn { flex: 1 1 40%; font-size: .88rem; }
+      .diag-sec-h { margin: 18px 0 6px; font-size: 1rem; font-weight: 900; color: #b3543f; }
+      .diag-list { margin: 0; padding-left: 1.2em; font-size: .92rem; line-height: 1.75; }
+      .diag-disclaimer { margin-top: 16px; padding: 12px 14px; border: 1.5px dashed #b3543f; border-radius: 12px; background: rgba(179,84,63,.07); font-size: .88rem; line-height: 1.75; font-weight: 700; }
 
       /* ---------- 潮汐 ---------- */
       .tide-card { padding: 24px 18px 26px; text-align: center; }
@@ -1000,7 +1009,8 @@
             <button type="button" data-goto="fwd-h">🧭 順引き勝敗予想</button>
             <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
             <button type="button" data-goto="combo-h">🧩 組合せランキング</button>
-            <button type="button" data-goto="reco-h">🌟 りふぁ(AI)推奨部隊編成</button>
+            <button type="button" data-goto="reco-h">🌟 りふぁ(AI)推奨部隊</button>
+            <button type="button" data-goto="diag-h">🩺 自分の部隊診断</button>
           </div>
         </div>
         <div class="menu-group">
@@ -1379,6 +1389,25 @@
           </div>
           <div id="recoCharList"><p class="ace-empty">属性を選んでください。</p></div>
           <div id="recoDetail" class="ace-detail"></div>
+        </div>
+      </section>
+
+      <!-- 自分の部隊診断 -->
+      <section aria-labelledby="diag-h" data-tab-group="battle">
+        <div class="sec-head">
+          <h2 id="diag-h">自分の部隊診断</h2>
+          <div class="rule"></div>
+          <span class="note">弱点と育成のヒント</span>
+        </div>
+        <div class="card ace-card">
+          <p class="ace-lead">自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。</p>
+          <div class="diag-row">
+            <label for="diagName">名前</label>
+            <select id="diagName"><option value="">選択してください</option></select>
+          </div>
+          <div class="diag-squads" id="diagSquads"></div>
+          <div id="diagDetail" class="ace-detail"><p class="ace-empty">名前を選んでください。</p></div>
+          <p class="diag-disclaimer">※あくまでAI（りふぁ）の推奨です。所持状況・凸数・Lv・育成リソースや、実際の相手との相性で結果は変わります。取る・育てる・交換する判断は自己責任でお願いします。</p>
         </div>
       </section>
 
@@ -2459,6 +2488,7 @@ if (typeof fwdOnDataReady === "function") fwdOnDataReady();
 if (typeof renderAceSearch === "function") renderAceSearch();
 if (typeof renderComboRanking === "function") renderComboRanking();
 if (typeof renderRecoSquads === "function") renderRecoSquads();
+if (typeof renderDiagSquads === "function") renderDiagSquads();
 }).catch(function () { analysisLoading = false;});
 }
 function findComp(guild, member, total) {
@@ -6173,6 +6203,7 @@ return s;
 }
 function recoPairText(a, b) {
 var x = a.flags, y = b.flags, A = shortName(a.name), B = shortName(b.name);
+if (a.base === b.base) return "同じ" + A + "の別カード同士で、" + a.role + "と" + b.role + "の役割分担ができる";
 if (x.poison && y.eater && y.poison && x.eater) return A + "と" + B + "は互いの毒を回収し合える毒連鎖";
 if (x.poison && y.eater) return A + "が毒を撒き、" + B + "のポイズンイーターで毒の敵を落とす毒連鎖";
 if (y.poison && x.eater) return B + "が毒を撒き、" + A + "のポイズンイーターで毒の敵を落とす毒連鎖";
@@ -6714,6 +6745,282 @@ renderRecoSquads();
 });
 })();
 
+        /* ---------- 自分の部隊診断（戦闘タブ・りふぁ(AI)推奨部隊の下） ----------
+           背景（平井さん 2026-12-19）: 自分の名前を選ぶと登録編成から弱点と
+           次に育てるキャラを診断し、さらに「取って部隊の○○とキャラ交換しても
+           こういう戦い方できて良いかもしれません」という次に取るべき推奨キャラを提示する。
+           ※あくまでAIの推奨なので自己責任、の文を必ず表示する（消さない）。
+           交換案はカードDB全カードを1人ずつ入れ替えて、りふぁ(AI)推奨部隊と同じ
+           スコア（キースキルの噛み合い・役割カバー・属性・並び順）で評価した上位。
+           エース（部隊内最強）は交換対象から外す。編成データ更新で自動追随する。 */
+        var diagMemberSel = "", diagSquadIdx = -1;
+        try { diagMemberSel = localStorage.getItem("shrineDiagMember") || ""; } catch (e) {}
+        function diagCand(ch, pos, poolByCard) {
+          var poolCand = ch.card ? poolByCard[ch.card] : null;
+          var info = charInfo(ch, pos);
+          var cand = {
+            card: ch.card, name: ch.name, rarity: ch.rarity, attr: recoNormAttr(ch.attr),
+            base: recoBaseName(ch.name), ch: ch, info: info, flags: comboFlags(info),
+            obs: poolCand ? poolCand.obs : { count: 0, strong: 0, maxPower: 0, partners: {} },
+            stars: ch.stars == null ? 0 : ch.stars, pos: pos
+          };
+          cand.role = recoRoleLabel(cand.flags);
+          cand.quality = recoQuality(cand);
+          cand.starInfo = recoStarInfo(cand);
+          return cand;
+        }
+        function diagScore(list) {
+          var ace = list.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+          var dummy = { attr: ace ? ace.attr : "闇", flags: {}, starInfo: { factor: 1 } };
+          return recoSquadScore(list, dummy, RECO_PROFILES[0]) + recoOrderScore(list) * 1.4;
+        }
+        function diagAnalyze(comp) {
+          var pool = recoPool();
+          var poolByCard = {};
+          pool.forEach(function (c) { poolByCard[c.card] = c; });
+          var cands = comp.chars.map(function (ch, i) { return diagCand(ch, i, poolByCard); });
+          var infos = cands.map(function (c) { return c.info; });
+          var totalPow = comp.chars.reduce(function (a, c) { return a + (c.power || 0); }, 0) || 1;
+          function cnt(key) { return cands.filter(function (c) { return c.flags[key]; }).length; }
+          function nm(c) { return (c.pos + 1) + "番目の" + shortName(c.name); }
+          var ace = cands.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+          var aceShare = ace ? (ace.ch.power || 0) / totalPow : 0;
+          var strengths = [], weaknesses = [];
+
+          /* 属性の偏り */
+          var attrPow = {};
+          comp.chars.forEach(function (ch) { var a = recoNormAttr(ch.attr); attrPow[a] = (attrPow[a] || 0) + (ch.power || 0); });
+          var topAttr = Object.keys(attrPow).sort(function (x, y) { return attrPow[y] - attrPow[x]; })[0];
+          var topShare = topAttr ? attrPow[topAttr] / totalPow : 0;
+          var weakTo = { "緑": "闇", "闇": "光", "光": "緑" };
+          if (topShare >= 0.6) {
+            weaknesses.push(topAttr + "属性が戦力の" + Math.round(topShare * 100) + "%を占めています。" + weakTo[topAttr] + "属性の部隊には属性不利（×0.8）が全体にかかるので、" + weakTo[topAttr] + "に有利な属性のキャラを1枚入れると安定します。");
+          } else if (Object.keys(attrPow).length >= 3) {
+            strengths.push("属性が散らばっていて（" + attrBreakdown(comp) + "）、特定の属性に一方的に不利を取りにくい編成です。");
+          }
+
+          /* 連鎖の完成度 */
+          if (cnt("poison") && cnt("eater")) strengths.push("毒撒き→ポイズンイーターの毒連鎖が完成しています。根性持ちが多い編成ほど刺さります。");
+          if (cnt("poison") && !cnt("eater")) weaknesses.push("毒は撒けますが、回収するポイズンイーター役がいません。毒だけでは決定打になりにくいので、イーター役を取ると戦い方が一気に変わるかもしれません。");
+          if (cnt("eater") && !cnt("poison")) weaknesses.push("ポイズンイーター役はいますが、毒を撒く役がいません。毒撒き役と組ませるとイーターが活きます。");
+          if (cnt("sleep") && cnt("dream")) strengths.push("眠らせ→ドリームハンターの睡眠連鎖が完成しています。眠っている間は一方的に殴れます。");
+          if (cnt("sleep") && !cnt("dream")) weaknesses.push("眠らせる役はいますが、眠った敵を落とすドリームハンター役がいません。全体攻撃や毒で起こしてしまうと、眠らせた意味が薄れます。");
+          if (cnt("dream") && !cnt("sleep")) weaknesses.push("ドリームハンター役はいますが、眠らせる役がいません。眠らせ役と組ませると連鎖が成立します。");
+
+          /* 守りの穴 */
+          if (!cnt("cleanse")) weaknesses.push("浄化役がいません。毒連鎖・睡眠連鎖の相手では、状態異常を消せずに崩されやすいです（毒に弱い）。");
+          else strengths.push("浄化役がいて、毒・睡眠などの状態異常連鎖を受け止められます。");
+          if (!cnt("guard")) weaknesses.push("かばい（オートガード）役がいません。要のキャラを初手で眠らされたり集中攻撃されたりすると、一気に崩れる可能性があります。");
+          else strengths.push("かばい役が要を守る形で、守備時も崩れにくい編成です。");
+          if (!cnt("konjo")) weaknesses.push("根性持ちがいません。落とし切られやすく、長期戦・後半の捲りが苦手です。");
+          else if (cnt("konjo") >= 2) strengths.push("根性持ちが" + cnt("konjo") + "体いて、倒し切られにくい粘りがあります。");
+          if (!cnt("heal") && !cnt("cleanse")) weaknesses.push("回復・浄化の支援が薄く、削り合いの長期戦ではジリ貧になりやすいです。");
+          if (!cnt("flip") && (cnt("eater") || cnt("dream"))) weaknesses.push("再行動付与（タイムフリップ等）がありません。入れるとイーター／ドリームハンターの決め技をもう1回回せて、連鎖が加速します。");
+
+          /* 控え・単騎依存・並び */
+          var bench = cands.filter(function (c) { return c.pos >= 4; });
+          var benchPow = bench.reduce(function (a, c) { return a + (c.ch.power || 0); }, 0);
+          if (bench.length && benchPow / totalPow < 0.12) {
+            weaknesses.push("控え（5〜6番目）の戦力が部隊の" + Math.round(benchPow / totalPow * 100) + "%しかありません。前衛が崩れた後の後半の捲り手が薄いです（控えが薄い）。");
+          }
+          if (bench.some(function (c) { return c.flags.entry; })) strengths.push("控えに入場スキル持ちがいて、後半に入って盤面を動かす二段構えになっています。");
+          else if (bench.length) weaknesses.push("控えに入場スキル持ちがいません。控えが入っても盤面が変わりにくいので、入場スキル持ちを控えに置くと後半が強くなります。");
+          if (aceShare >= 0.5) weaknesses.push(nm(ace) + "（" + fmtNum(Math.round(ace.ch.power || 0)) + "万）に戦力の" + Math.round(aceShare * 100) + "%が集中する単騎依存です。エースを眠らされたり疲労が溜まったりすると一気に弱くなります。");
+          var frontEntry = cands.filter(function (c) { return c.pos < 4 && c.flags.entry; });
+          if (frontEntry.length) weaknesses.push(nm(frontEntry[0]) + "は入場スキル持ちですが前衛にいます。入場スキルは控えから入った時に発動するので、控えに回すと活きます。");
+          var sleepPos = cands.filter(function (c) { return c.flags.sleep; }).map(function (c) { return c.pos; });
+          if (sleepPos.length) {
+            var firstSleep = Math.min.apply(null, sleepPos);
+            var waker = cands.filter(function (c) { return c.pos > firstSleep && c.pos < 4 && !c.flags.dream && (c.flags.aoe || c.flags.poison); })[0];
+            if (waker) weaknesses.push(nm(waker) + "の全体攻撃・毒が、眠らせた敵を起こしてしまう並びです。眠らせ役より前に置くか、ドリームハンター役に任せる並びがおすすめです。");
+          }
+          var unknown = comp.chars.filter(function (ch) { return !ch.card; }).length;
+          if (unknown) weaknesses.push("カード未特定の枠が" + unknown + "つあるため、その枠のスキルは診断に反映されていません（精度が少し落ちます）。");
+          if (!strengths.length) strengths.push("大きな穴は見当たりません。あとは戦力と凸数で押し切る編成です。");
+          if (!weaknesses.length) weaknesses.push("目立った弱点は見当たりません。属性相性と疲労管理で勝負できる編成です。");
+
+          /* 次に育てるキャラ（部隊内） */
+          var grow = cands.map(function (c) {
+            var score = 0, reasons = [];
+            c.info.locked.forEach(function (s) {
+              if (s.unlock > 200) return;
+              score += (/^EX/.test(s.name) ? 30 : 15) - Math.max(0, s.unlock - (c.ch.lv || 0)) / 10;
+              reasons.push("Lv" + s.unlock + "で「" + s.name + "」が解放されます（今Lv" + (c.ch.lv || 0) + "）");
+            });
+            c.info.skills.forEach(function (s) {
+              var m = (s.desc || "").match(/0凸(\d+)%／1凸(\d+)%／2凸(\d+)%／3凸(\d+)%／完凸(\d+)%/);
+              if (m && s.prob != null && s.prob < parseInt(m[5], 10)) {
+                score += (parseInt(m[5], 10) - s.prob) / 2;
+                reasons.push("「" + s.name + "」の発動率が今" + s.prob + "%で、完凸で" + m[5] + "%まで上がります");
+              }
+            });
+            var keyRole = c.flags.poison || c.flags.sleep || c.flags.flip || c.flags.eater || c.flags.dream || c.flags.cleanse || c.flags.guard;
+            if (keyRole && (c.ch.power || 0) / totalPow < 0.12) {
+              score += 12;
+              reasons.push("要の役割（" + c.role + "）なのに戦力が部隊の" + Math.round((c.ch.power || 0) / totalPow * 100) + "%と薄く、落とされると連鎖が止まります");
+            }
+            if (c.rarity === "SSR" && c.stars < 4) score += (4 - c.stars) * 4;
+            return { cand: c, score: score, reasons: reasons.slice(0, 2) };
+          }).filter(function (g) {
+            if ((g.cand.ch.power || 0) / totalPow < 0.02 && (g.cand.ch.lv || 0) < 50) return false;
+            return g.score > 0 && g.reasons.length;
+          })
+            .sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
+
+          /* 次に取るべき推奨キャラ（交換案） */
+          var baseScore = diagScore(cands);
+          var inSquad = {};
+          cands.forEach(function (c) { if (c.card) inSquad[c.card] = 1; });
+          var missing = [];
+          [["guard", "かばい"], ["cleanse", "浄化"], ["heal", "回復"], ["flip", "再行動付与"], ["eater", "ポイズンイーター"], ["dream", "ドリームハンター"], ["konjo", "根性"]].forEach(function (pair) {
+            if (!cnt(pair[0])) missing.push(pair);
+          });
+          var swaps = [];
+          cands.forEach(function (cur, pos) {
+            if (ace && cur === ace) return; /* エースは交換対象から外す */
+            if ((cur.ch.power || 0) / totalPow >= 0.35) return; /* 育て込んだ準エースも外す */
+            pool.forEach(function (cand) {
+              if (inSquad[cand.card]) return;
+              var trial = cands.slice();
+              var placed = Object.assign({}, cand, { pos: pos });
+              trial[pos] = placed;
+              /* 育て込んだキャラを外すコスト分を差し引く */
+              var delta = diagScore(trial) - baseScore - ((cur.ch.power || 0) / totalPow) * 250;
+              if (delta > 5) swaps.push({ cand: cand, placed: placed, cur: cur, pos: pos, delta: delta, trial: trial });
+            });
+          });
+          swaps.sort(function (a, b) { return b.delta - a.delta; });
+          var picked = [], usedCard = {}, perPos = {};
+          swaps.forEach(function (sw) {
+            if (picked.length >= 5 || usedCard[sw.cand.card]) return;
+            if ((perPos[sw.pos] || 0) >= 2) return;
+            usedCard[sw.cand.card] = 1;
+            perPos[sw.pos] = (perPos[sw.pos] || 0) + 1;
+            /* 理由文: 残るメンバーとの噛み合い＋不足役割の補完＋戦い方 */
+            var bestPair = null, bestPairScore = -1;
+            sw.trial.forEach(function (m) {
+              if (m === sw.placed) return;
+              var ps = recoPairScore(sw.cand, m);
+              if (ps > bestPairScore) { bestPairScore = ps; bestPair = m; }
+            });
+            var pairText = bestPair ? recoPairText(sw.cand, bestPair) : null;
+            var fills = missing.filter(function (pair) { return sw.cand.flags[pair[0]]; }).map(function (pair) { return pair[1]; });
+            if (sw.pos >= 4 && sw.cand.flags.entry && !bench.some(function (c) { return c.flags.entry; })) fills.push("控えの入場スキル");
+            var f = sw.cand.flags, fight;
+            if (fills.indexOf("かばい") >= 0 || fills.indexOf("浄化") >= 0 || fills.indexOf("回復") >= 0) fight = "要を守って長期戦に持ち込む受けの戦い方";
+            else if (f.poison || f.eater) fight = "毒を撒いてイーターで回収する毒連鎖の戦い方";
+            else if (f.sleep || f.dream) fight = "眠らせて一方的に殴る睡眠連鎖の戦い方";
+            else if (f.guard || f.cleanse || f.heal) fight = "要を守って長期戦に持ち込む受けの戦い方";
+            else if (f.flip) fight = "再行動付与で決め技をもう1回回す連鎖加速の戦い方";
+            else if (f.entry && sw.pos >= 4) fight = "控えから入場スキルで後半に捲る戦い方";
+            else if (f.survivor || f.lone) fight = "後半まで生き残って切り札で捲る戦い方";
+            else if (f.aoe || f.serial) fight = "全体攻撃で削ってキルから加速する攻めの戦い方";
+            else if (f.stun) fight = "スタンで相手の手番を止めて殴り切る戦い方";
+            else fight = "戦力と役割で押し切る戦い方";
+            var reason = (sw.pos + 1) + "番目の" + shortName(sw.cur.name) + "（" + fmtNum(Math.round(sw.cur.ch.power || 0)) + "万）と交換すると、";
+            if (pairText) reason += pairText + "。";
+            if (fills.length) reason += "今の部隊に足りない" + fills.join("・") + "を補えます。";
+            reason += fight + "ができるかもしれません。";
+            sw.reason = reason;
+            sw.deltaPct = Math.max(1, Math.round(sw.delta / Math.max(1, Math.abs(baseScore)) * 100));
+            picked.push(sw);
+          });
+
+          return { cands: cands, ace: ace, type: archetype(infos), strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked };
+        }
+        function renderDiagSquads() {
+          var squadsEl = document.getElementById("diagSquads");
+          var detailEl = document.getElementById("diagDetail");
+          if (!squadsEl || !detailEl) return;
+          if (!diagMemberSel) {
+            squadsEl.innerHTML = "";
+            detailEl.innerHTML = '<p class="ace-empty">名前を選んでください。</p>';
+            return;
+          }
+          if (typeof analysisData === "undefined" || !analysisData) {
+            detailEl.innerHTML = '<p class="ace-empty">編成データを読み込み中…</p>';
+            if (typeof loadAnalysisData === "function") loadAnalysisData();
+            return;
+          }
+          var squads = analysisData.squads["無課金の逆襲|" + diagMemberSel] || [];
+          if (!squads.length) {
+            squadsEl.innerHTML = "";
+            detailEl.innerHTML = '<p class="ace-empty">' + escHtml(diagMemberSel) + 'さんの編成データがまだ登録されていません。対戦相手データの「スクショをアップロード」から自ギルドで送ると、ここで診断できるようになります。</p>';
+            return;
+          }
+          if (diagSquadIdx < 0 || diagSquadIdx >= squads.length) {
+            diagSquadIdx = 0;
+            squads.forEach(function (sq, i) { if ((sq.total || 0) > (squads[diagSquadIdx].total || 0)) diagSquadIdx = i; });
+          }
+          squadsEl.innerHTML = squads.map(function (sq, i) {
+            return '<button type="button" class="ace-attr-btn' + (i === diagSquadIdx ? " active" : "") + '" data-diag-squad="' + i + '">第' + (i + 1) + '部隊 ' + fmtNum(sq.total || 0) + '万</button>';
+          }).join("");
+          squadsEl.querySelectorAll("[data-diag-squad]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              diagSquadIdx = Number(btn.getAttribute("data-diag-squad"));
+              renderDiagSquads();
+            });
+          });
+          var comp = squads[diagSquadIdx];
+          var diag = diagAnalyze(comp);
+          var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
+          var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの第' + (diagSquadIdx + 1) + '部隊（' + fmtNum(comp.total || 0) + '万）診断</h3>'
+            + aceSquadThumbsHtml(comp)
+            + '<p class="ace-empty" style="margin:10px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
+            + '<h4 class="diag-sec-h">強み</h4><ul class="diag-list">'
+            + diag.strengths.map(function (t) { return '<li>' + escHtml(t) + '</li>'; }).join("") + '</ul>'
+            + '<h4 class="diag-sec-h">弱点・注意点</h4><ul class="diag-list">'
+            + diag.weaknesses.map(function (t) { return '<li>' + escHtml(t) + '</li>'; }).join("") + '</ul>';
+          html += '<h4 class="diag-sec-h">次に育てるキャラ（この部隊の中で）</h4>';
+          if (diag.grow.length) {
+            html += diag.grow.map(function (g, i) {
+              var c = g.cand;
+              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
+                + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '</span>'
+                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
+                + '<span class="combo-rank-meta">' + (c.pos + 1) + '番目・' + escHtml(c.rarity + "・" + c.role) + '・' + fmtNum(Math.round(c.ch.power || 0)) + '万・Lv' + (c.ch.lv || 0) + '・' + recoStarLabel(c.stars) + '</span></span>'
+                + '<p class="combo-rank-why">' + escHtml(g.reasons.join("。") + "。") + '</p></div>';
+            }).join("");
+          } else {
+            html += '<p class="ace-empty">未解放スキルや発動率の伸びしろが大きいキャラは見当たりません。エースの戦力を伸ばすのが近道です。</p>';
+          }
+          html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
+            + '<p class="ace-empty" style="margin:0 0 4px">カードDBの全キャラを1人ずつ入れ替えて評価した上位です。エース（部隊内最強）は交換対象から外しています。</p>';
+          if (diag.swaps.length) {
+            html += diag.swaps.map(function (sw, i) {
+              var c = sw.cand;
+              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
+                + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '位</span>'
+                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
+                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '／' + (sw.pos + 1) + '番目の' + escHtml(shortName(sw.cur.name)) + 'と交換／評価アップ目安 +' + sw.deltaPct + '%</span></span>'
+                + '<p class="combo-rank-why">' + escHtml(sw.reason) + '</p></div>';
+            }).join("");
+          } else {
+            html += '<p class="ace-empty">今の編成は評価が高く、1人の交換で大きく良くなる候補は見当たりませんでした。</p>';
+          }
+          detailEl.innerHTML = html;
+        }
+        (function () {
+          var sel = document.getElementById("diagName");
+          if (!sel) return;
+          ["湖柳"].concat(members).forEach(function (n) {
+            var opt = document.createElement("option");
+            opt.value = n; opt.textContent = n;
+            sel.appendChild(opt);
+          });
+          if (diagMemberSel && sel.querySelector("option[value='" + diagMemberSel + "']")) sel.value = diagMemberSel;
+          else diagMemberSel = "";
+          sel.addEventListener("change", function () {
+            diagMemberSel = sel.value;
+            diagSquadIdx = -1;
+            try { localStorage.setItem("shrineDiagMember", diagMemberSel); } catch (e) {}
+            renderDiagSquads();
+            var d = document.getElementById("diagDetail");
+            if (d && diagMemberSel) d.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          });
+          if (diagMemberSel) renderDiagSquads();
+        })();
+
         /* ---------- ギルメン募集コピペ集 ---------- */
         (function () {
           var RECRUIT_TEXTS = [
@@ -7023,7 +7330,7 @@ renderRecoSquads();
     (function(){
       function send(name, params){ try{ if(window.gtag) gtag('event', name, params||{}); }catch(e){} }
       function clean(v){ return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,100); }
-      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','timer-h':'timer','timer-sec':'timer','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','reco-h':'recommend','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
+      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','timer-h':'timer','timer-sec':'timer','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','reco-h':'recommend','diag-h':'diagnosis','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
       function featureOf(el){
         var sec=el&&el.closest?el.closest('section'):null;
         if(!sec) return null;
@@ -7102,6 +7409,7 @@ renderRecoSquads();
         if(el&&el.id&&SELECT_TARGETS[el.id]){
           send('prediction_target_select',{feature_name:SELECT_TARGETS[el.id][0],target_type:SELECT_TARGETS[el.id][1],target_name:selectedText(el)});
         }
+        if(el&&el.id==='diagName'){ send('diag_member_select',{member_name:selectedText(el)}); }
         if(el&&el.id==='upFiles'&&el.files&&el.files.length){
           send('upload_files_selected',{feature_name:'scout',file_count:el.files.length});
         }
