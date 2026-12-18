@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17",
+ "updated": "2026-12-18",
  "squads": {
   "無課金の逆襲|湖柳": [
    {
@@ -17785,8 +17785,8 @@
     "total": 2780,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": null,
@@ -18383,8 +18383,8 @@
     "total": 5448,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": null,
@@ -18528,8 +18528,8 @@
       "power": 106.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_goldmedal_luxury.webp",
+      "name": "ゴルメタル「ハンパじゃない高級感」",
       "rarity": "SR",
       "attr": "緑",
       "stars": null,
@@ -18987,8 +18987,8 @@
     "total": 3612,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_hagbit_black_rabbit.webp",
+      "name": "ハグビット「キュートな見た目の腹黒ウサギ」",
       "rarity": "SR",
       "attr": "緑",
       "stars": 4,
@@ -19046,9 +19046,9 @@
     "total": 1433,
     "chars": [
      {
-      "card": null,
-      "name": null,
-      "rarity": "SR",
+      "card": "R_poorlancha_white_bear.webp",
+      "name": "ポーランチャ「ホワイト・ベアナックル」",
+      "rarity": "R",
       "attr": "緑",
       "stars": 4,
       "lv": 75,
@@ -19534,8 +19534,8 @@
     "total": 3082,
     "chars": [
      {
-      "card": null,
-      "name": null,
+      "card": "SR_intoyou_monochrome_spin.webp",
+      "name": "イントヨウ「ぐるぐる回るモノクローム」",
       "rarity": "SR",
       "attr": "光",
       "stars": 3,
@@ -22101,8 +22101,8 @@
       "power": 1318.0
      },
      {
-      "card": null,
-      "name": null,
+      "card": "SR_dreshat_whip_tail.webp",
+      "name": "ドレシャット「踊るシッポを鞭にして」",
       "rarity": "SR",
       "attr": "緑",
       "stars": null,
