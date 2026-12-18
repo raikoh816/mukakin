@@ -360,6 +360,8 @@
         padding: 8px 20px; cursor: pointer; transition: transform .1s ease;
       }
       .btn-copy:active { transform: scale(.96); }
+      .fortune-tide { text-align: center; margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed #c9b078; font-size: .9rem; line-height: 1.65; }
+      .fortune-tide-link { display: block; margin: 10px auto 2px; background: none; border: none; padding: 4px 8px; font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 700; font-size: .85rem; color: #2f6f8f; text-decoration: underline; cursor: pointer; }
 
 
       /* ---------- ギルメン募集コピペ集 ---------- */
@@ -2074,6 +2076,24 @@
           return t.replace("{name}", o.rival);
         }
 
+        /* 潮汐・曜日クジラ連動（2026-12-19 平井さん指示）：月齢から潮回りを概算し、曜日別クジラ都市伝説（ちえ袋番外編）と合わせて1行出す */
+        function fortuneTideLine() {
+          var j = jstNow();
+          var days = ["日", "月", "火", "水", "木", "金", "土"];
+          var whaleByDay = ["橘結衣", "橘智弥", "本田美波", "鳳梨麗華", "天草仁", "美影メイサ", "宮本蓮士"];
+          var synodic = 29.53058867;
+          var age = ((Date.now() / 86400000 - Date.UTC(2000, 0, 6, 18, 14) / 86400000) % synodic + synodic) % synodic;
+          var tideName, tideHint;
+          if (age < 2.5 || age > 27 || (age > 12.3 && age < 17.3)) { tideName = "大潮"; tideHint = "満潮・干潮の前後が狙い目"; }
+          else if ((age >= 2.5 && age < 5.5) || (age >= 9.5 && age < 12.3) || (age >= 17.3 && age < 20.5) || (age >= 24 && age <= 27)) { tideName = "中潮"; tideHint = "潮が動く時間帯が狙い目"; }
+          else if ((age >= 5.5 && age < 8.5) || (age >= 20.5 && age < 23)) { tideName = "小潮"; tideHint = "潮の動きは穏やか、朝夕マズメが狙い目"; }
+          else { tideName = "長潮・若潮"; tideHint = "潮変わりの日、マズメが狙い目"; }
+          return {
+            text: "🎣 今日は" + tideName + "。" + tideHint + "。" + days[j.getUTCDay()] + "曜は" + whaleByDay[j.getUTCDay()] + "がクジラを呼ぶ日らしいです（都市伝説）。",
+            copy: "釣り：" + tideName + "・" + whaleByDay[j.getUTCDay()] + "の日"
+          };
+        }
+
         /* ギルチャ貼り付け用テキスト：上限 約147字／1行16字で整形 */
         function wrapLine16(s) {
           var out = [];
@@ -2089,10 +2109,12 @@
             lines = lines.concat(wrapLine16(seg));
           });
           if (rivalPhrase) lines = lines.concat(wrapLine16("対決：" + rivalPhrase));
+          lines = lines.concat(wrapLine16(fortuneTideLine().copy));
           var text = lines.join("\n");
           if (text.length > 130) {
             lines = [head];
             if (rivalPhrase) lines = lines.concat(wrapLine16("対決：" + rivalPhrase));
+            lines = lines.concat(wrapLine16(fortuneTideLine().copy));
             text = lines.join("\n");
           }
           return text;
@@ -2108,8 +2130,10 @@
               "<div class=\"fortune-rank " + f.cls + "\">" + f.rank + "</div>" +
               "<p class=\"fortune-msg\">" + (msgText || f.msgs[0]) + "</p>" +
               "<ul class=\"fortune-stats\">" + statsHtml + "</ul>" +
+              "<p class=\"fortune-tide\">" + fortuneTideLine().text + "</p>" +
               "<p class=\"fortune-no\">第 " + no + " 番</p>" +
               "<button class=\"btn-copy\" id=\"btnCopyFortune\" type=\"button\">ギルチャ用にコピー</button>" +
+              "<button class=\"fortune-tide-link\" id=\"btnFortuneTide\" type=\"button\">🎣 潮汐と爆釣タイムを見る</button>" +
             "</div>";
           fortuneEl.classList.add("show");
           if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -2151,6 +2175,21 @@
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(text).then(done, fallback);
             } else { fallback(); }
+          });
+          bindFortuneTideLink();
+        }
+
+        function bindFortuneTideLink() {
+          var link = document.getElementById("btnFortuneTide");
+          if (!link) return;
+          link.addEventListener("click", function () {
+            var el = document.getElementById("tide-h");
+            if (!el) return;
+            var sec = el.closest ? el.closest("section") : null;
+            if (sec && sec.getAttribute("data-tab-group")) activateTab(sec.getAttribute("data-tab-group"), false);
+            var acc = el.closest ? el.closest("section.accordion") : null;
+            if (acc && acc._setAcc && acc.classList.contains("closed")) acc._setAcc(true);
+            requestAnimationFrame(function () { el.scrollIntoView({ behavior: "smooth", block: "start" }); });
           });
         }
 
