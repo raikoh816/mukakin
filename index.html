@@ -782,6 +782,7 @@
       .finance-date { font-weight: 700; }
       .finance-rate { font-weight: 700; color: #7a4b12; }
       .finance-item-btns { display: flex; gap: 8px; }
+      .finance-copy-note { flex-basis: 100%; font-size: .85rem; opacity: .8; }
       .finance-send { padding: 16px 18px; margin-top: 14px; }
       .finance-field select.invalid { border-color: #c62f3b; box-shadow: 0 0 0 3px rgba(198, 47, 59, .28); }
       .finance-send-h { margin: 0 0 12px; font-size: 1rem; }
@@ -3933,13 +3934,17 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             }
             var card = document.createElement("div");
             card.className = "card finance-item";
+            /* 投資枠ありの記録はコピー文に総数を含めない。その旨をコピーボタン近くに明記（平井さん 2026-12-18） */
+            var copyNote = investedOf(r) > 0
+              ? "<div class=\"finance-copy-note\">総数はコピーされません（今持ってるダイヤを公表する必要がないため）</div>"
+              : "";
             card.innerHTML =
               "<div class=\"finance-item-main\"><span class=\"finance-date\">" + r.d + "</span>" +
               "<span>" + nums + "</span>" +
               "<span class=\"finance-rate\">" + rate + "</span>" + sub + "</div>" +
               "<div class=\"finance-item-btns\">" +
               "<button class=\"btn-sub\" type=\"button\" data-copy=\"" + r.id + "\">コピー</button>" +
-              "<button class=\"btn-sub\" type=\"button\" data-del=\"" + r.id + "\">削除</button></div>";
+              "<button class=\"btn-sub\" type=\"button\" data-del=\"" + r.id + "\">削除</button></div>" + copyNote;
             finListEl.appendChild(card);
           });
         }
