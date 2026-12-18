@@ -1509,7 +1509,17 @@
           <span class="note">みんなの伸び記録</span>
         </div>
         <div class="card growth-card">
-          <p class="finance-desc">自ギルドの部隊スクショ（対戦相手データのアップロード）から、第1〜第4部隊の合計を自動で記録します。別途の登録は不要です。<br>ただし、個別にアップロードしただけでは伸び率ランキングには反映されません。メンバーの9割以上の分が同じ日に揃った時だけ、皆同じ期間で伸び率を算出してランキングに反映します。</p>
+          <button class="btn-sub btn-tips" id="growthTipsBtn" type="button" aria-label="成長記録の説明（Tips）を開く">ⓘ Tips</button>
+        </div>
+        <div class="modal-overlay" id="growthTipsModal" aria-hidden="true">
+          <div class="modal-card tips-card">
+            <h3>ⓘ 成長記録・伸び率ランキングのTips</h3>
+            <p>自ギルドの部隊スクショ（対戦相手データのアップロード）から、第1〜第4部隊の合計を自動で記録します。別途の登録は不要です。</p>
+            <p>ただし、個別にアップロードしただけでは伸び率ランキングには反映されません。メンバーの9割以上の分が同じ日に揃った時だけ、皆同じ期間で伸び率を算出してランキングに反映します。</p>
+            <div class="modal-actions">
+              <button class="btn-sub" id="btnGrowthTipsClose" type="button">閉じる</button>
+            </div>
+          </div>
         </div>
         <div id="growthList"><div class="card finance-rank"><p class="finance-desc">読み込み中…</p></div></div>
       </section>
@@ -4157,6 +4167,17 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         document.getElementById("btnScoutTipsClose").addEventListener("click", closeScoutTipsModal);
         scoutTipsModal.addEventListener("click", function (ev) { if (ev.target === scoutTipsModal) closeScoutTipsModal(); });
+        var growthTipsModal = document.getElementById("growthTipsModal");
+        document.getElementById("growthTipsBtn").addEventListener("click", function () {
+          growthTipsModal.classList.add("open");
+          growthTipsModal.setAttribute("aria-hidden", "false");
+        });
+        function closeGrowthTipsModal() {
+          growthTipsModal.classList.remove("open");
+          growthTipsModal.setAttribute("aria-hidden", "true");
+        }
+        document.getElementById("btnGrowthTipsClose").addEventListener("click", closeGrowthTipsModal);
+        growthTipsModal.addEventListener("click", function (ev) { if (ev.target === growthTipsModal) closeGrowthTipsModal(); });
         function compressImageFile(file, cb) {
           function fallback() {
             var r = new FileReader();
