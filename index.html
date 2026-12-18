@@ -2399,8 +2399,8 @@ function loadAnalysisData() {
 if (analysisData || analysisLoading) return;
 analysisLoading = true;
 Promise.all([
-fetch("cards.json").then(function (r) { return r.json();}),
-fetch("compositions.json").then(function (r) { return r.json();})
+fetch("cards.json?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json();}),
+fetch("compositions.json?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json();})
 ]).then(function (res) {
 var byImage = {};
 res[0].forEach(function (c) { byImage[c.image] = c;});
