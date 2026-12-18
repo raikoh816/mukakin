@@ -4416,8 +4416,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             return "<div class=\"scout-item\"><div class=\"scout-line\" data-scout-toggle=\"" + i + "\" role=\"button\" aria-expanded=\"false\">" + escHtml(lines[i]) + updMark + "<span class=\"toggle-mark\">▼</span></div>"
               + "<div class=\"scout-acc\" data-scout-acc=\"" + i + "\"></div></div>";
           }).join("");
-          html += "<div class=\"scout-copy-row\">" + msgs.map(function (m, i) {
-            return "<button class=\"btn-sub\" type=\"button\" data-scout-copy=\"" + i + "\">" + (i + 1) + "通目をコピー</button>";
+          // コピーボタンの下に中身プレビューを表示（平井さん 2026-12-18、順引き・逆引きと同じ形式）
+          html += "<div class=\"guild-copy-block\">" + msgs.map(function (m, i) {
+            var part = msgs.length > 1 ? "（" + (i + 1) + "/" + msgs.length + "通目）" : "";
+            return "<button class=\"btn-sub guild-copy-btn\" type=\"button\" data-scout-copy=\"" + i + "\">【" + escHtml(g.guild) + "】をギルチャ用にコピー" + part + "</button>"
+              + "<div class=\"guild-copy-preview\">" + escHtml(m) + "</div>";
           }).join("") + "</div>";
           var panel = scoutEl.querySelector(".scout-panel");
           if (!panel) {
@@ -4667,7 +4670,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           if (!card || !card._msgs) return;
           var idx = Number(k);
           var text = card._msgs[idx];
-          var label = (idx + 1) + "通目をコピー";
+          var label = t.textContent;
           function done() { t.textContent = "コピーしました！"; setTimeout(function () { t.textContent = label; }, 2000); }
           function fallback() {
             var ta = document.createElement("textarea");
