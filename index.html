@@ -807,12 +807,11 @@
       .scout-line { padding: 6px 0; border-bottom: 1px solid #e5d9bd; font-size: .95rem; cursor: pointer; }
       .scout-line:active { background: rgba(200, 171, 99, .18); }
       .scout-line .toggle-mark { float: right; opacity: .55; font-size: .75rem; padding-top: 3px; margin-left: 2px; }
-      /* 対戦相手データ直下アコーディオン（平井さん 2026-12-17）: 行タップで部隊6人アイコン表示。
+      /* 対戦相手データ直下アコーディオン（平井さん 2026-12-17）: 行タップで部隊6人アイコン表示。全部開く／全部閉じるボタン付き（平井さん 2026-12-18）。
          📷ボタンは平井さん指示2026-12-18で削除（アイコン表示で十分）。悪かったら戻す前提の試行。 */
       .scout-acc { display: none; padding: 4px 2px 10px; border-bottom: 1px solid #e5d9bd; }
       .scout-acc.open { display: block; }
       .scout-acc-squad { margin-top: 8px; }
-      .scout-acc-head { font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
       .scout-acc-none { font-size: .82rem; opacity: .75; margin-top: 8px; }
       .upd-mark { float: right; font-size: .72rem; opacity: .65; margin-right: 4px; padding-top: 2px; }
       #scoutImgModal { background: rgba(20, 12, 4, .35); }
@@ -842,7 +841,10 @@
       .scout-tab.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .scout-panel { margin-top: 10px; background: rgba(200, 171, 99, .10); border: 1px solid rgba(200, 171, 99, .45); border-radius: 12px; padding: 12px 14px; overflow: hidden; transition: height .38s ease; }
       .scout-panel-inner { transition: transform .38s cubic-bezier(.22, .9, .3, 1), opacity .3s ease; will-change: transform, opacity; }
-      .scout-summary { font-weight: 700; margin-bottom: 8px; }
+      .scout-summary { font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+      .scout-all-btns { display: inline-flex; gap: 6px; margin-left: auto; }
+      .scout-all-btn { font: inherit; font-size: .8rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1.5px solid #c8ab63; background: #fffdf6; color: #7a5c14; cursor: pointer; }
+      .scout-all-btn:active { background: rgba(200, 171, 99, .25); }
       .scout-note { font-size: .88rem; opacity: .85; margin-bottom: 8px; white-space: pre-line; }
       .scout-panel-inner.from-right { transform: translateX(38px); opacity: 0; }
       .scout-panel-inner.from-left { transform: translateX(-38px); opacity: 0; }
@@ -4244,9 +4246,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             });
           })();
         });
-        function scoutLine(r) {
+        function scoutLine(r, withUnit) {
           var name = r.short || r.member;
-          var parts = r.squads.map(function (s) { return fmtNum(s.t) + "(" + s.a + fmtNum(s.p) + ")"; });
+          var u = withUnit ? "万" : "";
+          var parts = r.squads.map(function (s) { return fmtNum(s.t) + u + "(" + s.a + fmtNum(s.p) + u + ")"; });
           return name + " " + parts.join("/");
         }
         function packScoutMessages(guild, lines) {
@@ -4386,8 +4389,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
             return top(b) - top(a);
           });
-          var lines = sortedRows.map(scoutLine);
-          var msgs = packScoutMessages(g.guild, lines);
+          var lines = sortedRows.map(function (r) { return scoutLine(r, true); }); // 行表示は万単位付き（平井さん 2026-12-18）
+          var msgs = packScoutMessages(g.guild, sortedRows.map(function (r) { return scoutLine(r); })); // ギルチャコピーは短縮のため単位なし＋「※単位は万」
           var squadTotal = 0, squadMembers = 0;
           sortedRows.forEach(function (r) {
             var c = r.squads.filter(function (sq) { return sq.t >= 2000; }).length;
@@ -4399,7 +4402,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             var n = (r.note || "").trim();
             if (n && notes.indexOf(n) < 0) notes.push(n);
           });
-          var html = "<div class=\"scout-summary\">2,000万超の部隊：全" + squadTotal + "部隊（" + squadMembers + "名）</div>";
+          var html = "<div class=\"scout-summary\"><span>2,000万超の部隊：全" + squadTotal + "部隊（" + squadMembers + "名）</span>"
+            + (sortedRows.length ? "<span class=\"scout-all-btns\"><button type=\"button\" class=\"scout-all-btn\" data-scout-all=\"open\">全部開く</button><button type=\"button\" class=\"scout-all-btn\" data-scout-all=\"close\">全部閉じる</button></span>" : "")
+            + "</div>";
           if (notes.length) html += "<div class=\"scout-note\">" + notes.map(escHtml).join("\n") + "</div>";
           html += sortedRows.map(function (r, i) {
             var updMark = "";
@@ -4618,14 +4623,29 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           var guild = panel._guild || "";
           acc.innerHTML = (r.squads || []).map(function (sq) {
             var comp = (typeof findComp === "function") ? findComp(guild, r.member, sq.t) : null;
-            var head = "<div class=\"scout-acc-head\">" + fmtNum(sq.t) + "万の部隊（" + escHtml(sq.a || "") + "・最強" + fmtNum(sq.p) + "万）</div>";
-            if (!comp || typeof aceSquadThumbsHtml !== "function") return "<div class=\"scout-acc-squad\">" + head + "<div class=\"scout-acc-none\">編成データがありません。</div></div>";
-            return "<div class=\"scout-acc-squad\">" + head + aceSquadThumbsHtml(comp) + "</div>";
+            // 部隊見出し「○○万の部隊（属性・最強○○万）」は上の行表示と重複するため出さない（平井さん 2026-12-18）
+            if (!comp || typeof aceSquadThumbsHtml !== "function") return "<div class=\"scout-acc-squad\"><div class=\"scout-acc-none\">編成データがありません。</div></div>";
+            return "<div class=\"scout-acc-squad\">" + aceSquadThumbsHtml(comp) + "</div>";
           }).join("");
         }
         scoutEl.addEventListener("click", function (ev) {
           var t = ev.target;
           if (!t || !t.getAttribute) return;
+          var allBtn = t.closest ? t.closest("[data-scout-all]") : null;
+          if (allBtn) {
+            var openAll = allBtn.getAttribute("data-scout-all") === "open";
+            Array.prototype.forEach.call(scoutEl.querySelectorAll(".scout-item"), function (item) {
+              var tog2 = item.querySelector("[data-scout-toggle]");
+              var acc2 = item.querySelector(".scout-acc");
+              if (!tog2 || !acc2) return;
+              acc2.classList.toggle("open", openAll);
+              tog2.setAttribute("aria-expanded", openAll ? "true" : "false");
+              var mark2 = tog2.querySelector(".toggle-mark");
+              if (mark2) mark2.textContent = openAll ? "▲" : "▼";
+              if (openAll && !acc2.getAttribute("data-filled")) scoutFillAcc(acc2, tog2);
+            });
+            return;
+          }
           var tog = t.closest ? t.closest("[data-scout-toggle]") : null;
           if (tog) {
             var item = tog.closest(".scout-item");
