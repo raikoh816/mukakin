@@ -475,10 +475,10 @@
       .hall-total { font-size: 1.5rem; font-weight: 800; margin: 10px 0 2px; }
       .hall-sub { font-size: .8rem; opacity: .75; margin: 0 0 14px; line-height: 1.7; }
       .hall-thanks { font-size: .9rem; line-height: 1.9; margin: 14px 0 0; }
-      .hall-growth { margin-top: 16px; text-align: left; }
-      .hall-growth h3 { text-align: center; margin: 0 0 8px; }
-      .hall-squads { cursor: pointer; }
-      .hall-squads:active td { opacity: .65; }
+      .hall-squads { cursor: pointer; text-align: left; }
+      .hall-squads:active { opacity: .85; }
+      .hall-squad { margin: 0 0 14px; }
+      .hall-squad:last-child { margin-bottom: 0; }
       .hall-img-note { font-size: .8rem; opacity: .75; margin: 8px 0 0; }
       .chie-card { padding: 18px 18px 20px; }
       .chie-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1483,25 +1483,12 @@
         <div class="card hall-card">
           <div class="hall-name">🏆 マル</div>
           <p class="hall-title">無課金の逆襲・歴代最強</p>
-          <table class="rank-table hall-squads" id="hallSquads" role="button" tabindex="0" aria-label="マルさんの部隊スクショを見る" data-scout-img="1TwggE-mysg391iGOakoA1tedkNJe7tfB" data-scout-member="マル">
-            <tr><th>部隊</th><th class="gain">戦力</th></tr>
-            <tr><td>第1部隊</td><td class="gain">7,431万</td></tr>
-            <tr><td>第2部隊</td><td class="gain">10,536万</td></tr>
-            <tr><td>第3部隊</td><td class="gain">7,204万</td></tr>
-            <tr><td>第4部隊</td><td class="gain">3,659万</td></tr>
-          </table>
+          <!-- マルさんの部隊も対戦相手データと同じアイコン表示（平井さん 2026-12-19）。中身はACE_MARU_SQUADSから生成 -->
+          <div class="hall-squads" id="hallSquads" role="button" tabindex="0" aria-label="マルさんの部隊スクショを見る" data-scout-img="1TwggE-mysg391iGOakoA1tedkNJe7tfB" data-scout-member="マル"></div>
           <p class="hall-img-note">📷 部隊をタップするとスクショが見られます</p>
           <div class="hall-total">部隊合計 288,299,444</div>
           <p class="hall-sub">2026年12月11日登録時点の最終記録（各部隊は概数）<br />ギルド最強として、野望・統一の最前線を支え続けてくれました。</p>
-          <div class="hall-growth" id="hallGrowth">
-            <h3>成長の記録</h3>
-            <table class="rank-table">
-              <tr><th>記録日</th><th class="gain">部隊合計</th><th class="delta">前回比</th></tr>
-              <tr><td>12/8</td><td class="gain">276,044,435</td><td class="delta">—</td></tr>
-              <tr><td>12/11</td><td class="gain">288,299,444</td><td class="delta"><span class="delta-up">+12,255,009</span></td></tr>
-            </table>
-          </div>
-          <p class="hall-thanks">マルさん、今まで本当にありがとうございました。<br />またいつか戻ってこられる日を、神社はいつでもお待ちしています。</p>
+          <p class="hall-thanks">マルさん、<br />今まで本当にありがとうございました。<br />またいつか戻ってこられる日を、<br />神社はいつでもお待ちしています。</p>
         </div>
       </section>
 
@@ -4852,26 +4839,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           growthEl.innerHTML = "<div class=\"card finance-rank\"><div class=\"growth-rank-head\"><h3>伸び率ランキング</h3><button class=\"btn-sub btn-tips\" id=\"growthTipsBtn\" type=\"button\" aria-label=\"成長記録の説明（Tips）を開く\">ⓘ Tips</button></div>" +
             "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">部隊合計</th><th class=\"delta\">前回比</th><th class=\"date\">記録日</th></tr>" + trs + "</table></div>";
         }
-        function renderHallGrowth(rows) {
-          var el = document.getElementById("hallGrowth");
-          if (!el) return;
-          var arr = (rows || []).filter(function (r) { return r && r.name === "マル"; })
-            .slice().sort(function (a, b) { return a.t - b.t; });
-          if (!arr.length) return;
-          var trs = arr.map(function (r, i) {
-            var d = new Date(r.t);
-            var ds = (d.getMonth() + 1) + "/" + d.getDate();
-            var delta = i === 0 ? "—" : (r.power - arr[i - 1].power > 0
-              ? "<span class=\"delta-up\">+" + fmtNum(r.power - arr[i - 1].power) + "</span>"
-              : fmtNum(r.power - arr[i - 1].power));
-            return "<tr><td>" + ds + "</td><td class=\"gain\">" + fmtNum(r.power) + "</td><td class=\"delta\">" + delta + "</td></tr>";
-          }).join("");
-          el.innerHTML = "<h3>成長の記録</h3><table class=\"rank-table\"><tr><th>記録日</th><th class=\"gain\">部隊合計</th><th class=\"delta\">前回比</th></tr>" + trs + "</table>";
-        }
         function loadGrowth() {
           var cb = "growthCb" + new Date().getTime();
           window[cb] = function (data) {
-            try { renderGrowth(data && data.rows ? data.rows : []); renderHallGrowth(data && data.rows ? data.rows : []); } catch (e) {}
+            try { renderGrowth(data && data.rows ? data.rows : []); } catch (e) {}
             delete window[cb];
           };
           var sc = document.createElement("script");
@@ -5143,6 +5114,28 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           return '<img class="' + (cls || "ace-char-icon") + '" data-char-icon="' + escHtml(card) + '" alt="" loading="lazy" decoding="async" draggable="false"'
             + (src ? ' src="' + src + '"' : "") + '>';
         }
+        /* 殿堂入りマルさんの部隊表示（平井さん 2026-12-19）: 対戦相手データと同じ
+           アイコン表示（aceSquadThumbsHtml共用）。成長の記録表は期間が短いため削除。
+           アイコン画像の遅延読み込みを保つため、殿堂入りが画面に入ってから生成する。 */
+        (function renderHallSquads() {
+          var el = document.getElementById("hallSquads");
+          if (!el || typeof ACE_MARU_SQUADS === "undefined") return;
+          function build() {
+            if (el.getAttribute("data-filled")) return;
+            el.setAttribute("data-filled", "1");
+            el.innerHTML = ACE_MARU_SQUADS.map(function (comp, ci) {
+              var ace = comp.chars.slice().sort(function (a, b) { return (b.power || 0) - (a.power || 0); })[0] || {};
+              var head = '<div class="scout-acc-head">第' + (ci + 1) + '部隊 ' + fmtNum(comp.total) + '万（' + escHtml(ace.attr || "") + '・最強' + fmtNum(Math.round(ace.power || 0)) + '万）</div>';
+              return '<div class="hall-squad">' + head + aceSquadThumbsHtml(comp) + '</div>';
+            }).join("");
+          }
+          if ("IntersectionObserver" in window) {
+            var io = new IntersectionObserver(function (entries) {
+              entries.forEach(function (en) { if (en.isIntersecting) { build(); io.disconnect(); } });
+            }, { rootMargin: "200px 0px" });
+            io.observe(el);
+          } else build();
+        })();
         /* 特徴分析（平井さん 2026-12-17）: 編成タイプ／割合の列挙ではなく、キースキルと並び順から
            「こういう流れで勝ちに行く」勝ち筋・注意点・弱点・育ったら厄介なキャラを文章で出す。
            現在の編成データから自動生成するので、偵察で編成が更新されれば分析も追随する。 */
