@@ -1152,7 +1152,7 @@
               <li>イベントで「自ギルド（無課金の逆襲）」を選ぶ（ギルド名の入力は不要です）</li>
               <li>スクショを選んで「送信する」（複数枚まとめて送れます）</li>
             </ol>
-            <p>名前はスクショから読み取って、確認後に自ギルドデータへ反映されます。第1〜第4部隊の合計は成長記録（伸び率ランキング）にも反映されるので、定期的に送ると伸びが記録されます。自ギルドは2,000万以上の部隊が全部、なければ一番強い部隊が登録されます。</p>
+            <p>名前はスクショから読み取って、確認後に自ギルドデータへ反映されます。第1〜第4部隊の合計は成長記録にも記録されます（伸び率ランキングは、皆同じ期間で比べるため、メンバーの9割以上の投稿が同日にあった場合に更新されます）。自ギルドは2,000万以上の部隊が全部、なければ一番強い部隊が登録されます。</p>
             <h4>データのみで送る（最強キャラ・組合せランキング用）</h4>
             <p>野望・統一で対戦しない強い人の部隊は、「データのみ」にチェックして送ってください。最強キャラから探す・組合せランキングにだけ反映され、対戦相手データや勝負予想・逆引き・順引きには出ません。より強い人たちの編成を参考にできるようにするための登録です。データのみの時は、どのギルドの人か分かるようギルド名の入力が必須です。</p>
             <div class="modal-actions">
@@ -1509,7 +1509,7 @@
           <span class="note">みんなの伸び記録</span>
         </div>
         <div class="card growth-card">
-          <p class="finance-desc">自ギルドの部隊スクショ（対戦相手データのアップロード）から、第1〜第4部隊の合計を自動で記録します。別途の登録は不要です。次回アップロード時に前回比が出ます。</p>
+          <p class="finance-desc">自ギルドの部隊スクショ（対戦相手データのアップロード）から、第1〜第4部隊の合計を自動で記録します。別途の登録は不要です。伸び率は皆同じ期間で比べるため、個別アップロードでは反映せず、メンバーの9割以上の投稿が同日にあった場合に、その日分でランキングを更新します。</p>
         </div>
         <div id="growthList"><div class="card finance-rank"><p class="finance-desc">読み込み中…</p></div></div>
       </section>
@@ -4748,19 +4748,37 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         function renderGrowth(rows) {
           var REMOVED_G = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1, "マル":1, "カジノ":1 };
           rows = (rows || []).filter(function (r) { return r && !REMOVED_G[r.name]; });
-          if (!rows || !rows.length) {
-            growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>伸び率ランキング</h3><p class=\"finance-desc\">まだ記録がありません。最初の登録をお待ちしています。</p></div>";
+          /* 伸び率は皆同じ期間で比べる（平井さん 2026-12-18）:
+             個別アップロードではランキングに反映せず、現メンバーの9割以上の
+             投稿が同日（JST）にあった日だけを集計日として、前回の集計日と比べる。 */
+          var roster = ["湖柳"].concat(members);
+          var rosterSet = {};
+          roster.forEach(function (n) { rosterSet[n] = 1; });
+          function jstDateKey(t) {
+            var d = new Date(t + 9 * 60 * 60 * 1000);
+            return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+          }
+          var byDate = {}; // dateKey -> { name -> latest row that day }
+          rows.forEach(function (r) {
+            if (!rosterSet[r.name]) return;
+            var k = jstDateKey(r.t);
+            if (!byDate[k]) byDate[k] = {};
+            if (!byDate[k][r.name] || r.t > byDate[k][r.name].t) byDate[k][r.name] = r;
+          });
+          var qualDates = Object.keys(byDate).filter(function (k) {
+            return Object.keys(byDate[k]).length >= roster.length * 0.9;
+          }).sort();
+          if (!qualDates.length) {
+            growthEl.innerHTML = "<div class=\"card finance-rank\"><h3>伸び率ランキング</h3><p class=\"finance-desc\">まだ集計できる記録がありません。メンバーの9割以上の投稿が同日にあった日に更新されます。</p></div>";
             return;
           }
-          var byName = {};
-          rows.forEach(function (r) {
-            if (!byName[r.name]) byName[r.name] = [];
-            byName[r.name].push(r);
-          });
-          var list = Object.keys(byName).map(function (name) {
-            var arr = byName[name].slice().sort(function (a, b) { return a.t - b.t; });
-            var latest = arr[arr.length - 1];
-            var prev = arr.length > 1 ? arr[arr.length - 2] : null;
+          var latestKey = qualDates[qualDates.length - 1];
+          var prevKey = qualDates.length > 1 ? qualDates[qualDates.length - 2] : null;
+          var latestDay = byDate[latestKey];
+          var prevDay = prevKey ? byDate[prevKey] : {};
+          var list = Object.keys(latestDay).map(function (name) {
+            var latest = latestDay[name];
+            var prev = prevDay[name] || null;
             return { name: name, power: latest.power, t: latest.t, delta: prev ? latest.power - prev.power : null };
           });
           var withDelta = list.filter(function (m) { return m.delta !== null; }).length;
