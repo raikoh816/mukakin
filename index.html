@@ -814,6 +814,7 @@
       .scout-acc { display: none; padding: 4px 2px 10px; border-bottom: 1px solid #e5d9bd; }
       .scout-acc.open { display: block; }
       .scout-acc-squad { margin-top: 8px; }
+      .scout-acc-head { font-size: .9rem; font-weight: 700; margin: 2px 0 6px; }
       .scout-acc-none { font-size: .82rem; opacity: .75; margin-top: 8px; }
       .upd-mark { float: right; font-size: .72rem; opacity: .65; margin-right: 4px; padding-top: 2px; }
       #scoutImgModal { background: rgba(20, 12, 4, .35); }
@@ -4389,7 +4390,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
             return top(b) - top(a);
           });
-          var lines = sortedRows.map(function (r) { return scoutLine(r, true); }); // 行表示は万単位付き（平井さん 2026-12-18）
+          var lines = sortedRows.map(function (r) { return r.short || r.member; }); // 行表示はユーザー名のみ、総戦力は開いた各部隊の見出しに出す（平井さん 2026-12-18）
           var msgs = packScoutMessages(g.guild, sortedRows.map(function (r) { return scoutLine(r); })); // ギルチャコピーは短縮のため単位なし＋「※単位は万」
           var squadTotal = 0, squadMembers = 0;
           sortedRows.forEach(function (r) {
@@ -4623,9 +4624,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           var guild = panel._guild || "";
           acc.innerHTML = (r.squads || []).map(function (sq) {
             var comp = (typeof findComp === "function") ? findComp(guild, r.member, sq.t) : null;
-            // 部隊見出し「○○万の部隊（属性・最強○○万）」は上の行表示と重複するため出さない（平井さん 2026-12-18）
-            if (!comp || typeof aceSquadThumbsHtml !== "function") return "<div class=\"scout-acc-squad\"><div class=\"scout-acc-none\">編成データがありません。</div></div>";
-            return "<div class=\"scout-acc-squad\">" + aceSquadThumbsHtml(comp) + "</div>";
+            // 部隊見出しに総戦力を戻す（平井さん 2026-12-18）: 行はユーザー名のみのため、部隊が増えた時に各部隊の合計が分かるようアイコンの上に出す
+            var head = "<div class=\"scout-acc-head\">" + fmtNum(sq.t) + "万の部隊（" + escHtml(sq.a) + "・最強" + fmtNum(sq.p) + "万）</div>";
+            if (!comp || typeof aceSquadThumbsHtml !== "function") return "<div class=\"scout-acc-squad\">" + head + "<div class=\"scout-acc-none\">編成データがありません。</div></div>";
+            return "<div class=\"scout-acc-squad\">" + head + aceSquadThumbsHtml(comp) + "</div>";
           }).join("");
         }
         scoutEl.addEventListener("click", function (ev) {
