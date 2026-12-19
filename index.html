@@ -783,6 +783,7 @@
       .finance-status { padding: 16px 18px; margin-bottom: 14px; }
       .finance-next { margin: 0 0 8px; font-size: 1.02rem; }
       .finance-desc { margin: 0; font-size: .85rem; line-height: 1.7; opacity: .85; }
+      #upEta strong { font-weight: 800; }
       .finance-form { padding: 16px 18px; margin-bottom: 14px; }
       .finance-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
       .finance-field { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; font-weight: 700; }
@@ -4290,9 +4291,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         function uploadEtaText(n) {
           if (!n) return "スクショを選ぶと、枚数に応じた反映までの目安時間が表示されます。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。";
           var eta = n <= 3 ? "約5〜10分" : n <= 10 ? "約10〜20分" : n <= 20 ? "約15〜30分" : n <= 40 ? "約25〜45分" : n <= 84 ? "約40〜70分" : "約1時間以上";
-          return n + "枚選択中：反映までの目安は" + eta + "です。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。混み合っている時は目安より長くかかる場合があります。";
+          return "<strong>" + n + "枚選択中：反映までの目安は" + eta + "です。</strong>送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。混み合っている時は目安より長くかかる場合があります。";
         }
-        function syncUploadEta() { if (upEtaEl) upEtaEl.textContent = uploadEtaText(upFilesEl && upFilesEl.files ? upFilesEl.files.length : 0); }
+        function syncUploadEta() { if (upEtaEl) upEtaEl.innerHTML = uploadEtaText(upFilesEl && upFilesEl.files ? upFilesEl.files.length : 0); }
         if (upFilesEl) upFilesEl.addEventListener("change", syncUploadEta);
         var UP_MODES = {
           enemy: { title: "🔭 敵データ アップロード", desc: "対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。" },
