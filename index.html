@@ -1126,27 +1126,36 @@
           <span class="note">偵察</span>
         </div>
         <div class="card scout-intro">
-          <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadBtn" type="button">🔭 スクショをアップロード</button><button class="btn-sub btn-tips" id="scoutTipsBtn" type="button" aria-label="説明（Tips）を開く">ⓘ Tips</button></p>
+          <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadEnemyBtn" data-up-mode="enemy" type="button">🔭 敵データアップ</button><button class="btn-sub" id="scoutUploadGuildBtn" data-up-mode="guild" type="button">🏠 自ギルド一括アップ</button><button class="btn-sub" id="scoutUploadSelfBtn" data-up-mode="self" type="button">🙋 自分の部隊アップ</button><button class="btn-sub btn-tips" id="scoutTipsBtn" type="button" aria-label="説明（Tips）を開く">ⓘ Tips</button></p>
           <div id="scoutGuilds" style="min-height:180px"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
           <div id="scoutList" style="min-height:420px"></div>
         </div>
         <div class="modal-overlay" id="scoutModal" aria-hidden="true">
           <div class="modal-card">
-            <h3>🔭 偵察スクショ アップロード</h3>
-            <p class="finance-desc">対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。</p>
-            <label for="upGuildSel">対戦相手のギルド名（登録済みは選択）</label>
-            <select id="upGuildSel"><option value="">選択してください</option></select>
-            <label for="upGuildText">新しいギルド名はこちら</label>
-            <input type="text" id="upGuildText" placeholder="例：朝パン" />
-            <label>イベント</label>
-            <div class="up-events">
-              <label class="up-ev"><input type="radio" name="upEvent" value="統一" checked /> 統一</label>
-              <label class="up-ev"><input type="radio" name="upEvent" value="野望" /> 野望</label>
-              <label class="up-ev"><input type="radio" name="upEvent" value="野望＆統一" /> 野望＆統一</label>
-              <label class="up-ev"><input type="radio" name="upEvent" value="自ギルド" /> 自ギルド（無課金の逆襲）</label>
+            <h3 id="upTitle">🔭 敵データ アップロード</h3>
+            <p class="finance-desc" id="upDesc">対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。</p>
+            <div id="upSelfFields" style="display:none">
+              <label for="upSelfName">自分の名前（チーム画面に名前が出ないため、必ず選んでください）</label>
+              <select id="upSelfName"><option value="">選択してください</option></select>
             </div>
-            <label class="up-ev" style="margin-top:8px"><input type="checkbox" id="upDataOnly" /> データのみ（最強キャラ・組合せランキング用）</label>
-            <p class="finance-desc" style="margin:4px 0 0">対戦しない強い人の部隊を、最強キャラから探す・組合せランキングにだけ反映したい時にチェックしてください。対戦相手データや勝負予想・逆引き・順引きには出ません。チェックした時はギルド名の入力が必須です。</p>
+            <div id="upGuildFields">
+              <label for="upGuildSel">対戦相手のギルド名（登録済みは選択）</label>
+              <select id="upGuildSel"><option value="">選択してください</option></select>
+              <label for="upGuildText">新しいギルド名はこちら</label>
+              <input type="text" id="upGuildText" placeholder="例：朝パン" />
+            </div>
+            <div id="upEventFields">
+              <label>イベント</label>
+              <div class="up-events">
+                <label class="up-ev"><input type="radio" name="upEvent" value="統一" checked /> 統一</label>
+                <label class="up-ev"><input type="radio" name="upEvent" value="野望" /> 野望</label>
+                <label class="up-ev"><input type="radio" name="upEvent" value="野望＆統一" /> 野望＆統一</label>
+              </div>
+            </div>
+            <div id="upDataOnlyWrap">
+              <label class="up-ev" style="margin-top:8px"><input type="checkbox" id="upDataOnly" /> データのみ（最強キャラ・組合せランキング用）</label>
+              <p class="finance-desc" style="margin:4px 0 0">対戦しない強い人の部隊を、最強キャラから探す・組合せランキングにだけ反映したい時にチェックしてください。対戦相手データや勝負予想・逆引き・順引きには出ません。チェックした時はギルド名の入力が必須です。</p>
+            </div>
             <label for="upFiles">スクショ画像（複数選択可）</label>
             <input type="file" id="upFiles" accept="image/*" multiple />
             <div class="modal-actions">
@@ -1162,15 +1171,22 @@
             <h4>このデータについて</h4>
             <p>野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
             <h4>対戦相手のスクショを送る</h4>
-            <p>対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、「スクショをアップロード」から送ってください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
-            <h4>自分の無課金データを更新する</h4>
+            <p>対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、「敵データアップ」から送ってください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
+            <h4>自ギルドをまとめて更新する</h4>
             <ol>
-              <li>ゲームで自分の「第1 - 第4部隊」画面を開いてスクショを撮る</li>
-              <li>「スクショをアップロード」を押す</li>
-              <li>イベントで「自ギルド（無課金の逆襲）」を選ぶ（ギルド名の入力は不要です）</li>
-              <li>スクショを選んで「送信する」（複数枚まとめて送れます）</li>
+              <li>ギルド員一覧から各メンバーの「第1 - 第4部隊」画面を開いてスクショを撮る</li>
+              <li>「自ギルド一括アップ」を押す</li>
+              <li>スクショを選んで「送信する」（複数枚まとめて送れます。ギルド名の入力は不要です）</li>
             </ol>
             <p>名前はスクショから読み取って、確認後に自ギルドデータへ反映されます。第1〜第4部隊の合計は成長記録にも記録されます。ただし、個別にアップロードしただけでは伸び率ランキングには反映されません。メンバーの9割以上の分が同じ日に揃った時だけ、皆同じ期間で伸び率を算出してランキングに反映します。自ギルドは2,000万以上の部隊が全部、なければ一番強い部隊が登録されます。</p>
+            <h4>自分の部隊を送る（第5部隊以降もOK）</h4>
+            <ol>
+              <li>ゲームで「キャラ」→「チーム」を開き、第1部隊から下までスクロールしながらスクショを撮る（第5・第6部隊も写してください）</li>
+              <li>「自分の部隊アップ」を押す</li>
+              <li>チーム画面には名前が出ないので、自分の名前を選ぶ</li>
+              <li>スクショを選んで「送信する」（複数枚まとめて送れます）</li>
+            </ol>
+            <p>確認後に自ギルドデータへ反映され、「自分の部隊診断」では第5部隊以降も含めて診断・並び順の推奨が見られます。今後強くなって2,000万以上の部隊が4部隊で収まりきらなくなっても大丈夫です。名前を間違えて選ぶと別の人のデータになってしまうので、送信前に名前をよく確認してください。</p>
             <h4>データのみで送る（最強キャラ・組合せランキング用）</h4>
             <p>野望・統一で対戦しない強い人の部隊は、「データのみ」にチェックして送ってください。最強キャラから探す・組合せランキングにだけ反映され、対戦相手データや勝負予想・逆引き・順引きには出ません。より強い人たちの編成を参考にできるようにするための登録です。データのみの時は、どのギルドの人か分かるようギルド名の入力が必須です。</p>
             <div class="modal-actions">
@@ -4211,23 +4227,49 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var upGuildSel = document.getElementById("upGuildSel");
         var upGuildText = document.getElementById("upGuildText");
         var upDataOnlyEl = document.getElementById("upDataOnly");
-        function syncUpGuildFields() {
-          var own = document.querySelector('input[name="upEvent"]:checked').value === "自ギルド";
-          var dataOnly = !!(upDataOnlyEl && upDataOnlyEl.checked);
-          // データのみ（平井さん 2026-12-17）: 自ギルド選択時でもギルド名を入力させる
-          upGuildSel.disabled = own && !dataOnly;
-          upGuildText.disabled = own && !dataOnly;
-          upGuildText.placeholder = dataOnly ? "ギルド名（必須）例：朝パン" : (own ? "自ギルド（無課金の逆襲）" : "例：朝パン");
+        /* アップロード3分割（平井さん 2026-12-19）: 敵データ／自ギルド一括／自分の部隊。
+           自分の部隊は「キャラ→チーム」画面（名前が出ない）なので名前選択必須。
+           第5部隊以降も送れて、自分の部隊診断で診断・並び順推奨の対象になる。
+           送信イベント名は「自分の部隊」、対象メンバー欄（member）に選択名を入れる
+           （GASは既存のまま保存できるため再デプロイ不要）。 */
+        var upMode = "enemy";
+        var upSelfNameEl = document.getElementById("upSelfName");
+        if (upSelfNameEl && typeof members !== "undefined") {
+          ["湖柳"].concat(members).forEach(function (n) {
+            var opt = document.createElement("option");
+            opt.value = n; opt.textContent = n;
+            upSelfNameEl.appendChild(opt);
+          });
+          try { upSelfNameEl.value = localStorage.getItem("shrineDiagMember") || ""; } catch (e) {}
         }
-        Array.prototype.forEach.call(document.querySelectorAll('input[name="upEvent"]'), function (r) {
-          r.addEventListener("change", syncUpGuildFields);
-        });
+        function syncUpGuildFields() {
+          var dataOnly = !!(upDataOnlyEl && upDataOnlyEl.checked);
+          upGuildText.placeholder = dataOnly ? "ギルド名（必須）例：朝パン" : "例：朝パン";
+        }
         if (upDataOnlyEl) upDataOnlyEl.addEventListener("change", syncUpGuildFields);
         var upFilesEl = document.getElementById("upFiles");
         var upMsgEl = document.getElementById("upMsg");
-        document.getElementById("scoutUploadBtn").addEventListener("click", function () {
+        var UP_MODES = {
+          enemy: { title: "🔭 敵データ アップロード", desc: "対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。" },
+          guild: { title: "🏠 自ギルド一括アップロード", desc: "無課金の逆襲メンバーの「第1 - 第4部隊」画面のスクショをまとめて送ってください。名前はスクショから読み取って反映します（ギルド名の入力は不要です）。" },
+          self: { title: "🙋 自分の部隊アップロード", desc: "ゲームで「キャラ」→「チーム」を開き、第1部隊から下までスクロールしながら撮ったスクショを送ってください。第5・第6部隊も写っていれば、そのまま送ってください。「自分の部隊診断」で第5部隊以降も診断・並び順の推奨が見られます。" }
+        };
+        function openScoutUpload(mode) {
+          upMode = UP_MODES[mode] ? mode : "enemy";
+          scoutModal.setAttribute("data-up-mode", upMode);
+          document.getElementById("upTitle").textContent = UP_MODES[upMode].title;
+          document.getElementById("upDesc").textContent = UP_MODES[upMode].desc;
+          document.getElementById("upGuildFields").style.display = upMode === "enemy" ? "" : "none";
+          document.getElementById("upEventFields").style.display = upMode === "enemy" ? "" : "none";
+          document.getElementById("upDataOnlyWrap").style.display = upMode === "enemy" ? "" : "none";
+          document.getElementById("upSelfFields").style.display = upMode === "self" ? "" : "none";
+          if (upMode !== "enemy" && upDataOnlyEl) upDataOnlyEl.checked = false;
+          upMsgEl.textContent = "";
           scoutModal.classList.add("open");
           scoutModal.setAttribute("aria-hidden", "false");
+        }
+        Array.prototype.forEach.call(document.querySelectorAll("[data-up-mode]"), function (b) {
+          b.addEventListener("click", function () { openScoutUpload(b.getAttribute("data-up-mode")); });
         });
         function closeScoutModal() {
           scoutModal.classList.remove("open");
@@ -4301,14 +4343,16 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         document.getElementById("btnUpSend").addEventListener("click", function () {
           var evSel = document.querySelector('input[name="upEvent"]:checked');
           var evName = evSel ? evSel.value : "統一";
-          var dataOnly = !!(upDataOnlyEl && upDataOnlyEl.checked);
+          var dataOnly = upMode === "enemy" && !!(upDataOnlyEl && upDataOnlyEl.checked);
           // データのみはイベント名に「（データ）」を付けて送る（GASはイベント名をそのまま保存するので再デプロイ不要。
           // GAS側でイベント名は10文字まで保存されるため、野望＆統一（データ）=10文字に収まる形にしている）
-          var sendEvent = dataOnly ? evName + "（データ）" : evName;
-          var guild = dataOnly
-            ? upGuildText.value.replace(/^\s+|\s+$/g, "")
-            : (evName === "自ギルド" ? "無課金の逆襲" : (upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value));
+          var selfName = upMode === "self" && upSelfNameEl ? upSelfNameEl.value : "";
+          var sendEvent = upMode === "guild" ? "自ギルド" : (upMode === "self" ? "自分の部隊" : (dataOnly ? evName + "（データ）" : evName));
+          var guild = upMode !== "enemy" ? "無課金の逆襲"
+            : (dataOnly ? upGuildText.value.replace(/^\s+|\s+$/g, "")
+              : (upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value));
           var fs = upFilesEl.files;
+          if (upMode === "self" && !selfName) { upMsgEl.textContent = "自分の名前を選んでください（チーム画面に名前が出ないため）。"; return; }
           if (!guild) { upMsgEl.textContent = dataOnly ? "データのみの時はギルド名を入力してください。" : "ギルド名を選択するか、新しいギルド名を書いてください。"; return; }
           if (!fs || !fs.length) { upMsgEl.textContent = "画像を選んでください。"; return; }
           var btn = this;
@@ -4331,7 +4375,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               fetch(FIN_GAS_URL, {
                 method: "POST", mode: "no-cors",
                 headers: { "Content-Type": "text/plain" },
-                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, event: sendEvent, filename: filename, mime: mime, data: b64 })
+                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, event: sendEvent, member: selfName, uploader: selfName || "匿名", filename: filename, mime: mime, data: b64 })
               }).then(function () { done++; fin(); sendNext(); }, function () { fail++; fin(); sendNext(); });
             });
           })();
@@ -6926,7 +6970,33 @@ renderRecoSquads();
             picked.push(sw);
           });
 
-          return { cands: cands, ace: ace, type: archetype(infos), strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked };
+          /* 並び順の推奨（第5部隊以降も含む全順列評価。平井さん 2026-12-19） */
+          var orderAdvice = null;
+          if (cands.length >= 2) {
+            var curOrderScore = diagScore(cands);
+            var bestPerm = cands.slice(), bestPermScore = curOrderScore;
+            (function permute(arr, l) {
+              if (l === arr.length) {
+                var placed = arr.map(function (c, i) { return Object.assign({}, c, { pos: i }); });
+                var sc = diagScore(placed);
+                if (sc > bestPermScore) { bestPermScore = sc; bestPerm = placed; }
+                return;
+              }
+              for (var i = l; i < arr.length; i++) {
+                var t = arr[l]; arr[l] = arr[i]; arr[i] = t;
+                permute(arr, l + 1);
+                t = arr[l]; arr[l] = arr[i]; arr[i] = t;
+              }
+            })(cands.slice(), 0);
+            var changed = bestPerm.some(function (c, i) { return c !== cands[i] && c.card !== cands[i].card; });
+            orderAdvice = {
+              changed: changed && bestPermScore > curOrderScore + 1,
+              names: bestPerm.map(function (c) { return shortName(c.name); }),
+              gainPct: Math.max(0, Math.round((bestPermScore - curOrderScore) / Math.max(1, Math.abs(curOrderScore)) * 100))
+            };
+          }
+
+          return { cands: cands, ace: ace, type: archetype(infos), strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked, orderAdvice: orderAdvice };
         }
         function renderDiagSquads() {
           var squadsEl = document.getElementById("diagSquads");
@@ -6945,7 +7015,7 @@ renderRecoSquads();
           var squads = analysisData.squads["無課金の逆襲|" + diagMemberSel] || [];
           if (!squads.length) {
             squadsEl.innerHTML = "";
-            detailEl.innerHTML = '<p class="ace-empty">' + escHtml(diagMemberSel) + 'さんの編成データがまだ登録されていません。対戦相手データの「スクショをアップロード」から自ギルドで送ると、ここで診断できるようになります。</p>';
+            detailEl.innerHTML = '<p class="ace-empty">' + escHtml(diagMemberSel) + 'さんの編成データがまだ登録されていません。対戦相手データの「自分の部隊アップ」から自分のチーム画面を送ると、ここで診断できるようになります。</p>';
             return;
           }
           if (diagSquadIdx < 0 || diagSquadIdx >= squads.length) {
@@ -6971,6 +7041,12 @@ renderRecoSquads();
             + diag.strengths.map(function (t) { return '<li>' + escHtml(t) + '</li>'; }).join("") + '</ul>'
             + '<h4 class="diag-sec-h">弱点・注意点</h4><ul class="diag-list">'
             + diag.weaknesses.map(function (t) { return '<li>' + escHtml(t) + '</li>'; }).join("") + '</ul>';
+          html += '<h4 class="diag-sec-h">並び順の推奨' + (diagSquadIdx >= 4 ? "（第5部隊以降も診断対象です）" : "") + '</h4>';
+          if (diag.orderAdvice && diag.orderAdvice.changed) {
+            html += '<p class="ace-empty" style="margin:0">今の6人のまま並び替えるなら、<b>' + diag.orderAdvice.names.map(function (n, i) { return (i + 1) + "番目 " + escHtml(n); }).join(" → ") + '</b> がおすすめです（前衛4人・控え2人の順番まで全通り評価した結果で、評価アップ目安 +' + diag.orderAdvice.gainPct + '%）。入場スキル持ちは控え（5〜6番目）、毒・睡眠を撒く役は回収役（イーター／ドリームハンター）より前に置くのが基本です。</p>';
+          } else {
+            html += '<p class="ace-empty" style="margin:0">今の並び順は、6人の全通りの並び替えを評価してもほぼ最良です。このままの順番で大丈夫です。</p>';
+          }
           html += '<h4 class="diag-sec-h">次に育てるキャラ（この部隊の中で）</h4>';
           if (diag.grow.length) {
             html += diag.grow.map(function (g, i) {
@@ -7381,14 +7457,18 @@ renderRecoSquads();
           setTimeout(function(){ var r=document.querySelector('#fortune .fortune-rank'); if(r) send('omikuji_result',{rank:clean(r.textContent)}); },1400);
         }
         /* Upload usage */
-        if(t.closest('#scoutUploadBtn')) send('upload_open',{feature_name:'scout'});
+        var upBtn=t.closest('[data-up-mode]');
+        if(upBtn) send('upload_open',{feature_name:'scout',target_type:upBtn.getAttribute('data-up-mode')});
         if(t.closest('#btnUpSend')){
           var files=document.getElementById('upFiles'); var ev=document.querySelector('input[name="upEvent"]:checked');
           var guildSel=document.getElementById('upGuildSel');
+          var modal=document.getElementById('scoutModal');
+          var mode=modal?modal.getAttribute('data-up-mode'):'enemy';
           if(files&&files.files&&files.files.length){
             var dOnly=document.getElementById('upDataOnly');
-            send('upload_submit',{feature_name:'scout',file_count:files.files.length,event_name:(ev?ev.value:'')+((dOnly&&dOnly.checked)?'（データ）':''),
-              guild_name:((ev&&ev.value==='自ギルド')&&!(dOnly&&dOnly.checked))?'無課金の逆襲':clean(guildSel?guildSel.value:'')});
+            var evName=mode==='guild'?'自ギルド':(mode==='self'?'自分の部隊':(ev?ev.value:'')+((dOnly&&dOnly.checked)?'（データ）':''));
+            send('upload_submit',{feature_name:'scout',file_count:files.files.length,event_name:evName,target_type:mode,
+              guild_name:mode!=='enemy'?'無課金の逆襲':clean(guildSel?guildSel.value:'')});
           }
         }
         if(t.closest('#btnPostSend')) send('post_submit',{feature_name:'post'});
