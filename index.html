@@ -159,6 +159,12 @@
         cursor: pointer; position: relative; z-index: 1;
       }
       .signboard .btn-copy-url:hover, .signboard .btn-copy-url:active { background: rgba(200, 162, 74, .25); }
+      /* 最終更新はDiscordボタン下に極小で直近1件だけ。更新から1時間で消える（平井さん 2026-12-19）。 */
+      .signboard .latest-update {
+        margin: 3px 0 0; min-height: 1.2em; text-align: center;
+        font-size: 3pt; line-height: 1.2; letter-spacing: .02em;
+        color: rgba(240, 223, 174, .72); position: relative; z-index: 1;
+      }
       .signboard .rope {
         position: relative;
         width: min(230px, 62vw); height: 13px; margin: 2px auto 30px;
@@ -1048,6 +1054,7 @@
           <button class="btn-copy-url" id="btnCopyUrl" type="button">🔗 神社URLをコピー</button>
           <a class="btn-copy-url" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">💬 Discordへ</a>
         </div>
+        <p class="latest-update" id="latestUpdate" aria-live="polite"></p>
       </header>
 
       <!-- 参拝 -->
@@ -2529,6 +2536,25 @@ var analysisData = null, analysisLoading = false;
    土台へ差分を畳み込む時は compositions.json に updatedAt（epoch ms）を入れて push すると、
    それより古い差分は自動で無視される。cards/compositions のキャッシュ回避は戻さない。 */
 var COMP_GAS_URL = "https://script.google.com/macros/s/AKfycbwJmb_GPEqUGLCr9jinyr3GNDWSQ1RLrw-3d26K8lv-LiRp0TFuyiWjQ_pAWaswd2FOrA/exec";
+/* Discordボタン下の最終更新（極小・直近1件・分秒まで）。偵察データと編成差分の
+   どちらか新しい方を出し、更新から1時間たったら消す（平井さん 2026-12-19）。 */
+var latestUpdateShownAt = 0, latestUpdateTimer = null;
+function showLatestUpdate(ts, label) {
+ts = Number(ts) || 0;
+if (!ts || !label || ts < latestUpdateShownAt) return;
+var remain = ts + 60 * 60 * 1000 - Date.now();
+if (remain <= 0) return;
+latestUpdateShownAt = ts;
+var el = document.getElementById("latestUpdate");
+if (!el) return;
+var d = new Date(ts);
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+el.textContent = "最終更新 " + d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + " ・ " + label;
+if (latestUpdateTimer) clearTimeout(latestUpdateTimer);
+latestUpdateTimer = setTimeout(function () {
+if (latestUpdateShownAt === ts) { el.textContent = ""; latestUpdateShownAt = 0; }
+}, remain + 50);
+}
 function analysisDataReady() {
 renderPrediction();
 if (typeof revOnDataReady === "function") revOnDataReady();
@@ -2547,13 +2573,24 @@ if (done) return;
 done = true; clearTimeout(timer); delete window[cb];
 try {
 var rows = (data && data.rows) || [];
-var applied = 0;
+var applied = 0, latestRow = null;
 rows.forEach(function (r) {
 if (!r || !r.key) return;
 if (baseUpdatedAt && (r.updated || 0) <= baseUpdatedAt) return;
 if (r.squads === null) { delete analysisData.squads[r.key]; applied++; }
 else if (Array.isArray(r.squads)) { analysisData.squads[r.key] = r.squads; applied++; }
+else return;
+if (!latestRow || (r.updated || 0) > (latestRow.updated || 0)) latestRow = r;
 });
+if (latestRow) {
+var lp = String(latestRow.key).split("|");
+var sameGuild = {};
+rows.forEach(function (r) {
+if (r && r.key && (r.updated || 0) >= (latestRow.updated || 0) - 30 * 60 * 1000 && String(r.key).split("|")[0] === lp[0]) sameGuild[String(r.key).split("|")[1] || ""] = 1;
+});
+var compCount = Object.keys(sameGuild).length;
+showLatestUpdate(latestRow.updated, compCount > 1 ? lp[0] + "データ更新（" + compCount + "名）" : (lp[1] || lp[0]) + "データ更新");
+}
 if (applied) analysisDataReady();
 } catch (e) {}
 };
@@ -4479,6 +4516,21 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               if (r.member === "らく") r.member = "らくしゅみー";
             }
           });
+          (function showScoutLatest() {
+            var latest = null;
+            rows.forEach(function (r) { if (!latest || (r.updated || 0) > (latest.updated || 0)) latest = r; });
+            if (!latest) return;
+            var members = {};
+            rows.forEach(function (r) {
+              if (r.event === latest.event && r.guild === latest.guild && (r.updated || 0) >= (latest.updated || 0) - 30 * 60 * 1000) members[r.member] = 1;
+            });
+            var count = Object.keys(members).length;
+            var label;
+            if (count > 1) label = (latest.event === "自ギルド" ? "自ギルド" : latest.guild) + "データ更新（" + count + "名）";
+            else if (latest.event === "自ギルド" || latest.guild === "無課金の逆襲") label = latest.member + "データ更新";
+            else label = latest.guild + "・" + latest.member + "データ更新";
+            showLatestUpdate(latest.updated, label);
+          })();
           if (!rows.length) {
             scoutEl.innerHTML = "<div class=\"card finance-rank\"><p class=\"finance-desc\">まだデータがありません。</p></div>";
             scoutGuildsEl.innerHTML = "<p class=\"finance-desc\">登録済みギルド：まだありません</p>";
