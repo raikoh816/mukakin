@@ -224,6 +224,14 @@
       .sec-head .note { font-size: .8rem; color: var(--ink-soft); white-space: nowrap; }
       section.accordion .sec-head { cursor: pointer; }
       section.accordion.closed > *:not(.sec-head) { display: none; }
+      /* アコーディオンのにょーんと伸びる開閉（平井さん 2026-12-19。jQueryなし、CSS transition＋高さ計測のみで軽量） */
+      .acc-anim { overflow: hidden !important; will-change: height, opacity; }
+      @keyframes accIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+      .tier-detail, .ace-inline-detail { animation: accIn .38s cubic-bezier(.22,.9,.3,1); }
+      @media (prefers-reduced-motion: reduce) {
+        .acc-anim { transition: none !important; }
+        .tier-detail, .ace-inline-detail { animation: none; }
+      }
       .acc-mark { font-size: .9rem; color: var(--ink-soft); white-space: nowrap; }
       .sub-acc-head {
         display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
@@ -1863,6 +1871,57 @@
         if (typeof store.seq !== "number") store.seq = 1;
         function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) {} }
         function nextId(prefix) { return prefix + (store.seq++); }
+
+        /* アコーディオン開閉アニメーション（平井さん 2026-12-19）:
+           パッと出さず、にょーんと伸び縮みさせる。jQueryは使わず
+           高さを測ってCSS transitionで動かすだけなのでページは重くならない。
+           apply(open) は表示クラス（closed/open）の付け外し。開く時は先に付け、
+           閉じる時は縮み終わってから外す。連打時は途中の高さから向きを変える。 */
+        var accReducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        function accAnimate(body, open, apply) {
+          if (!body) { apply(open); return; }
+          var token = (body._accToken || 0) + 1;
+          body._accToken = token;
+          if (accReducedMotion) { apply(open); return; }
+          var cs = window.getComputedStyle(body);
+          var wasVisible = cs.display !== "none";
+          if (open) apply(true);
+          var fromH = wasVisible ? body.getBoundingClientRect().height : 0;
+          var toH = open ? body.scrollHeight : 0;
+          if (Math.abs(toH - fromH) < 2) { apply(open); return; }
+          var orig = body._accOrig || (body._accOrig = {
+            marginTop: body.style.marginTop, marginBottom: body.style.marginBottom,
+            paddingTop: body.style.paddingTop, paddingBottom: body.style.paddingBottom
+          });
+          var mT = parseFloat(cs.marginTop) || 0, mB = parseFloat(cs.marginBottom) || 0;
+          var pT = parseFloat(cs.paddingTop) || 0, pB = parseFloat(cs.paddingBottom) || 0;
+          var dur = Math.max(260, Math.min(560, 240 + Math.sqrt(Math.max(fromH, toH)) * 8));
+          body.classList.add("acc-anim");
+          body.style.transition = "none";
+          body.style.height = fromH + "px";
+          body.style.opacity = open && !wasVisible ? "0" : (cs.opacity || "1");
+          body.style.marginTop = (open && !wasVisible ? 0 : mT) + "px";
+          body.style.marginBottom = (open && !wasVisible ? 0 : mB) + "px";
+          body.style.paddingTop = (open && !wasVisible ? 0 : pT) + "px";
+          body.style.paddingBottom = (open && !wasVisible ? 0 : pB) + "px";
+          void body.offsetHeight; /* reflowして開始状態を確定 */
+          body.style.transition = "height " + dur + "ms cubic-bezier(.22,.9,.3,1), opacity " + Math.round(dur * .75) + "ms ease, margin-top " + dur + "ms cubic-bezier(.22,.9,.3,1), margin-bottom " + dur + "ms cubic-bezier(.22,.9,.3,1), padding-top " + dur + "ms cubic-bezier(.22,.9,.3,1), padding-bottom " + dur + "ms cubic-bezier(.22,.9,.3,1)";
+          body.style.height = toH + "px";
+          body.style.opacity = open ? "1" : "0";
+          body.style.marginTop = (open ? mT : 0) + "px";
+          body.style.marginBottom = (open ? mB : 0) + "px";
+          body.style.paddingTop = (open ? pT : 0) + "px";
+          body.style.paddingBottom = (open ? pB : 0) + "px";
+          setTimeout(function () {
+            if (body._accToken !== token) return;
+            if (!open) apply(false);
+            body.classList.remove("acc-anim");
+            body.style.transition = ""; body.style.height = ""; body.style.opacity = "";
+            body.style.marginTop = orig.marginTop; body.style.marginBottom = orig.marginBottom;
+            body.style.paddingTop = orig.paddingTop; body.style.paddingBottom = orig.paddingBottom;
+            body._accOrig = null;
+          }, dur + 30);
+        }
 
         /* ---------- 神社URLコピー ---------- */
         (function () {
@@ -5087,12 +5146,13 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             var item = tog.closest(".scout-item");
             var acc = item ? item.querySelector(".scout-acc") : null;
             if (!acc) return;
-            var willOpen = !acc.classList.contains("open");
-            acc.classList.toggle("open", willOpen);
+            var willOpen = !acc.classList.contains("open") || !!acc._accClosing;
             tog.setAttribute("aria-expanded", willOpen ? "true" : "false");
             var mark = tog.querySelector(".toggle-mark");
             if (mark) mark.textContent = willOpen ? "▲" : "▼";
             if (willOpen && !acc.getAttribute("data-filled")) scoutFillAcc(acc, tog);
+            acc._accClosing = !willOpen;
+            accAnimate(acc, willOpen, function (v) { acc.classList.toggle("open", v); if (v) acc._accClosing = false; });
             return;
           }
           var k = t.getAttribute("data-scout-copy");
@@ -5211,10 +5271,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             if (!head) return;
             var item = head.closest ? head.closest(".chie-item") : null;
             if (!item) return;
-            var open = item.classList.toggle("closed") === false;
+            var open = item.classList.contains("closed") || !!item._accClosing;
             head.setAttribute("aria-expanded", open ? "true" : "false");
             var mark = head.querySelector(".acc-mark");
             if (mark) mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
+            item._accClosing = !open;
+            accAnimate(item.querySelector(".chie-item-body"), open, function (v) { item.classList.toggle("closed", !v); if (!v) item._accClosing = false; });
           });
           renderChie();
         })();
@@ -5339,6 +5401,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         document.querySelectorAll("section.accordion").forEach(function (sec) {
           var head = sec.querySelector(".sec-head");
           if (!head) return;
+          /* 見出し以外を1つの箱にまとめ、高さアニメーションできるようにする */
+          var wrap = document.createElement("div");
+          wrap.className = "acc-wrap";
+          while (head.nextSibling) wrap.appendChild(head.nextSibling);
+          sec.appendChild(wrap);
           var hid = sec.getAttribute("aria-labelledby");
           var mark = document.createElement("span");
           mark.className = "acc-mark";
@@ -5354,7 +5421,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             if (!store.accOpen) store.accOpen = {};
             store.accOpen[hid] = open;
             save();
-            apply();
+            mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
+            accAnimate(wrap, open, function (v) { sec.classList.toggle("closed", !v); });
           });
           sec._setAcc = function (v) { open = v; apply(); };
         });
@@ -5377,7 +5445,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             if (!store.accOpen) store.accOpen = {};
             store.accOpen[key] = open;
             save();
-            apply();
+            head.setAttribute("aria-expanded", open ? "true" : "false");
+            if (mark) mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
+            accAnimate(box.querySelector(".sub-acc-body"), open, function (v) { box.classList.toggle("closed", !v); });
           });
         });
 
@@ -6038,9 +6108,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           listEl.querySelectorAll("[data-ace-acc]").forEach(function (btn) {
             btn.addEventListener("click", function () {
               var acc = btn.closest(".ace-acc");
-              var open = acc.classList.toggle("open");
+              var open = !acc.classList.contains("open") || !!acc._accClosing;
               btn.textContent = (open ? "▼" : "▶") + " 特徴分析";
               btn.setAttribute("aria-expanded", open ? "true" : "false");
+              acc._accClosing = !open;
+              accAnimate(acc.querySelector(".ace-acc-body"), open, function (v) { acc.classList.toggle("open", v); if (v) acc._accClosing = false; });
             });
           });
         }
@@ -7065,9 +7137,11 @@ window.scrollTo(0, y);
 detailEl.querySelectorAll("[data-reco-acc]").forEach(function (btn) {
 btn.addEventListener("click", function () {
 var acc = btn.closest(".ace-acc");
-var open = acc.classList.toggle("open");
+var open = !acc.classList.contains("open") || !!acc._accClosing;
 btn.textContent = (open? "▼": "▶") + " おすすめ理由・戦いのイメージ・弱点";
 btn.setAttribute("aria-expanded", open? "true": "false");
+acc._accClosing = !open;
+accAnimate(acc.querySelector(".ace-acc-body"), open, function (v) { acc.classList.toggle("open", v); if (v) acc._accClosing = false; });
 });
 });
 }
@@ -7621,10 +7695,12 @@ renderRecoSquads();
               var head = box.querySelector(".sub-acc-head");
               if (!head) return;
               head.addEventListener("click", function () {
-                var open = box.classList.toggle("closed") === false;
+                var open = box.classList.contains("closed") || !!box._accClosing;
                 head.setAttribute("aria-expanded", open ? "true" : "false");
                 var mark = head.querySelector(".acc-mark");
                 if (mark) mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
+                box._accClosing = !open;
+                accAnimate(box.querySelector(".sub-acc-body"), open, function (v) { box.classList.toggle("closed", !v); if (!v) box._accClosing = false; });
               });
             });
             return;
