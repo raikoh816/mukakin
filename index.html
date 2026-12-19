@@ -7004,6 +7004,7 @@ renderRecoSquads();
             orderAdvice = {
               changed: changed && bestPermScore > curOrderScore + 1,
               names: bestPerm.map(function (c) { return shortName(c.name); }),
+              chars: bestPerm.map(function (c) { return c.ch; }),
               gainPct: Math.max(0, Math.round((bestPermScore - curOrderScore) / Math.max(1, Math.abs(curOrderScore)) * 100))
             };
           }
@@ -7055,9 +7056,12 @@ renderRecoSquads();
             + diag.weaknesses.map(function (t) { return '<li>' + escHtml(t) + '</li>'; }).join("") + '</ul>';
           html += '<h4 class="diag-sec-h">並び順の推奨' + (diagSquadIdx >= 4 ? "（第5部隊以降も診断対象です）" : "") + '</h4>';
           if (diag.orderAdvice && diag.orderAdvice.changed) {
-            html += '<p class="ace-empty" style="margin:0">今の6人のまま並び替えるなら、<b>' + diag.orderAdvice.names.map(function (n, i) { return (i + 1) + "番目 " + escHtml(n); }).join(" → ") + '</b> がおすすめです（前衛4人・控え2人の順番まで全通り評価した結果で、評価アップ目安 +' + diag.orderAdvice.gainPct + '%）。入場スキル持ちは控え（5〜6番目）、毒・睡眠を撒く役は回収役（イーター／ドリームハンター）より前に置くのが基本です。</p>';
+            /* 推奨並び順の6人アイコンを文の上に表示（平井さん 2026-12-19） */
+            html += aceSquadThumbsHtml({ chars: diag.orderAdvice.chars });
+            html += '<p class="ace-empty" style="margin:10px 0 0">今の6人のまま並び替えるなら、<b>' + diag.orderAdvice.names.map(function (n, i) { return (i + 1) + "番目 " + escHtml(n); }).join(" → ") + '</b> がおすすめです（前衛4人・控え2人の順番まで全通り評価した結果で、評価アップ目安 +' + diag.orderAdvice.gainPct + '%）。入場スキル持ちは控え（5〜6番目）、毒・睡眠を撒く役は回収役（イーター／ドリームハンター）より前に置くのが基本です。</p>';
           } else {
-            html += '<p class="ace-empty" style="margin:0">今の並び順は、6人の全通りの並び替えを評価してもほぼ最良です。このままの順番で大丈夫です。</p>';
+            html += aceSquadThumbsHtml(comp);
+            html += '<p class="ace-empty" style="margin:10px 0 0">今の並び順は、6人の全通りの並び替えを評価してもほぼ最良です。このままの順番で大丈夫です。</p>';
           }
           html += '<h4 class="diag-sec-h">次に育てるキャラ（この部隊の中で）</h4>';
           if (diag.grow.length) {
