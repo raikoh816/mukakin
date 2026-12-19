@@ -430,7 +430,7 @@
       .combo-rank-icon { float: left; width: 52px; height: 64px; margin: 0 12px 6px 0; object-fit: cover; object-position: top center; border-radius: 8px; background: rgba(120, 84, 50, .12); }
       .combo-rank-head { display: block; line-height: 1.55; }
       .combo-rank-no { font-weight: 900; color: #b3543f; font-size: 1.05rem; margin-right: 8px; }
-      .combo-rank-name { font-weight: 900; font-size: 1.06em; background: linear-gradient(transparent 58%, rgba(200,171,99,.5) 58%); padding: 0 2px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+      .combo-rank-name { font-weight: 900; font-size: 1.06em; color: #b3543f; }
       .combo-rank-meta { display: block; margin-top: 2px; font-size: .82rem; color: var(--ink-soft); }
       .combo-rank-why { margin: 8px 0 0; font-size: .88rem; line-height: 1.75; }
       .combo-bar { height: 6px; border-radius: 999px; background: rgba(120, 84, 50, .15); margin-top: 8px; overflow: hidden; }
@@ -454,12 +454,19 @@
       .diag-row select { flex: 1; min-width: 0; padding: 10px 8px; border: 1.5px solid #c8ab63; border-radius: 12px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; }
       .diag-squads { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; }
       .diag-squads .ace-attr-btn { flex: 1 1 40%; font-size: .88rem; }
-      /* 各タイトルも見やすく（平井さん 2026-12-19）: 見出しは左バー＋薄い背景＋大きめ太字 */
-      .diag-sec-h { margin: 20px 0 8px; padding: 7px 10px; font-size: 1.1rem; font-weight: 900; letter-spacing: .02em; color: #b3543f; background: rgba(179,84,63,.12); border-left: 6px solid #b3543f; border-radius: 6px; }
-      .diag-char-title { font-size: 1.06em; font-weight: 900; background: linear-gradient(transparent 58%, rgba(200,171,99,.5) 58%); padding: 0 2px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+      /* 各タイトルも見やすく（平井さん 2026-12-19）: ハイライト（背景・マーカー）は使わず、
+         見出しは左バー＋大きめ太字・色、キャラ名は太字・色だけにする（同日修正: やりすぎ） */
+      .diag-sec-h { margin: 20px 0 8px; padding: 2px 10px; font-size: 1.1rem; font-weight: 900; letter-spacing: .02em; color: #b3543f; border-left: 5px solid #b3543f; }
+      .diag-char-title { font-size: 1.06em; font-weight: 900; color: #b3543f; }
       .diag-list { margin: 0; padding-left: 1.2em; font-size: .92rem; line-height: 1.75; }
-      /* 注意文は太字・赤字・黄色ハイライトで見やすく（平井さん 2026-12-19、全キャラ分に適用） */
-      .diag-caution { font-weight: 900; color: #8b1a1a; background: rgba(255,224,102,.85); padding: 0 3px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+      /* 強調はハイライトなしで、対象の単語・フレーズだけ太字・色にする（平井さん 2026-12-19修正）。
+         注意文そのものを目立たせると本文より注意書きが目立つため、注意文は通常表示にし、
+         上げるべきステータス名など「対象になっている内容の言葉」だけを .diag-key で目立たせる */
+      .diag-key { font-weight: 900; color: #b3543f; }
+      @media (prefers-color-scheme: dark) {
+        .diag-key, .diag-char-title, .combo-rank-name, .diag-sec-h { color: #e08a6d; }
+        .diag-sec-h { border-left-color: #e08a6d; }
+      }
       .diag-disclaimer { margin-top: 16px; padding: 12px 14px; border: 1.5px dashed #b3543f; border-radius: 12px; background: rgba(179,84,63,.07); font-size: .88rem; line-height: 1.75; font-weight: 700; }
       /* 各部隊診断／全部隊推奨タブ（平井さん 2026-12-19） */
       .diag-mode-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
@@ -4295,6 +4302,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           return s;
         }
         function escHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+        /* 診断本文の強調（平井さん 2026-12-19修正）: ハイライトは使わず、上げるべき
+           ステータス名・攻撃種など対象の単語・フレーズだけを太字・色にする */
+        function diagKeyHtml(s) {
+          return escHtml(s).replace(/(HP・物防・特防|HP・体力・知力|気力・特攻|筋力・物攻|物防・特防|体力・知力|特殊攻撃|物理攻撃|守備用|攻撃寄り|生存寄り|防御寄り|秘石レベル)/g, '<strong class="diag-key">$1</strong>');
+        }
         function renderRanking(rows) {
           if (!rows || !rows.length) {
             finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>ワニナシ金融 ランキング</h3><p class=\"finance-desc\">まだ投稿がありません。一番乗りをどうぞ。</p></div>";
@@ -7180,14 +7192,15 @@ renderRecoSquads();
             var wrongAtk = atk === "特殊" ? "物理" : "特殊";
             var wrongStats = atk === "特殊" ? "筋力・物攻" : "気力・特攻";
             /* 火力を盛る場合の断定文（役割が火力以外でも、盛るならこれだけが効く）。
-               注意文（逆の攻撃種は意味なし）は caution として分け、表示側で太字・赤字・
-               黄色ハイライト（.diag-caution）にして全キャラ分に適用する（平井さん 2026-12-19）。 */
+               注意文（逆の攻撃種は意味なし）は cautionHtml として分け、ハイライトや文全体の
+               強調はせず、対象のステータス名だけ太字・色（.diag-key）にする。
+               注意書き自体が本文より目立たないようにする（平井さん 2026-12-19修正）。 */
             var atkNote = atk
               ? "このキャラは" + atk + "攻撃です。火力を上げるなら" + atkStats + "だけが効きます。"
               : "この枠はカードが未特定で攻撃種が分からないため、火力用の秘石は断定しません。カードが特定できてから攻撃種に合う方だけを選んでください。";
-            var caution = atk
-              ? wrongStats + "（" + wrongAtk + "攻撃用）を上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。"
-              : "逆の攻撃種のステータスを上げてもダメージは上がらず、見せかけの戦力数字が上がるだけで意味がありません。";
+            var cautionHtml = atk
+              ? '⚠️ <strong class="diag-key">' + escHtml(wrongStats + "（" + wrongAtk + "攻撃用）") + "</strong>を上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。"
+              : '⚠️ <strong class="diag-key">逆の攻撃種</strong>のステータスを上げてもダメージは上がらず、見せかけの戦力数字が上がるだけで意味がありません。';
             if (f.guard) {
               text = "タンク（かばい役）なので守備用の秘石がおすすめです。HP・物防・特防を中心に、体力・知力で底上げすると、かばった分だけ長く立っていられます。火力用の秘石が付いていたら、守備用への変更を検討してください。" + atkNote;
             } else if (f.cleanse || f.heal || f.flip) {
@@ -7205,7 +7218,7 @@ renderRecoSquads();
             } else {
               text = "役割（" + c.role + "）に合わせて、生存が要るならHP・体力・知力を中心にするのがおすすめです。" + atkNote;
             }
-            return { cand: c, text: text, caution: caution };
+            return { cand: c, text: text, cautionHtml: cautionHtml };
           });
 
           return { cands: cands, ace: ace, type: archetype(infos), strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked, orderAdvice: orderAdvice, hiseki: hiseki };
@@ -7485,10 +7498,10 @@ renderRecoSquads();
           }
           /* 秘石の役割別推奨（平井さん 2026-12-19） */
           html += '<h4 class="diag-sec-h">秘石の推奨（役割別・攻撃種別）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">キャラごとに役割が違うので、秘石も役割に合わせるのがおすすめです（例：タンクなら守備用の秘石）。攻撃種（物理／特殊）はカードごとに決まっているので、各キャラの下にそのキャラの攻撃種を明記しています。<strong class="diag-caution">⚠️ 逆の攻撃種のステータスを上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。</strong>種類を変えるだけでなく、秘石レベルも上げる必要があります。まずはエースと要のキャラから優先して上げてください。今の付け方は編成データだけでは分からないため、メモリー詳細などのスクショをもらえれば「これに変更した方が良い」まで具体的に見られます。</p>'
+            + '<p class="ace-empty" style="margin:0 0 4px">キャラごとに役割が違うので、秘石も<strong class="diag-key">役割に合わせる</strong>のがおすすめです（例：タンクなら<strong class="diag-key">守備用</strong>の秘石）。<strong class="diag-key">攻撃種（物理／特殊）</strong>はカードごとに決まっているので、各キャラの下にそのキャラの攻撃種を明記しています。⚠️ <strong class="diag-key">逆の攻撃種</strong>のステータスを上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。種類を変えるだけでなく、<strong class="diag-key">秘石レベル</strong>も上げる必要があります。まずは<strong class="diag-key">エースと要のキャラ</strong>から優先して上げてください。今の付け方は編成データだけでは分からないため、メモリー詳細などのスクショをもらえれば「これに変更した方が良い」まで具体的に見られます。</p>'
             + '<ul class="diag-list">'
             + diag.hiseki.map(function (h) {
-                return '<li><b class="diag-char-title">' + (h.cand.pos + 1) + '番目 ' + escHtml(shortName(h.cand.name)) + '</b>（' + escHtml(h.cand.role) + (h.cand.attackType ? '／' + escHtml(h.cand.attackType) + '攻撃' : '') + '）：' + escHtml(h.text) + ' <strong class="diag-caution">⚠️ ' + escHtml(h.caution) + '</strong></li>';
+                return '<li><b class="diag-char-title">' + (h.cand.pos + 1) + '番目 ' + escHtml(shortName(h.cand.name)) + '</b>（' + escHtml(h.cand.role) + (h.cand.attackType ? '／<strong class="diag-key">' + escHtml(h.cand.attackType) + '攻撃</strong>' : '') + '）：' + diagKeyHtml(h.text) + ' ' + h.cautionHtml + '</li>';
               }).join("") + '</ul>';
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
             + '<p class="ace-empty" style="margin:0 0 4px">カードDBの全キャラを1人ずつ入れ替えて評価した上位です。エース（部隊内最強）は交換対象から外しています。</p>';
