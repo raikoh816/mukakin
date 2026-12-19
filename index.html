@@ -1339,7 +1339,18 @@
           <span class="note">属性で部隊検索</span>
         </div>
         <div class="card ace-card">
-          <p class="ace-lead">属性を選ぶと、今アップされている全データ（マルさん含む）の中で、その属性のキャラが部隊内最強になっている部隊を、キャラ名（肩書き付き）で一覧表示します。キャラを選ぶと、そのカードの直下にアコーディオンで部隊一覧が開きます（もう一度押すと閉じます）。各部隊の特徴分析はアコーディオンで開けます。自分が育てている部隊の最強キャラが、他の部隊ではどう編成されているかの参考にしてください。※部隊戦力1,000万以上・最強キャラの戦力500万以上の部隊だけを表示しています。</p>
+          <p class="ace-lead">属性を選ぶと、その属性のキャラが部隊内最強になっている部隊を一覧表示します。</p>
+          <!-- 説明は最低限のリード文＋アコーディオン非表示（平井さん 2026-12-19） -->
+          <div class="reco-desc-acc sub-acc closed" data-acc-key="ace-desc">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="record-acc-title">説明を見る</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body tips-card" style="margin-top:6px">
+              <p>今アップされている全データ（マルさん含む）の中で、キャラ名（肩書き付き）で一覧表示します。キャラを選ぶと、そのカードの直下にアコーディオンで部隊一覧が開きます（もう一度押すと閉じます）。各部隊の特徴分析はアコーディオンで開けます。自分が育てている部隊の最強キャラが、他の部隊ではどう編成されているかの参考にしてください。</p>
+              <p>※部隊戦力1,000万以上・最強キャラの戦力500万以上の部隊だけを表示しています。</p>
+            </div>
+          </div>
           <div class="ace-attrs" id="aceAttrs">
             <button type="button" class="ace-attr-btn" data-ace-attr="闇">🌑 闇</button>
             <button type="button" class="ace-attr-btn" data-ace-attr="緑">🌿 緑</button>
