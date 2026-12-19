@@ -462,6 +462,11 @@
       .diag-mode-tabs .ace-attr-btn { flex: 1; font-size: .95rem; }
       .diag-all-squad { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 12px; background: var(--bg); }
       .diag-all-squad h4 { margin: 0 0 8px; font-size: 1rem; font-weight: 900; color: #b3543f; }
+      /* 全部隊推奨の説明アコーディオン（平井さん 2026-12-19）: 最初は部隊見出しと6人アイコンだけ並べ、
+         並び順から以下はデフォルト非表示。開状態は保存せず、表示のたびに閉じた状態から始める */
+      .diag-all-acc { margin-top: 8px; }
+      .diag-all-acc .sub-acc-body { margin-top: 0; }
+      .diag-all-acc .record-acc-title { font-size: .92rem; }
 
       /* ---------- 潮汐 ---------- */
       .tide-card { padding: 24px 18px 26px; text-align: center; }
@@ -7186,6 +7191,8 @@ renderRecoSquads();
            アップしていればそれも）全ての推奨を出す。闘技場・謎の遺跡は第1部隊から
            全部隊で臨むため、同じカードを重複させず全部隊へ振り分ける。
            表示は「各部隊診断／全部隊推奨」のタブ切替（平井さん確定 2026-12-19）。
+           各部隊カードは最初は見出しと6人アイコンだけ並べ、並び順から以下の説明は
+           アコーディオンでデフォルト非表示（平井さん 2026-12-19）。
            各部隊のエース（元の部隊の最強）はその部隊に残し、残りをキースキルの
            噛み合い・役割カバー・属性・戦力で貪欲に振り分け、部隊間の入れ替えで
            全体評価が上がる間は改善する。並び順は前衛4・控え2の全順列評価。 */
@@ -7335,11 +7342,17 @@ renderRecoSquads();
             + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
           html += rec.squads.map(function (r) {
             var comp = { chars: r.members.map(function (c) { return c.ch; }) };
+            /* 最初は部隊見出しと6人アイコンだけ。並び順から以下はアコーディオンでデフォルト非表示（平井さん 2026-12-19） */
             return '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万</h4>'
               + aceSquadThumbsHtml(comp)
+              + '<div class="diag-all-acc sub-acc closed">'
+              + '<button type="button" class="sub-acc-head" aria-expanded="false">'
+              + '<span class="record-acc-title">並び順・説明を見る</span><span class="acc-mark">▾ 開く</span></button>'
+              + '<div class="sub-acc-body">'
               + '<p class="ace-empty" style="margin:8px 0 0">並び順：<b>' + r.members.map(function (c, i) { return (i + 1) + "番目 " + escHtml(shortName(c.name)); }).join(" → ") + '</b></p>'
               + '<p class="ace-empty" style="margin:4px 0 0">編成タイプ：' + escHtml(archetype(r.members.map(function (c) { return c.info; }))) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
-              + '<p style="margin:8px 0 0;line-height:1.75;font-size:.92rem">' + escHtml(diagAllExplain(r, squads)) + '</p></div>';
+              + '<p style="margin:8px 0 0;line-height:1.75;font-size:.92rem">' + escHtml(diagAllExplain(r, squads)) + '</p>'
+              + '</div></div></div>';
           }).join("");
           if (rec.unused.length) {
             html += '<p class="ace-empty" style="margin-top:10px">予備（どの部隊にも入らなかった登録カード）：' + escHtml(rec.unused.map(function (c) { return shortName(c.name); }).join("・")) + '</p>';
@@ -7380,6 +7393,17 @@ renderRecoSquads();
               });
             });
             detailEl.innerHTML = diagAllHtml(squads);
+            /* 全部隊推奨の説明アコーディオン（動的描画のためここで開閉を付ける。初期は閉じ、開状態は保存しない） */
+            detailEl.querySelectorAll(".diag-all-acc").forEach(function (box) {
+              var head = box.querySelector(".sub-acc-head");
+              if (!head) return;
+              head.addEventListener("click", function () {
+                var open = box.classList.toggle("closed") === false;
+                head.setAttribute("aria-expanded", open ? "true" : "false");
+                var mark = head.querySelector(".acc-mark");
+                if (mark) mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
+              });
+            });
             return;
           }
           if (diagSquadIdx < 0 || diagSquadIdx >= squads.length) {
