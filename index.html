@@ -515,6 +515,39 @@
       .diag-all-acc .sub-acc-body { margin-top: 0; }
       .diag-all-acc .record-acc-title { font-size: .92rem; }
 
+
+      /* ---------- 単体ティア表（戦闘タブ最下部・平井さん 2026-12-19） ----------
+         アイコンを並べて一目で見比べ、タップしたカードだけ直下に理由を開く。
+         文章の壁にしない。色はティア名・対象語だけに使い、ハイライトは使わない。 */
+      .tier-row { display: grid; grid-template-columns: 58px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--card-edge); }
+      .tier-row:last-of-type { border-bottom: none; }
+      .tier-label { text-align: center; padding-top: 4px; }
+      .tier-label-main { display: block; font-size: 1.05rem; font-weight: 900; line-height: 1.25; color: #b3543f; word-break: break-all; }
+      .tier-label-sub { display: block; margin-top: 4px; font-size: .68rem; font-weight: 700; line-height: 1.45; color: var(--ink-soft); }
+      .tier-row[data-tier="SSS"] .tier-label-main { color: #a87b12; font-size: 1.25rem; }
+      .tier-row[data-tier="サポーター"] .tier-label-main { font-size: .82rem; }
+      .tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; }
+      .tier-char { font: inherit; padding: 0; border: none; background: none; color: var(--ink); cursor: pointer; text-align: center; min-width: 0; }
+      .tier-char-frame { display: block; position: relative; border: 2.5px solid #999; border-radius: 9px; overflow: hidden; background: rgba(120,84,50,.12); aspect-ratio: 13 / 16; }
+      .tier-char-frame.attr-dark { border-color: #7b5ea7; }
+      .tier-char-frame.attr-green { border-color: #4d9b5f; }
+      .tier-char-frame.attr-light { border-color: #d9a441; }
+      .tier-char.active .tier-char-frame { outline: 3px solid #b3543f; outline-offset: 1px; }
+      .tier-char-icon { width: 100%; height: 100%; display: block; object-fit: cover; object-position: top center; }
+      .tier-char-name { display: block; margin-top: 3px; font-size: .66rem; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+      .tier-detail { grid-column: 1 / -1; border: 1.5px solid #b3543f; border-radius: 12px; padding: 12px 14px; background: rgba(179,84,63,.05); overflow: hidden; }
+      .tier-detail-icon { float: left; width: 52px; height: 64px; margin: 0 12px 6px 0; object-fit: cover; object-position: top center; border-radius: 8px; background: rgba(120,84,50,.12); }
+      .tier-detail-name { display: block; font-size: 1.02rem; font-weight: 900; line-height: 1.5; color: var(--ink); }
+      .tier-detail-meta { display: block; margin-top: 2px; font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+      .tier-detail-concl { margin: 8px 0 0; font-size: .98rem; font-weight: 800; line-height: 1.65; }
+      .tier-detail-why { margin: 6px 0 0; font-size: .9rem; line-height: 1.8; }
+      .tier-detail-skills { margin: 8px 0 0; font-size: .82rem; line-height: 1.7; color: var(--ink-soft); }
+      .tier-detail-caution { margin: 6px 0 0; font-size: .86rem; line-height: 1.75; }
+      @media (prefers-color-scheme: dark) {
+        .tier-label-main { color: #e08a6d; }
+        .tier-row[data-tier="SSS"] .tier-label-main { color: #e9c46a; }
+      }
+
       /* ---------- 潮汐 ---------- */
       .tide-card { padding: 24px 18px 26px; text-align: center; }
       .tide-lead { margin: 0 0 16px; color: var(--ink-soft); font-size: .92rem; line-height: 1.7; }
@@ -1082,6 +1115,7 @@
             <button type="button" data-goto="combo-h">🧩 組合せランキング</button>
             <button type="button" data-goto="reco-h">🌟 りふぁ(AI)推奨部隊</button>
             <button type="button" data-goto="diag-h">🩺 自分の部隊診断</button>
+            <button type="button" data-goto="tier-h">📊 単体ティア表</button>
           </div>
         </div>
         <div class="menu-group">
@@ -1520,6 +1554,32 @@
           <div class="diag-squads" id="diagSquads"></div>
           <div id="diagDetail" class="ace-detail"><p class="ace-empty">名前を選んでください。</p></div>
           <p class="diag-disclaimer">※あくまでAI（りふぁ）の推奨です。所持状況・凸数・Lv・育成リソースや、実際の相手との相性で結果は変わります。取る・育てる・交換する判断は自己責任でお願いします。迷ったときは、この推奨で良いかギルチャでNOIRママに相談するのが1番良いです！りふぁもママの判断を一番リスペクトしています。</p>
+        </div>
+      </section>
+
+
+      <!-- 単体ティア表 -->
+      <section aria-labelledby="tier-h" data-tab-group="battle">
+        <div class="sec-head">
+          <h2 id="tier-h">りふぁ選定・単体ティア表</h2>
+          <div class="rule"></div>
+          <span class="note">SSR全51枚</span>
+        </div>
+        <div class="card ace-card">
+          <p class="ace-lead"><strong class="diag-key">完凸前提</strong>の単体評価です。アイコンをタップすると、そのカードをその帯に入れた理由が出ます。</p>
+          <div class="reco-desc-acc sub-acc closed" data-acc-key="tier-desc">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="record-acc-title">説明を見る</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body tips-card" style="margin-top:6px">
+              <p>帯分けは、パララボ「最強キャラランキング・Tier表」（2026年12月18日更新）を土台に、神社のカードDBでスキル構成を確認して、りふぁが理由を書き直したものです。SSS／SS／S／Aは主にアタッカーとしての強さ、<strong class="diag-key">サポーターは強さの序列とは別軸</strong>で、編成を支える役割の枠です。</p>
+              <p>完凸で発動率や解放スキルが変わるカードが多いため、無凸・低Lvでは使用感が変わります。新カードの望月那由多「隙だらけな朝」、知念あずき「くいしんぼうマスコット」、火神禅「酔えない夜に」は実戦評価が進むまで仮置きです。</p>
+              <p>参考：パララボ「最強キャラランキング・Tier表」<br><a href="https://paralabo.jp/wiki/tier" target="_blank" rel="noopener">https://paralabo.jp/wiki/tier</a></p>
+            </div>
+          </div>
+          <div id="tierTable"><p class="ace-empty">読み込み中…</p></div>
+          <p class="diag-disclaimer">※あくまでりふぁの選定です。所持状況・凸数・Lv・編成の相性で価値は変わります。取る・育てる判断は自己責任でお願いします。迷ったときは、ギルチャでNOIRママに相談するのが1番良いです！</p>
         </div>
       </section>
 
@@ -7706,6 +7766,68 @@ renderRecoSquads();
           });
         })();
 
+
+        /* ---------- 単体ティア表（戦闘タブ最下部・平井さん 2026-12-19） ----------
+           帯分けはパララボ「最強キャラランキング・Tier表」（2026-12-18更新）を土台に、
+           神社カードDBでスキル構成を確認して理由を書き直したもの（丸写ししない）。
+           SSR全51枚をSSS／SS／S／A／サポーター（別軸）に分け、アイコンをタップすると
+           その帯の直下に理由を開く（もう一度押すと閉じる・同時に開くのは1枚だけ）。
+           アイコンはicons.json遅延読み込みを共用し、ティア表が画面に近づいてから読み込む。 */
+        var TIER_GROUPS = [{"tier":"SSS","desc":"環境を定義する","items":[{"name":"ローサ「やがて海に還るとき」","card":"SSR_rosa_returning_tides.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"瀕死になるほど止まらない単騎エース","why":"反撃体勢と根性で行動機会を稼ぎ、HP反転で立て直してからサバイバー(2体)で押し切れます。生存・回復・火力を1枚で回せるのが別格です。","caution":"毒などの継続ダメージで根性を潰されると一気に崩れます。","skills":["反撃体勢","根性","HP反転","サバイバー(2体)","ヘビーアタック"]},{"name":"鳳梨麗華「夕立の迷子」","card":"SSR_hourly_reika_evening_shower.webp","attr":"緑","attrCls":"attr-green","attack":"特殊","concl":"殴られるほど反転攻勢に出る完成型","why":"反撃体勢・根性・サバイバー・逆境ドレインが噛み合い、追い込まれるほど回復と火力を両立できます。単騎で戦況をひっくり返せる水準です。","caution":"毒と行動妨害を重ねられると反転前に落とされます。","skills":["反撃体勢","根性","逆境ドレイン","サバイバー","アタック(2体)"]}]},{"tier":"SS","desc":"単騎で戦況を変える","items":[{"name":"柳葉龍「予期せぬ涙」","card":"SSR_yanagiba_ryu_unexpected_tears.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"毒の起点から回収まで自己完結","why":"反撃体勢・根性・逆境ドレインに加え、自分で毒を入れてポイズンイーターで回収できます。相方への依存が小さい万能型です。","caution":"","skills":["反撃体勢","根性","逆境ドレイン","ポイズンイーター","ポイズンアタック"]},{"name":"鳳梨絵理華「摩天楼の特等席」","card":"SSR_hourly_erika_skyscraper_seat.webp","attr":"闇","attrCls":"attr-dark","attack":"特殊","concl":"殴りながら回復できる毒アタッカー","why":"タイムドレインで火力と回復を同時に稼ぎ、毒が入ればポイズンイーターも回ります。長期戦ほど仕事量が増えます。","caution":"","skills":["反撃体勢","EXポイズンスキン","タイムドレイン","ポイズンイーター","迅速攻撃(2体)"]},{"name":"宮本蓮士「聴きなれた足音」","card":"SSR_miyamoto_renji_ashioto.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"弱点の少ない生存ループ型","why":"根性からHP反転へつなぐ立て直し、サバイバーの大火力、ポイズンスキンの毒まで揃っています。編成を選ばず主力にできます。","caution":"","skills":["ポイズンスキン","根性","HP反転","サバイバー","迅速攻撃(全体)"]},{"name":"鳳梨麗華「私、もしかして？」","card":"SSR_hourly_reika_maybe_me.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"毒を撒く側と回収する側を兼任","why":"EX反撃体勢で行動を稼ぎ、全体・2体への毒付与からポイズンイーターまで自分で完結します。攻撃範囲の広さも強みです。","caution":"","skills":["ギブターンの遺志","EX反撃体勢","ポイズンイーター(2体)","ポイズンアタックEX(全体)","ポイズンアタック(2体)"]},{"name":"橘智弥「兄として、友として」","card":"SSR_tachibana_tomoya_as_brother.webp","attr":"光","attrCls":"attr-light","attack":"物理","concl":"恒常で狙える最上位の万能札","why":"HP反転で粘り、スタンで相手の行動を止め、サバイバーで締める流れを1枚で作れます。入手しやすさまで含めると価値が高いです。","caution":"","skills":["スタンスキン","サバイバー","スタンアサルトEX(2体)","アタック","HP反転"]},{"name":"蒼木祥子「空腹の待ち合わせ」","card":"SSR_aoki_shoko_hungry_meeting.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"毒を絶やさないエンジン","why":"オートポイズンで毒を維持しやすく、ポイズンイーターを繰り返し撃てます。逆境ドレインの自己回復もあるため毒編成の核になります。","caution":"浄化役を厚くされると毒連鎖が止まります。","skills":["オートポイズン","復讐ポイズン","逆境ドレイン","ポイズンイーター","アタック(2体)"]},{"name":"橘智弥「頂点捕食者」","card":"SSR_tachibana_tomoya_apex_predator_.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"入場から毒連鎖を始められる","why":"入場ポイズン(全体)で起点を作り、ポイズンイーターと逆境ドレインで回収・回復まで進めます。初手の圧力が強い1枚です。","caution":"","skills":["入場ポイズン(全体)","シリアルキラー","ポイズンイーター","アタック(2体)","逆境ドレイン(2体)"]},{"name":"宮本涼子「咥えタバコの弔い酒」","card":"SSR_miyamoto_ryoko_cigarette_elegy.webp","attr":"光","attrCls":"attr-light","attack":"特殊","concl":"入場スタンと安定火力の両立","why":"控えから出た瞬間に敵を止め、タイムストライクで条件を選ばず火力を出せます。攻めでも守りでも腐りにくいです。","caution":"","skills":["入場スタン(2体)","タイムストライク","EX戦術的撤退","迅速攻撃","逆境ドレイン(2体)"]}]},{"tier":"S","desc":"主力級","items":[{"name":"望月那由多「隙だらけな朝」","card":"SSR_mochizuki_nayuta_unguarded_morning.webp","attr":"光","attrCls":"attr-light","attack":"特殊","concl":"入場スタンを繰り返せる新星（仮評価）","why":"完凸の入場スタンで最も早く動く敵を止め、EX一歩後退で増援へ戻る動きが軸です。サバイバーの単体火力も高く、実戦評価が進めば上振れします。","caution":"覚醒別の入場スタン発動率は未確認です。未完凸では評価が下がります。","skills":["入場スタン","EX反撃体勢","サバイバー","EX一歩後退","スタンアタック(2体)"]},{"name":"クロウ「ただ目的のために」","card":"SSR_crow_survival_of_the_fittest.webp","attr":"闇","attrCls":"attr-dark","attack":"特殊","concl":"毒編成以外でも働く主力","why":"入場ポイズン(2体)とポイズンイーターEXで毒の起点・回収を担い、HP反転とサバイバーで粘って締められます。","caution":"根性がないため集中攻撃には弱めです。","skills":["入場ポイズン(2体)","HP反転","ポイズンイーターEX(2体)","サバイバー","アタック(全体)"]},{"name":"ジャック「最後に立つ者」","card":"SSR_jack_one_man_army.webp","attr":"緑","attrCls":"attr-green","attack":"物理","concl":"睡眠を自分で作って狩るラストアタッカー","why":"オートスリープからドリームハンターへつなぎ、孤軍奮闘(全体)で最後の1人からでも逆転を狙えます。","caution":"根性がない点だけが惜しいところです。","skills":["オートスリープ","孤軍奮闘(全体)","逆境ドレインEX","ドリームハンター","アタック(全体)"]},{"name":"天草仁「あなたを見ていると」","card":"SSR_amakusa_jin_looking_at_you.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"反撃と毒で打点を底上げ","why":"EX反撃体勢で行動を稼ぎ、ポイズンスキンとシリアルキラー(2体)で継続的に削れます。主力班の2枚目として安定します。","caution":"","skills":["ポイズンスキン","EX反撃体勢","シリアルキラー(2体)","強化アタック(2体)","アタック(2体)"]},{"name":"美影メイサ「秘密のレッスン」","card":"SSR_mikage_meisa_private_lesson.webp","attr":"緑","attrCls":"attr-green","attack":"特殊","concl":"追い込まれてからが本番","why":"反撃体勢と根性で残り、逆境ドレイン(2体)で回復しながら反撃し、シリアルキラーで締めます。","caution":"逆境ドレイン解禁までの重いTUをどうしのぐかが課題です。","skills":["反撃体勢","根性","逆境ドレイン(2体)","シリアルキラー","ヘビーアタック(2体)"]},{"name":"黒澤アンナ「密室のミーティング」","card":"SSR_kurosawa_anna_secret_meeting.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"恒常の毒自己完結型","why":"ポイズンスキン・ポイズンタッチで毒を入れ、ポイズンイーターで回収できます。毒編成に入れやすい恒常枠です。","caution":"","skills":["ポイズンスキン","ポイズンイーター","ポイズンタッチ","ポイズンアタック","EXチャージ"]},{"name":"柳葉龍「遅れて来た男」","card":"SSR_yanagiba_ryu_late_man.webp","attr":"緑","attrCls":"attr-green","attack":"特殊","concl":"睡眠から一撃でこじ開ける切り札","why":"オートスリープを起点にドリームハンターの高倍率を狙えます。格上相手や高難度でも一点突破の可能性があります。","caution":"睡眠が入らない展開では火力が伸びにくいです。","skills":["オートスリープ","ドリームハンター","強化迅速攻撃(全体)","アタック(2体)","EXチャージ"]},{"name":"次郎「妖の森にて」","card":"SSR_jiro_ayakashi_no_mori.webp","attr":"緑","attrCls":"attr-green","attack":"物理","concl":"睡眠アタッカーとして破格","why":"オートスリープで眠らせ、ドリームドレイン／ドリームハンターで狩る流れが自前で回ります。睡眠を撒ける相方と組むとさらに伸びます。","caution":"","skills":["オートスリープ","ドリームドレイン","ドリームハンター","シリアルキラー(2体)","迅速攻撃(2体)"]},{"name":"本田美波「罪なバカンス」","card":"SSR_honda_minami_beach_patrol.webp","attr":"光","attrCls":"attr-light","attack":"特殊","concl":"入場スタン全体を持つ器用な主力","why":"控えから出て敵全体の行動を遅らせ、根性とサバイバー(2体)で後半も仕事をします。増援枠の価値が高いです。","caution":"自己回復がないため、300TU生存させる支援が欲しいです。","skills":["入場スタン(全体)","根性","スタンアサルト","サバイバー(2体)","迅速攻撃"]},{"name":"火神禅「不機嫌な虎」","card":"SSR_Glowling_Tiger.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"HP倍増EXで実質立て直せる","why":"最大HPを増やして全回復する動きから、サバイバーと孤軍奮闘の高倍率を押し込めます。ポイズンスキンで根性対策もできます。","caution":"","skills":["ポイズンスキン","HP倍増EX","孤軍奮闘","サバイバー","ヘビーアタック"]},{"name":"本田美波「デートじゃないよね？」","card":"SSR_honda_minami_not_a_date.webp","attr":"光","attrCls":"attr-light","attack":"物理","concl":"妨害・回復・火力を全部こなす","why":"オートスタンで止め、ヒール&デトックスで支え、サバイバーで締められます。光物理の主力として扱いやすいです。","caution":"","skills":["オートスタン","根性","ヒール&デトックス","サバイバー","迅速攻撃(全体)"]},{"name":"望月那由多「今…見ましたよね？」","card":"SSR_mochizuki_nayuta_ima_mimashita.webp","attr":"光","attrCls":"attr-light","attack":"物理","concl":"場持ちしながらスタンを撒く","why":"オートスタンと根性で残り続け、回復と全体攻撃も持っています。妨害役と火力役の中間で腐りにくいです。","caution":"","skills":["オートスタン","根性","ヒール&デトックス","スタンサバイバーEX(全体)","迅速攻撃(2体)"]},{"name":"橘結衣「その視線の先に」","card":"SSR_tachibana_yui_that_gaze.webp","attr":"緑","attrCls":"attr-green","attack":"特殊","concl":"長く主力を張れる恒常枠","why":"サバイバーとHP反転で粘って締める形が分かりやすく、育成リソースを集中させやすいです。","caution":"","skills":["復讐スリープ(2体)","EXスリープ(2体)","サバイバー","アタック","HP反転"]},{"name":"橘結衣「線香花火の約束」","card":"SSR_tachibana_yui_senko_hanabi.webp","attr":"光","attrCls":"attr-light","attack":"特殊","concl":"場持ちの良い光特殊アタッカー","why":"スタンスキンと根性で残り、タイムドレインとシリアルキラーで削り切ります。長期戦向きです。","caution":"","skills":["スタンスキン","根性","タイムドレイン","シリアルキラー","迅速攻撃"]}]},{"tier":"A","desc":"主力級にあと一歩／役割で採用","items":[{"name":"知念あずき「くいしんぼうマスコット」","card":"SSR_chinen_azuki_glutton_mascot.webp","attr":"緑","attrCls":"attr-green","attack":"物理","concl":"倒れても全体睡眠で粘る（仮評価）","why":"逆境ドレイン(2体)で回復しながら戦い、倒れた時も復讐スリープ(全体)で流れを止められます。実戦評価で帯が動く可能性があります。","caution":"","skills":["復讐スリープ(全体)","逆境ドレイン(2体)","タイムストライク","ドリームハンター","迅速攻撃"]},{"name":"火神禅「酔えない夜に」","card":"SSR_kagami_zen_sleepless_night.webp","attr":"緑","attrCls":"attr-green","attack":"物理","concl":"睡眠から狩る型の実用枠（仮評価）","why":"スリープアサルトで眠らせてドリームハンターで殴り、HP倍増EXで一度立て直せます。睡眠班向きです。","caution":"根性・ガード・回復がないため粘りは一回限りです。","skills":["スリープスキン","HP倍増EX","スリープアサルト","ドリームハンター","ヘビーアタック"]},{"name":"アリス「新人君、大丈夫そ？」","card":"SSR_alice_shinjin_kun.webp","attr":"緑","attrCls":"attr-green","attack":"物理","concl":"アタッカーより支援で光る","why":"入場ギブターンと根性、回復手段を持ち、低育成でもヒーラーとして仕事をします。完凸時の支援価値はA帯以上です。","caution":"","skills":["入場ギブターン","根性","スリープサバイバーEX(2体)","ファーストエイド","ヘビーアタック"]},{"name":"ヨーコ「フライトの前に」","card":"SSR_yoko_flight.webp","attr":"闇","attrCls":"attr-dark","attack":"特殊","concl":"確定毒のエンジン兼サポーター","why":"完凸オートポイズンで攻撃が毒付与になり、ポイズンイーターで回収できます。HP反転(味方)があるため支援運用もできます。","caution":"毒パで本領を出すには完凸が欲しいです。","skills":["オートポイズン","HP反転(味方)","HP反転EX","ポイズンイーター","アタック"]},{"name":"天草仁「剣は語らず」","card":"SSR_amakusa_jin_silent_blade.webp","attr":"光","attrCls":"attr-light","attack":"特殊","concl":"スタンと全体回復火力の切り返し","why":"オートスタンで止め、根性で耐えてから逆境ドレイン(全体)で回復と反撃を両立します。","caution":"","skills":["オートスタン","根性","逆境ドレイン(全体)","タイムストライク","迅速攻撃"]},{"name":"鳳梨麗華「豪華客船の夜」","card":"SSR_hourly_reika_midnight_cruise.webp","attr":"緑","attrCls":"attr-green","attack":"物理","concl":"初撃妨害と遺志でつなぐ","why":"EXオートスリープで相手の出鼻をくじき、倒れてもギブターンの遺志で味方へターンを渡せます。","caution":"","skills":["ギブターンの遺志","EXオートスリープ","ドリームハンター(2体)","サバイバー","アタック(2体)"]},{"name":"美影メイサ「花園への誘い」","card":"SSR_mikage_meisa_hanazono.webp","attr":"光","attrCls":"attr-light","attack":"特殊","concl":"長期戦で真価を出す光特殊","why":"入場スタン(2体)で流れを作り、逆境ドレインEXとサバイバーで後半に強くなります。","caution":"","skills":["入場スタン(2体)","逆境ドレインEX","タイムストライク(2体)","サバイバー","迅速攻撃"]},{"name":"橘智弥「散りゆく前に」","card":"SSR_tachibana_tomoya_chiriyuku.webp","attr":"緑","attrCls":"attr-green","attack":"物理","concl":"睡眠軸のエース候補","why":"ドリームドレインで眠った敵を狩りながら回復でき、スリープスキンで起点も作れます。","caution":"睡眠起点を安定させる編成作りが重要です。","skills":["スリープスキン","根性","ドリームドレイン","シリアルキラー","ヘビーアタック(2体)"]},{"name":"宮本涼子「潮風とレモンの記憶」","card":"SSR_miyamoto_ryoko_sea_lemon.webp","attr":"緑","attrCls":"attr-green","attack":"物理","concl":"睡眠が入れば強いドリーム枠","why":"入場スリープ(2体)とドリームハンター(2体)、根性を持ちます。相方が睡眠を重ねると火力が跳ねます。","caution":"単体では睡眠連鎖が完結しにくいです。","skills":["入場スリープ(2体)","根性","ドリームハンター(2体)","EX一歩後退","ヘビーアタック"]},{"name":"宮本蓮士「打ち明けた秘密」","card":"SSR_miyamoto_renji_secret_told.webp","attr":"緑","attrCls":"attr-green","attack":"特殊","concl":"地特殊の実用枠","why":"入場スリープからドリームハンターへつなげ、孤軍奮闘で終盤の逆転も狙えます。","caution":"上位の蓮士カードと役割が競合します。","skills":["入場スリープ(2体)","ドリームハンター","EX戦術的撤退","アタック","孤軍奮闘"]},{"name":"蒼木祥子「今夜のデザートは…」","card":"SSR_aoki_shoko_tonights_dessert.webp","attr":"光","attrCls":"attr-light","attack":"特殊","concl":"HP反転を持つ光特殊","why":"入場スタン(2体)で止め、HP反転で粘り、シリアルキラーで締められます。光枠の候補になります。","caution":"","skills":["入場スタン(2体)","シリアルキラー","タイムストライク","アタック(2体)","HP反転"]},{"name":"黒澤アンナ「心を惑わす嘘」","card":"SSR_kurosawa_anna_misleading_liePNG.webp","attr":"緑","attrCls":"attr-green","attack":"特殊","concl":"地特殊の貴重な火力枠","why":"復讐スリープとドリームハンターで睡眠連鎖に参加でき、特殊主体の編成で採用しやすいです。","caution":"","skills":["復讐スリープ(2体)","ドリームハンター","スリープタッチ","迅速攻撃","逆境の一撃EX(2体)"]},{"name":"橘結衣「ピュアな駆け引き」","card":"SSR_tachibana_yui_pure_game.webp","attr":"光","attrCls":"attr-light","attack":"物理","concl":"反撃と回復遺志のお守り型","why":"HP反転で粘り、倒れても味方を回復できます。主力の横で事故を減らす役割です。","caution":"","skills":["反撃体勢","回復の遺志","HP反転","タイムストライク","アタック(全体)"]},{"name":"本田美波「真夏の姉妹ゲンカ」","card":"SSR_honda_minami_summer_sister_fight.webp","attr":"光","attrCls":"attr-light","attack":"特殊","concl":"HP反転EXを持つ光特殊","why":"追い込まれた味方を立て直しながら、シリアルキラー(2体)で火力も出せます。","caution":"火力面では上位カードに譲ります。","skills":["復讐スタン(2体)","HP反転EX","シリアルキラー(2体)","強化アタック(2体)","迅速攻撃(2体)"]},{"name":"本田美波「誤解されちゃうよ？」","card":"SSR_honda_minami_misunderstood.webp","attr":"緑","attrCls":"attr-green","attack":"特殊","concl":"睡眠連鎖の起動装置","why":"ランダムスリープEX(全体)で敵全体に睡眠を狙い、ドリームハンター持ちの相方を輝かせます。","caution":"睡眠が入るかどうかで仕事量がぶれます。","skills":["復讐スリープ(2体)","ドリームハンター(2体)","シリアルキラー(2体)","ランダムスリープEX(全体)","迅速攻撃(2体)"]},{"name":"ヨーコ「危険な誘惑」","card":"SSR_yoko_fatal_attraction.webp","attr":"光","attrCls":"attr-light","attack":"物理","concl":"倒されて仕事をする復讐スタン枠","why":"自分を倒した敵を長く止める役割がはっきりしています。全体攻撃と逆境ドレインも持つため、置き場所次第で刺さります。","caution":"生き残る旨味と復讐スキルの噛み合いは弱めです。","skills":["復讐スタン","逆境ドレイン(2体)","迅速攻撃EX(全体)","シリアルキラー","アタック(2体)"]}]},{"tier":"サポーター","desc":"強さとは別軸・編成を支える","items":[{"name":"天草仁「それぞれの航路」","card":"SSR_amakusa_jin_worlds_apart.webp","attr":"闇","attrCls":"attr-dark","attack":"特殊","concl":"完凸で支援寄りに化ける","why":"オートポイズン・EX反撃体勢・根性を併せ持ち、逆境ドレイン(全体)で粘りながら支えます。","caution":"アタッカーとしては火力が低めで、完凸前提です。","skills":["オートポイズン","EX反撃体勢","根性","逆境ドレイン(全体)","ヘビーアタック(2体)"]},{"name":"美影メイサ「純白に纏われて」","card":"SSR_mikage_meisa_a_dream_in_white.webp","attr":"光","attrCls":"attr-light","attack":"物理","concl":"スタン要員と解毒要員を兼任","why":"スタンスキンで止め、解毒で毒を消し、HP倍増EXで立て直せます。無凸でも解毒枠として貴重です。","caution":"","skills":["スタンスキン","HP倍増EX","タイムストライク","解毒","ヘビーアタック"]},{"name":"蒼木祥子「婚礼の供物」","card":"SSR_aoki_shoko_konrei.webp","attr":"光","attrCls":"attr-light","attack":"物理","concl":"低育成で編成完成度を上げる","why":"オートガードと根性で味方を守り、逆境ドレインEXで自分も粘れます。主力の横に置きやすいです。","caution":"","skills":["オートガード","根性","逆境ドレインEX","スタンアサルト","迅速攻撃"]},{"name":"望月那由多「ファースト・ラブ」","card":"SSR_mochizuki_nayuta_first_love.webp","attr":"緑","attrCls":"attr-green","attack":"特殊","concl":"倒れても回復する二段構え","why":"入場スリープで妨害し、回復の遺志とファーストエイドで味方を支えます。最低限の育成でも仕事をします。","caution":"","skills":["入場スリープ(2体)","回復の遺志","ファーストエイド","サバイバー","迅速攻撃"]},{"name":"榊原大地「決戦前日」","card":"SSR_sakakibara_daichi_kessen_zenjitsu.webp","attr":"光","attrCls":"attr-light","attack":"物理","concl":"やられることが仕事の捨て身枠","why":"復讐スタンと回復の遺志がどちらも戦闘不能時に働きます。Lv101まで育てれば役割が完成します。","caution":"","skills":["復讐スタン(2体)","回復の遺志","タイムドレイン","スタンアサルトEX","スタンアタック"]},{"name":"橘結衣「君だけに見せる夏」","card":"SSR_tachibana_yui_for_your_eyes_only.webp","attr":"緑","attrCls":"attr-green","attack":"特殊","concl":"オートガードで主力を守る","why":"味方への攻撃を肩代わりし、根性とEXチャージで粘ります。睡眠編成の守り役として優秀です。","caution":"","skills":["オートガード","根性","EXチャージ","スリープタッチ","ヘビーアタック"]},{"name":"美影メイサ「今宵最後のターゲット」","card":"SSR_mikage_meisa_tonights_last_target.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"完全ガードで主力を生かす","why":"オートガードと根性で簡単には落ちず、逆境ドレインで回復すれば再び耐えられます。主力の攻撃機会を増やします。","caution":"","skills":["オートガード","根性","逆境ドレイン","タイムストライク","迅速攻撃"]},{"name":"宮本蓮士「見ててくれよ、親父」","card":"SSR_miyamoto_renji_watching_father.webp","attr":"光","attrCls":"attr-light","attack":"特殊","concl":"置くだけで回復する入場ヒール枠","why":"控えから出た時に味方を回復できるため、最低限の育成でも編成に入ります。根性もあり事故に強いです。","caution":"","skills":["入場ヒール","根性","シリアルキラー","強化迅速攻撃","迅速攻撃"]},{"name":"ローサ「月夜の哲学」","card":"SSR_rosa_moonlit_philosopher.webp","attr":"闇","attrCls":"attr-dark","attack":"物理","concl":"毒編成の必須級サポーター","why":"ポイズンタッチで毒を入れ、ポイズンイーターへつなぎ、倒れても天使の遺志で味方を全回復・状態異常解除できます。","caution":"","skills":["天使の遺志","タイムフリップEX","ポイズンイーター","ポイズンタッチ","ヘビーアタック(2体)"]},{"name":"鳳梨麗華「ルームメイトの温もり」","card":"SSR_reika_roommate_warmth.webp","attr":"光","attrCls":"attr-light","attack":"物理","concl":"根性持ち主力の相方として必須級","why":"入場解毒(全体)で毒を消し、HP反転EX(全体)で瀕死の味方をまとめて立て直せます。自身も根性持ちです。","caution":"","skills":["入場解毒(全体)","根性","HP反転EX(全体)","タイムストライク","迅速攻撃"]},{"name":"橘結衣「時間よ、とまれ」","card":"SSR_tachibana_yui_jikan_yo_tomare.webp","attr":"闇","attrCls":"attr-dark","attack":"特殊","concl":"入場スキルを好きな時に撃たせる","why":"EXエクスチェンジで味方と増援を交代させ、入場ヒール・入場解毒・入場スタンなどを任意のタイミングで使えます。倒れても全体毒で仕事をします。","caution":"","skills":["復讐ポイズン(全体)","EXエクスチェンジ","ポイズンドレイン","ポイズンイーター","ヘビーアタック"]}]}];
+        (function renderTierTable() {
+          var el = document.getElementById("tierTable");
+          if (!el) return;
+          var openCard = null;
+          function detailHtml(group, item) {
+            return '<div class="tier-detail" role="region" aria-label="' + escHtml(item.name) + 'の評価理由">'
+              + charIconHtml(item.card, "tier-detail-icon")
+              + '<span class="tier-detail-name">' + escHtml(item.name) + '</span>'
+              + '<span class="tier-detail-meta">' + escHtml(group.tier) + '帯 ・ ' + escHtml(item.attr) + '属性 ・ ' + escHtml(item.attack) + '攻撃</span>'
+              + '<p class="tier-detail-concl">' + escHtml(item.concl) + '</p>'
+              + '<p class="tier-detail-why">' + escHtml(item.why) + '</p>'
+              + '<p class="tier-detail-skills"><strong class="diag-key">主なスキル</strong>：' + escHtml(item.skills.join("／")) + '</p>'
+              + (item.caution ? '<p class="tier-detail-caution">⚠️ ' + escHtml(item.caution) + '</p>' : "")
+              + '</div>';
+          }
+          function draw() {
+            el.innerHTML = TIER_GROUPS.map(function (group) {
+              var chars = group.items.map(function (item) {
+                var active = openCard === item.card;
+                return '<button type="button" class="tier-char' + (active ? " active" : "") + '" data-tier-char="' + escHtml(item.card) + '" data-tier-name="' + escHtml(item.name) + '" data-tier-tier="' + escHtml(group.tier) + '" aria-expanded="' + (active ? "true" : "false") + '" aria-label="' + escHtml(item.name) + '（' + escHtml(group.tier) + '帯）の理由を見る">'
+                  + '<span class="tier-char-frame ' + escHtml(item.attrCls) + '"><img class="tier-char-icon" data-char-icon="' + escHtml(item.card) + '" alt="" loading="lazy" decoding="async" draggable="false"></span>'
+                  + '<span class="tier-char-name">' + escHtml(item.name) + '</span></button>';
+              }).join("");
+              var detail = "";
+              group.items.forEach(function (item) { if (openCard === item.card) detail = detailHtml(group, item); });
+              return '<div class="tier-row" data-tier="' + escHtml(group.tier) + '">'
+                + '<div class="tier-label"><span class="tier-label-main">' + escHtml(group.tier) + '</span>'
+                + '<span class="tier-label-sub">' + escHtml(group.desc) + '<br>' + group.items.length + '枚</span></div>'
+                + '<div class="tier-grid">' + chars + '</div>' + detail + '</div>';
+            }).join("");
+            if (charIcons) {
+              el.querySelectorAll("[data-char-icon]").forEach(function (img) {
+                var src = charIcons[img.getAttribute("data-char-icon")];
+                if (src) img.src = src;
+              });
+            }
+          }
+          draw();
+          el.addEventListener("click", function (e) {
+            var btn = e.target && e.target.closest ? e.target.closest("[data-tier-char]") : null;
+            if (!btn) return;
+            var card = btn.getAttribute("data-tier-char");
+            openCard = (openCard === card) ? null : card;
+            draw();
+            if (openCard) loadCharIcons();
+          });
+          if ("IntersectionObserver" in window) {
+            var io = new IntersectionObserver(function (entries) {
+              entries.forEach(function (en) { if (en.isIntersecting) { loadCharIcons(); io.disconnect(); } });
+            }, { rootMargin: "200px 0px" });
+            io.observe(el);
+          } else loadCharIcons();
+        })();
+
         /* ---------- 潮汐・爆釣タイム（tide736.net API） ---------- */
         var tideBtn = document.getElementById("btnTide");
         var tideStatusEl = document.getElementById("tideStatus");
@@ -7956,7 +8078,7 @@ renderRecoSquads();
     (function(){
       function send(name, params){ try{ if(window.gtag) gtag('event', name, params||{}); }catch(e){} }
       function clean(v){ return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,100); }
-      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','timer-h':'timer','timer-sec':'timer','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','reco-h':'recommend','diag-h':'diagnosis','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
+      var FEATURES={'visit-h':'visit','omikuji-h':'omikuji','scout-h':'scout','timer-h':'timer','timer-sec':'timer','pred-title':'prediction','pred-h':'prediction','rev-title':'reverse','rev-h':'reverse','fwd-title':'forward','fwd-h':'forward','ace-h':'ace','combo-h':'combo','reco-h':'recommend','diag-h':'diagnosis','tier-h':'tier','finance-h':'finance','gacha-h':'gacha','chie-h':'chie','whale-h':'whale','hall-h':'hall','growth-h':'growth','roster-h':'roster','post-h':'post','recruit-h':'recruit','tide-h':'tide'};
       function featureOf(el){
         var sec=el&&el.closest?el.closest('section'):null;
         if(!sec) return null;
@@ -7976,6 +8098,8 @@ renderRecoSquads();
         if(aceBtn){ var an=aceBtn.querySelector('.ace-char-name'); send('ace_char_select',{character_name:clean(an?an.textContent:''),attribute:activeAttr('[data-ace-attr]')}); }
         var comboBtn=t.closest('[data-combo-char]');
         if(comboBtn){ var cn=comboBtn.querySelector('.ace-char-name'); send('combo_char_select',{character_name:clean(cn?cn.textContent:''),attribute:activeAttr('[data-combo-attr]')}); }
+        var tierBtn=t.closest('[data-tier-char]');
+        if(tierBtn){ send('tier_char_select',{character_name:clean(tierBtn.getAttribute('data-tier-name')),target_type:clean(tierBtn.getAttribute('data-tier-tier'))}); }
         var recoBtn=t.closest('[data-reco-char]');
         if(recoBtn){ var rn=recoBtn.querySelector('.ace-char-name'); var ra=document.querySelector('[data-reco-attr].active'); send('reco_char_select',{character_name:clean(rn?rn.textContent:''),attribute:ra?clean(ra.getAttribute('data-reco-attr')):''}); }
         /* Screenshot viewing: scout list / hall / ace detail */
