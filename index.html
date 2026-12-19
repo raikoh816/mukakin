@@ -7167,7 +7167,9 @@ renderRecoSquads();
             html += '<p class="ace-empty">今の編成は評価が高く、1人の交換で大きく良くなる候補は見当たりませんでした。</p>';
           }
           /* キャラ詳細3枚の任意案内（平井さん 2026-12-19）: 全キャラ分は負担が大きいので
-             エース1人分だけを案内する。装備個別・私物・潜在能力・覚醒画面は不足時だけ。 */
+             エース1人分だけを案内する。装備個別・私物・潜在能力・覚醒画面は不足時だけ。
+             「次の3枚を追加で」の追加先が分かりづらいとの指摘で、案内直下に
+             アップロード画面を直接開くボタンを置き、手順もその場で完結させる。 */
           var diagAceCh = comp.chars.slice().sort(function (a, b) { return (b.power || 0) - (a.power || 0); })[0];
           if (diagAceCh && diagAceCh.name) {
             html += '<h4 class="diag-sec-h">もっと詳しく見るなら（任意）</h4>'
@@ -7176,7 +7178,8 @@ renderRecoSquads();
               + '<li>キャラ詳細トップ（覚醒・Lv・潜在能力・装備アイコンが見える画面）</li>'
               + '<li>メモリー詳細（覚醒・Lv・秘石・付与効果が見える画面）</li>'
               + '<li>能力値画面（基礎ステータス・戦闘ステータスが見える画面）</li></ol>'
-              + '<p class="ace-empty" style="margin:6px 0 0">送り方は、対戦相手データの「自分の部隊アップ」で自分の名前を選んで、この3枚を送るだけです。装備個別・私物・潜在能力・覚醒の画面は、不足が見えた時だけ追加で十分です。</p>';
+              + '<p class="ace-empty" style="margin:6px 0 0"><b>追加する場所は、下のボタンです。</b>ボタンを押すと「自分の部隊アップロード」画面が開きます。自分の名前が入っていることを確認して、この3枚を選んで「送信する」を押してください（チーム画面のスクショと一緒に送る必要はありません。この3枚だけでも大丈夫です）。装備個別・私物・潜在能力・覚醒の画面は、不足が見えた時だけ追加で十分です。</p>'
+              + '<p style="margin:10px 0 0"><button class="btn-sub" type="button" data-diag-detail-upload="1">🙋 この3枚を送る（アップロード画面を開く）</button></p>';
           }
           detailEl.innerHTML = html;
         }
@@ -7199,6 +7202,16 @@ renderRecoSquads();
             if (d && diagMemberSel) d.scrollIntoView({ behavior: "smooth", block: "nearest" });
           });
           if (diagMemberSel) renderDiagSquads();
+          /* 診断内の「この3枚を送る」ボタン: 動的生成のため委譲で拾い、
+             既存の「自分の部隊アップ」ボタンを押して同じ画面を開く。
+             名前は診断で選んでいる人をあらかじめ入れておく。 */
+          document.addEventListener("click", function (ev) {
+            if (!ev.target.closest || !ev.target.closest("[data-diag-detail-upload]")) return;
+            var nameEl = document.getElementById("upSelfName");
+            if (nameEl && diagMemberSel) nameEl.value = diagMemberSel;
+            var openBtn = document.getElementById("scoutUploadSelfBtn");
+            if (openBtn) openBtn.click();
+          });
         })();
 
         /* ---------- ギルメン募集コピペ集 ---------- */
