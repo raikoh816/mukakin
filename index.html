@@ -161,13 +161,14 @@
         cursor: pointer; position: relative; z-index: 1;
       }
       .signboard .btn-copy-url:hover, .signboard .btn-copy-url:active { background: rgba(200, 162, 74, .25); }
-      /* 最終更新はボタン下に中央揃えで直近1件だけ。更新から1時間で消える（平井さん 2026-12-19）。 */
+      /* 最終更新はボタン下に中央揃えで直近3件まで。各々更新から1時間で消える（平井さん 2026-12-19）。 */
       .signboard .latest-update {
         display: block; width: 100%; box-sizing: border-box;
         margin: 6px auto 0; min-height: 1.2em; text-align: center;
-        font-size: 6pt; line-height: 1.2; letter-spacing: .02em; text-indent: .02em;
+        font-size: 6pt; line-height: 1.5; letter-spacing: .02em; text-indent: .02em;
         color: rgba(240, 223, 174, .72); position: relative; z-index: 1;
       }
+      .signboard .latest-update .latest-update-line { display: block; }
       .signboard .rope {
         position: relative;
         width: min(230px, 62vw); height: 13px; margin: 2px auto 30px;
@@ -1264,7 +1265,7 @@
             </div>
             <label for="upFiles">スクショ画像（複数選択可）</label>
             <input type="file" id="upFiles" accept="image/*" multiple />
-            <p class="finance-desc" id="upEta" style="margin-top:8px">スクショを選ぶと、枚数に応じた反映までの目安時間が表示されます。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は、更新から1時間たつと自動で消えます。</strong></p>
+            <p class="finance-desc" id="upEta" style="margin-top:8px">スクショを選ぶと、枚数に応じた反映までの目安時間が表示されます。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong></p>
             <div class="modal-actions">
               <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
               <button class="btn-sub" id="btnUpClose" type="button">閉じる</button>
@@ -1293,7 +1294,7 @@
               <li>チーム画面には名前が出ないので、自分の名前を選ぶ</li>
               <li>スクショを選んで「送信する」（複数枚まとめて送れます）</li>
             </ol>
-            <p>送信後は自動で読み取って自ギルドデータへ反映されます（連絡は不要です）。反映までの目安時間は、アップロード画面でスクショを選ぶと枚数に応じて表示されます。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は、更新から1時間たつと自動で消えます。</strong>「自分の部隊診断」では第5部隊以降も含めて診断・並び順の推奨が見られます。今後強くなって2,000万以上の部隊が4部隊で収まりきらなくなっても大丈夫です。名前を間違えて選ぶと別の人のデータになってしまうので、送信前に名前をよく確認してください。</p>
+            <p>送信後は自動で読み取って自ギルドデータへ反映されます（連絡は不要です）。反映までの目安時間は、アップロード画面でスクショを選ぶと枚数に応じて表示されます。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong>「自分の部隊診断」では第5部隊以降も含めて診断・並び順の推奨が見られます。今後強くなって2,000万以上の部隊が4部隊で収まりきらなくなっても大丈夫です。名前を間違えて選ぶと別の人のデータになってしまうので、送信前に名前をよく確認してください。</p>
             <p>任意で、エースなど気になるキャラ1人分の詳細スクショ3枚（①キャラ詳細トップ＝覚醒・Lv・潜在能力・装備アイコンが見える画面、②メモリー詳細＝覚醒・Lv・秘石・付与効果、③能力値画面＝基礎・戦闘ステータス）を一緒に送ると、「自分の部隊診断」でメモリー・装備・秘石・潜在能力まで見て、より精度高く「次に何を伸ばすか」を推奨でき、成長を促せます。全キャラ分は不要です。装備個別・私物・潜在能力・覚醒の画面は、不足が見えた時だけ追加で十分です。</p>
             <h4>データのみで送る（最強キャラ・組合せランキング用）</h4>
             <p>野望・統一で対戦しない強い人の部隊は、「データのみ」にチェックして送ってください。最強キャラから探す・組合せランキングにだけ反映され、対戦相手データや勝負予想・逆引き・順引きには出ません。より強い人たちの編成を参考にできるようにするための登録です。データのみの時は、どのギルドの人か分かるようギルド名の入力が必須です。</p>
@@ -2651,24 +2652,51 @@ var analysisData = null, analysisLoading = false;
    土台へ差分を畳み込む時は compositions.json に updatedAt（epoch ms）を入れて push すると、
    それより古い差分は自動で無視される。cards/compositions のキャッシュ回避は戻さない。 */
 var COMP_GAS_URL = "https://script.google.com/macros/s/AKfycbwJmb_GPEqUGLCr9jinyr3GNDWSQ1RLrw-3d26K8lv-LiRp0TFuyiWjQ_pAWaswd2FOrA/exec";
-/* Discordボタン下の最終更新（極小・直近1件・分秒まで）。偵察データと編成差分の
-   どちらか新しい方を出し、更新から1時間たったら消す（平井さん 2026-12-19）。 */
-var latestUpdateShownAt = 0, latestUpdateTimer = null;
-function showLatestUpdate(ts, label) {
-ts = Number(ts) || 0;
-if (!ts || !label || ts < latestUpdateShownAt) return;
-var remain = ts + 60 * 60 * 1000 - Date.now();
-if (remain <= 0) return;
-latestUpdateShownAt = ts;
+/* Discordボタン下の最終更新（極小・直近3件まで・分秒まで）。偵察データと編成差分の
+   両方から集め、同じ更新の重複は1件にまとめ、各々更新から1時間たったら消す
+   （平井さん 2026-12-19）。 */
+var latestUpdateEntries = [], latestUpdateTimer = null;
+function renderLatestUpdates() {
+var now = Date.now();
+latestUpdateEntries = latestUpdateEntries.filter(function (e) { return e.ts + 60 * 60 * 1000 > now; });
+latestUpdateEntries.sort(function (a, b) { return b.ts - a.ts; });
 var el = document.getElementById("latestUpdate");
-if (!el) return;
-var d = new Date(ts);
+if (el) {
+el.textContent = "";
+latestUpdateEntries.slice(0, 3).forEach(function (e) {
+var d = new Date(e.ts);
 function pad(n) { return (n < 10 ? "0" : "") + n; }
-el.textContent = "最終更新 " + d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + " ・ " + label;
+var line = document.createElement("span");
+line.className = "latest-update-line";
+line.textContent = "最終更新 " + d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + " ・ " + e.label;
+el.appendChild(line);
+});
+}
 if (latestUpdateTimer) clearTimeout(latestUpdateTimer);
-latestUpdateTimer = setTimeout(function () {
-if (latestUpdateShownAt === ts) { el.textContent = ""; latestUpdateShownAt = 0; }
-}, remain + 50);
+latestUpdateTimer = null;
+if (latestUpdateEntries.length) {
+var nextExpiry = Math.min.apply(null, latestUpdateEntries.map(function (e) { return e.ts + 60 * 60 * 1000; }));
+latestUpdateTimer = setTimeout(renderLatestUpdates, Math.max(50, nextExpiry - now + 50));
+}
+}
+function showLatestUpdate(ts, label, members) {
+ts = Number(ts) || 0;
+if (!ts || !label) return;
+if (ts + 60 * 60 * 1000 <= Date.now()) return;
+members = members || [];
+var dup = null;
+latestUpdateEntries.forEach(function (e) {
+if (dup || Math.abs(e.ts - ts) > 10 * 60 * 1000) return;
+var overlap = members.some(function (m) { return e.members.indexOf(m) >= 0; });
+if (e.label === label || overlap) dup = e;
+});
+if (dup) {
+members.forEach(function (m) { if (dup.members.indexOf(m) < 0) dup.members.push(m); });
+if (ts >= dup.ts) { dup.ts = ts; dup.label = label; }
+} else {
+latestUpdateEntries.push({ ts: ts, label: label, members: members.slice() });
+}
+renderLatestUpdates();
 }
 function analysisDataReady() {
 renderPrediction();
@@ -2688,24 +2716,29 @@ if (done) return;
 done = true; clearTimeout(timer); delete window[cb];
 try {
 var rows = (data && data.rows) || [];
-var applied = 0, latestRow = null;
+var applied = 0, compRows = [];
 rows.forEach(function (r) {
 if (!r || !r.key) return;
 if (baseUpdatedAt && (r.updated || 0) <= baseUpdatedAt) return;
 if (r.squads === null) { delete analysisData.squads[r.key]; applied++; }
 else if (Array.isArray(r.squads)) { analysisData.squads[r.key] = r.squads; applied++; }
 else return;
-if (!latestRow || (r.updated || 0) > (latestRow.updated || 0)) latestRow = r;
+compRows.push(r);
 });
-if (latestRow) {
-var lp = String(latestRow.key).split("|");
-var sameGuild = {};
-rows.forEach(function (r) {
-if (r && r.key && (r.updated || 0) >= (latestRow.updated || 0) - 30 * 60 * 1000 && String(r.key).split("|")[0] === lp[0]) sameGuild[String(r.key).split("|")[1] || ""] = 1;
+/* 最終更新は直近3件まで：同じギルドで30分以内の更新は1件（○名）にまとめる。 */
+compRows.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+var compGroups = [];
+compRows.forEach(function (r) {
+var guild = String(r.key).split("|")[0];
+var g = null;
+compGroups.forEach(function (x) { if (!g && x.guild === guild && x.ts - (r.updated || 0) <= 30 * 60 * 1000) g = x; });
+if (!g) { g = { guild: guild, ts: r.updated || 0, members: [] }; compGroups.push(g); }
+if (g.members.indexOf(r.key) < 0) g.members.push(r.key);
 });
-var compCount = Object.keys(sameGuild).length;
-showLatestUpdate(latestRow.updated, compCount > 1 ? lp[0] + "データ更新（" + compCount + "名）" : (lp[1] || lp[0]) + "データ更新");
-}
+compGroups.slice(0, 6).forEach(function (g) {
+var first = String(g.members[0]).split("|");
+showLatestUpdate(g.ts, g.members.length > 1 ? g.guild + "データ更新（" + g.members.length + "名）" : (first[1] || first[0]) + "データ更新", g.members);
+});
 if (applied) analysisDataReady();
 } catch (e) {}
 };
@@ -4496,9 +4529,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
            連絡なしで自動反映されることと、枚数別の目安・更新案内を出す。
            目安は検知（最大約2分）＋読み取り・登録・公開までの実績ベースの幅表示。 */
         function uploadEtaText(n) {
-          if (!n) return "スクショを選ぶと、枚数に応じた反映までの目安時間が表示されます。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は、更新から1時間たつと自動で消えます。</strong>";
+          if (!n) return "スクショを選ぶと、枚数に応じた反映までの目安時間が表示されます。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong>";
           var eta = n <= 3 ? "約5〜10分" : n <= 10 ? "約10〜20分" : n <= 20 ? "約15〜30分" : n <= 40 ? "約25〜45分" : n <= 84 ? "約40〜70分" : "約1時間以上";
-          return "<strong>" + n + "枚選択中：反映までの目安は" + eta + "です。</strong>送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は、更新から1時間たつと自動で消えます。</strong>混み合っている時は目安より長くかかる場合があります。";
+          return "<strong>" + n + "枚選択中：反映までの目安は" + eta + "です。</strong>送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong>混み合っている時は目安より長くかかる場合があります。";
         }
         function syncUploadEta() { if (upEtaEl) upEtaEl.innerHTML = uploadEtaText(upFilesEl && upFilesEl.files ? upFilesEl.files.length : 0); }
         if (upFilesEl) upFilesEl.addEventListener("change", syncUploadEta);
@@ -4603,7 +4636,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           var done = 0, fail = 0, total = fs.length;
           function fin() {
             if (done + fail < total) { upMsgEl.textContent = "送信中…（" + (done + fail) + "/" + total + "）"; return; }
-            upMsgEl.textContent = fail ? ("送信完了：" + done + "件／失敗：" + fail + "件") : ("送信しました！" + done + "件。自動で読み取って反映します。目安時間を過ぎたら↻更新ボタンを押してください（更新するのをお忘れなく）。更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されます（更新から1時間で自動で消えます）。");
+            upMsgEl.textContent = fail ? ("送信完了：" + done + "件／失敗：" + fail + "件") : ("送信しました！" + done + "件。自動で読み取って反映します。目安時間を過ぎたら↻更新ボタンを押してください（更新するのをお忘れなく）。更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と直近3件まで表示されます（各々更新から1時間で自動で消えます）。");
             btn.disabled = false;
             if (!fail) { upFilesEl.value = ""; if (upEtaEl) upEtaEl.innerHTML = uploadEtaText(total); }
           }
@@ -4653,19 +4686,25 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             }
           });
           (function showScoutLatest() {
-            var latest = null;
-            rows.forEach(function (r) { if (!latest || (r.updated || 0) > (latest.updated || 0)) latest = r; });
-            if (!latest) return;
-            var members = {};
-            rows.forEach(function (r) {
-              if (r.event === latest.event && r.guild === latest.guild && (r.updated || 0) >= (latest.updated || 0) - 30 * 60 * 1000) members[r.member] = 1;
+            /* 最終更新は直近3件まで：同じイベント・ギルドで30分以内の更新は1件（○名）にまとめる。 */
+            var sorted = rows.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+            var groups = [];
+            sorted.forEach(function (r) {
+              var g = null;
+              groups.forEach(function (x) {
+                if (!g && x.event === r.event && x.guild === r.guild && x.ts - (r.updated || 0) <= 30 * 60 * 1000) g = x;
+              });
+              if (!g) { g = { event: r.event, guild: r.guild, ts: r.updated || 0, member: r.member, members: [] }; groups.push(g); }
+              var key = r.guild + "|" + r.member;
+              if (g.members.indexOf(key) < 0) g.members.push(key);
             });
-            var count = Object.keys(members).length;
-            var label;
-            if (count > 1) label = (latest.event === "自ギルド" ? "自ギルド" : latest.guild) + "データ更新（" + count + "名）";
-            else if (latest.event === "自ギルド" || latest.guild === "無課金の逆襲") label = latest.member + "データ更新";
-            else label = latest.guild + "・" + latest.member + "データ更新";
-            showLatestUpdate(latest.updated, label);
+            groups.slice(0, 6).forEach(function (g) {
+              var label;
+              if (g.members.length > 1) label = (g.event === "自ギルド" ? "自ギルド" : g.guild) + "データ更新（" + g.members.length + "名）";
+              else if (g.event === "自ギルド" || g.guild === "無課金の逆襲") label = g.member + "データ更新";
+              else label = g.guild + "・" + g.member + "データ更新";
+              showLatestUpdate(g.ts, label, g.members);
+            });
           })();
           if (!rows.length) {
             scoutEl.innerHTML = "<div class=\"card finance-rank\"><p class=\"finance-desc\">まだデータがありません。</p></div>";
