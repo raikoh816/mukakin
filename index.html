@@ -6881,7 +6881,26 @@ renderRecoSquads();
           }
           if (bench.some(function (c) { return c.flags.entry; })) strengths.push("控えに入場スキル持ちがいて、後半に入って盤面を動かす二段構えになっています。");
           else if (bench.length) weaknesses.push("控えに入場スキル持ちがいません。控えが入っても盤面が変わりにくいので、入場スキル持ちを控えに置くと後半が強くなります。");
-          if (aceShare >= 0.5) weaknesses.push(nm(ace) + "（" + fmtNum(Math.round(ace.ch.power || 0)) + "万）に戦力の" + Math.round(aceShare * 100) + "%が集中する単騎依存です。エースを眠らされたり疲労が溜まったりすると一気に弱くなります。");
+          /* 単騎集中の大前提（平井さん 2026-12-19）: キャラ完凸・専用メモリー完凸・
+             装備を現状最強にしてステータスを上げる。同じ合計なら分散（200万×6）より
+             エース集中（1,000万＋20万×5）の方が強い。なので集中自体は弱点ではなく、
+             リスク（眠らされる・疲労）と次の一手（Lv200未満なら先にそこまで、
+             到達済みなら次に育てるキャラ名）まで書く。 */
+          if (aceShare >= 0.5) {
+            strengths.push(nm(ace) + "（" + fmtNum(Math.round(ace.ch.power || 0)) + "万）に戦力の" + Math.round(aceShare * 100) + "%を寄せたエース集中型です。同じ合計なら戦力を分散させるより1体に集中させた方が強いので、この寄せ方自体は正解です。");
+            var aceLv = ace.ch.lv || 0;
+            var nextCand = cands.filter(function (c) { return c !== ace; })
+              .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+            var aceNext;
+            if (aceLv < 200) {
+              aceNext = "次の一手は、まず" + nm(ace) + "をLv200まで上げることです（今Lv" + aceLv + "）。あわせて完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げ切ると、集中の強さがそのまま出ます。";
+            } else if (nextCand) {
+              aceNext = nm(ace) + "はLv200到達済み" + (ace.stars < 4 ? "ですがまだ" + recoStarLabel(ace.stars) + "なので、完凸・キャラ専用メモリー完凸・装備最強も並行して進めつつ、" : "なので、") + "次は" + nm(nextCand) + "（" + fmtNum(Math.round(nextCand.ch.power || 0)) + "万・Lv" + (nextCand.ch.lv || 0) + "）を育てて第2の柱にするのがおすすめです（完凸・専用メモリー完凸・装備最強まで）。下の「次に育てるキャラ」「次に取るべき推奨キャラ」もあわせて見てください。";
+            } else {
+              aceNext = nm(ace) + "はLv200到達済みです。次は下の「次に取るべき推奨キャラ」で相方を補うのがおすすめです。";
+            }
+            weaknesses.push("単騎依存の注意点として、" + nm(ace) + "を眠らされたり疲労が溜まったりすると一気に弱くなります。" + aceNext);
+          }
           var frontEntry = cands.filter(function (c) { return c.pos < 4 && c.flags.entry; });
           if (frontEntry.length) weaknesses.push(nm(frontEntry[0]) + "は入場スキル持ちですが前衛にいます。入場スキルは控えから入った時に発動するので、控えに回すと活きます。");
           var sleepPos = cands.filter(function (c) { return c.flags.sleep; }).map(function (c) { return c.pos; });
@@ -6898,6 +6917,13 @@ renderRecoSquads();
           /* 次に育てるキャラ（部隊内） */
           var grow = cands.map(function (c) {
             var score = 0, reasons = [];
+            if (aceShare >= 0.5 && c === ace && (c.ch.lv || 0) < 200) {
+              score += 100;
+              reasons.push("エース集中型なので、まずこのキャラをLv200まで上げるのが最優先です（今Lv" + (c.ch.lv || 0) + "）。完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げ切ってください");
+            } else if (aceShare >= 0.5 && ace && (ace.ch.lv || 0) >= 200 && c !== ace && (c.ch.power || 0) === Math.max.apply(null, cands.filter(function (x) { return x !== ace; }).map(function (x) { return x.ch.power || 0; }))) {
+              score += 60;
+              reasons.push("エースはLv200到達済みなので、次はこのキャラを育てて第2の柱にするのがおすすめです（完凸・専用メモリー完凸・装備最強まで）");
+            }
             c.info.locked.forEach(function (s) {
               if (s.unlock > 200) return;
               score += (/^EX/.test(s.name) ? 30 : 15) - Math.max(0, s.unlock - (c.ch.lv || 0)) / 10;
