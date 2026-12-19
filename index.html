@@ -448,6 +448,11 @@
       .diag-sec-h { margin: 18px 0 6px; font-size: 1rem; font-weight: 900; color: #b3543f; }
       .diag-list { margin: 0; padding-left: 1.2em; font-size: .92rem; line-height: 1.75; }
       .diag-disclaimer { margin-top: 16px; padding: 12px 14px; border: 1.5px dashed #b3543f; border-radius: 12px; background: rgba(179,84,63,.07); font-size: .88rem; line-height: 1.75; font-weight: 700; }
+      /* 各部隊診断／全部隊推奨タブ（平井さん 2026-12-19） */
+      .diag-mode-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
+      .diag-mode-tabs .ace-attr-btn { flex: 1; font-size: .95rem; }
+      .diag-all-squad { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 12px; background: var(--bg); }
+      .diag-all-squad h4 { margin: 0 0 8px; font-size: 1rem; font-weight: 900; color: #b3543f; }
 
       /* ---------- 潮汐 ---------- */
       .tide-card { padding: 24px 18px 26px; text-align: center; }
@@ -1441,7 +1446,7 @@
           <span class="note">弱点と育成のヒント</span>
         </div>
         <div class="card ace-card">
-          <p class="ace-lead">自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。</p>
+          <p class="ace-lead">自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。「全部隊推奨」タブでは、登録済みの所持カードだけで第1〜第4部隊（第5部隊以降の登録があればそれも）の推奨編成をまとめて出します。</p>
           <div class="diag-row">
             <label for="diagName">名前</label>
             <select id="diagName"><option value="">選択してください</option></select>
@@ -6828,8 +6833,9 @@ renderRecoSquads();
            交換案はカードDB全カードを1人ずつ入れ替えて、りふぁ(AI)推奨部隊と同じ
            スコア（キースキルの噛み合い・役割カバー・属性・並び順）で評価した上位。
            エース（部隊内最強）は交換対象から外す。編成データ更新で自動追随する。 */
-        var diagMemberSel = "", diagSquadIdx = -1;
+        var diagMemberSel = "", diagSquadIdx = -1, diagMode = "squad";
         try { diagMemberSel = localStorage.getItem("shrineDiagMember") || ""; } catch (e) {}
+        try { if (localStorage.getItem("shrineDiagMode") === "all") diagMode = "all"; } catch (e) {}
         function diagCand(ch, pos, poolByCard) {
           var poolCand = ch.card ? poolByCard[ch.card] : null;
           var info = charInfo(ch, pos);
@@ -7080,6 +7086,172 @@ renderRecoSquads();
 
           return { cands: cands, ace: ace, type: archetype(infos), strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked, orderAdvice: orderAdvice, hiseki: hiseki };
         }
+        /* ---------- 全部隊推奨（平井さん 2026-12-19） ----------
+           自分が持っているカード（登録済み編成に出ているカード）だけで推奨部隊が
+           作れるなら作って説明を入れる。第1〜第4部隊（第5部隊以降のスクショを
+           アップしていればそれも）全ての推奨を出す。闘技場・謎の遺跡は第1部隊から
+           全部隊で臨むため、同じカードを重複させず全部隊へ振り分ける。
+           表示は「各部隊診断／全部隊推奨」のタブ切替（平井さん確定 2026-12-19）。
+           各部隊のエース（元の部隊の最強）はその部隊に残し、残りをキースキルの
+           噛み合い・役割カバー・属性・戦力で貪欲に振り分け、部隊間の入れ替えで
+           全体評価が上がる間は改善する。並び順は前衛4・控え2の全順列評価。 */
+        var diagAllCache = { key: "", data: null };
+        function diagAllSquadScore(list) {
+          if (!list.length) return 0;
+          var pow = list.reduce(function (a, c) { return a + Math.sqrt(Math.max(0, c.ch.power || 0)) * 6; }, 0);
+          return diagScore(list) + pow;
+        }
+        function diagAllRecommend(squads) {
+          var cacheKey = diagMemberSel + "|" + squads.map(function (sq) {
+            return (sq.chars || []).map(function (c) { return (c.card || c.name) + ":" + (c.power || 0); }).join(",");
+          }).join(";");
+          if (diagAllCache.key === cacheKey && diagAllCache.data) return diagAllCache.data;
+          var pool = recoPool();
+          var poolByCard = {};
+          pool.forEach(function (c) { poolByCard[c.card] = c; });
+          /* 所持カード = 登録済み全部隊に出ているカード（重複は戦力の高い方を採用） */
+          var ownedMap = {}, owned = [];
+          squads.forEach(function (sq, si) {
+            (sq.chars || []).forEach(function (ch, ci) {
+              var key = ch.card || (ch.name + "|" + (ch.power || 0) + "|" + (ch.lv || 0));
+              if (ownedMap[key]) {
+                if ((ch.power || 0) > (ownedMap[key].ch.power || 0)) ownedMap[key].ch = ch;
+                return;
+              }
+              var cand = diagCand(ch, ci, poolByCard);
+              cand.origSquad = si;
+              ownedMap[key] = cand;
+              owned.push(cand);
+            });
+          });
+          var target = Math.max(squads.length, Math.min(4, Math.ceil(owned.length / 6)));
+          if (target < 1) target = 1;
+          var sizes = [], base = Math.floor(owned.length / target), rem = owned.length % target;
+          for (var i = 0; i < target; i++) sizes.push(Math.min(6, base + (i < rem ? 1 : 0)));
+          /* 各部隊のエースは元の部隊に残す（予約して他部隊に取られないようにする） */
+          var seeds = [], reserved = {};
+          for (var si2 = 0; si2 < target; si2++) {
+            var seed = owned.filter(function (c) { return c.origSquad === si2 && !reserved[c.card || c.name]; })
+              .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0]
+              || owned.filter(function (c) { return !reserved[c.card || c.name]; })
+                .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+            if (seed) { seeds.push(seed); reserved[seed.card || seed.name] = 1; }
+          }
+          var used = {}, groups = [];
+          seeds.forEach(function (seed) { used[seed.card || seed.name] = 1; groups.push([seed]); });
+          while (groups.length < target) groups.push([]);
+          for (var gi = 0; gi < target; gi++) {
+            while (groups[gi].length < sizes[gi]) {
+              var best = null, bestGain = -1e18, curScore = diagAllSquadScore(groups[gi]);
+              owned.forEach(function (cand) {
+                if (used[cand.card || cand.name] || reserved[cand.card || cand.name]) return;
+                var gain = diagAllSquadScore(groups[gi].concat([cand])) - curScore;
+                if (gain > bestGain) { bestGain = gain; best = cand; }
+              });
+              if (!best) break;
+              groups[gi].push(best);
+              used[best.card || best.name] = 1;
+            }
+          }
+          /* 部隊間の入れ替えで全体評価が上がる間は改善（エース同士の交換はしない） */
+          function totalScore(gs) { return gs.reduce(function (a, g) { return a + diagAllSquadScore(g); }, 0); }
+          for (var round = 0; round < 24; round++) {
+            var curTotal = totalScore(groups), bestSwap = null, bestTotal = curTotal;
+            for (var a = 0; a < target; a++) for (var b = a + 1; b < target; b++) {
+              for (var ai = 0; ai < groups[a].length; ai++) for (var bi = 0; bi < groups[b].length; bi++) {
+                if (seeds.indexOf(groups[a][ai]) >= 0 || seeds.indexOf(groups[b][bi]) >= 0) continue;
+                var t = groups[a][ai]; groups[a][ai] = groups[b][bi]; groups[b][bi] = t;
+                var sc = totalScore(groups);
+                t = groups[a][ai]; groups[a][ai] = groups[b][bi]; groups[b][bi] = t;
+                if (sc > bestTotal + 0.5) { bestTotal = sc; bestSwap = [a, ai, b, bi]; }
+              }
+            }
+            if (!bestSwap) break;
+            var tmp = groups[bestSwap[0]][bestSwap[1]];
+            groups[bestSwap[0]][bestSwap[1]] = groups[bestSwap[2]][bestSwap[3]];
+            groups[bestSwap[2]][bestSwap[3]] = tmp;
+          }
+          var unused = owned.filter(function (c) { return !used[c.card || c.name] && !reserved[c.card || c.name]; });
+          var result = groups.map(function (members, idx) {
+            var ace = members.slice().sort(function (x, y) { return (y.ch.power || 0) - (x.ch.power || 0); })[0];
+            var ordered = members.length ? recoBestOrder(members, ace).members : [];
+            ordered = ordered.map(function (c, pos) { return Object.assign({}, c, { pos: pos }); });
+            return { idx: idx, members: ordered, ace: ace,
+              total: ordered.reduce(function (a2, c) { return a2 + (c.ch.power || 0); }, 0) };
+          });
+          var data = { squads: result, ownedCount: owned.length, target: target, unused: unused };
+          diagAllCache = { key: cacheKey, data: data };
+          return data;
+        }
+        function diagAllExplain(rec, squads) {
+          var members = rec.members;
+          if (!members.length) return "登録済みカードが足りないため、この部隊は作れませんでした。";
+          function cnt(key) { return members.filter(function (c) { return c.flags[key]; }).length; }
+          function names(list) { return list.map(function (c) { return shortName(c.name); }).join("・"); }
+          var totalPow = rec.total || 1;
+          var aceShare = rec.ace ? Math.round((rec.ace.ch.power || 0) / totalPow * 100) : 0;
+          var lines = [];
+          var fight;
+          if (cnt("poison") && cnt("eater")) fight = "毒を撒いてポイズンイーターで回収する毒連鎖";
+          else if (cnt("sleep") && cnt("dream")) fight = "眠らせてドリームハンターで落とす睡眠連鎖";
+          else if (cnt("guard") && (cnt("cleanse") || cnt("heal"))) fight = "かばいと浄化・回復で要を守って長期戦に持ち込む受け";
+          else if (cnt("aoe") && cnt("serial")) fight = "全体攻撃で削ってシリアルキラーで加速する攻め";
+          else if (cnt("stun") >= 2) fight = "スタンで相手の手番を止めて殴り切る";
+          else if (cnt("survivor") || cnt("lone")) fight = "後半まで生き残って切り札で捲る";
+          else fight = "エースの戦力と役割で押し切る";
+          lines.push("戦い方は「" + fight + "」という形です。エースは" + shortName(rec.ace.name) + "（" + fmtNum(Math.round(rec.ace.ch.power || 0)) + "万・部隊の" + aceShare + "%）で、同じ合計なら戦力を分散させるより1体に寄せた方が強い前提で組んでいます。");
+          var chains = [];
+          if (cnt("poison") && cnt("eater")) chains.push("毒撒き（" + names(members.filter(function (c) { return c.flags.poison; })) + "）→イーター（" + names(members.filter(function (c) { return c.flags.eater; })) + "）");
+          if (cnt("sleep") && cnt("dream")) chains.push("眠らせ（" + names(members.filter(function (c) { return c.flags.sleep; })) + "）→ドリームハンター（" + names(members.filter(function (c) { return c.flags.dream; })) + "）");
+          if (cnt("flip")) chains.push("再行動付与（" + names(members.filter(function (c) { return c.flags.flip; })) + "）で決め技をもう1回");
+          if (chains.length) lines.push("連鎖は " + chains.join("／") + " が成立しています。並び順も、撒く役が回収役より前になるよう置いています。");
+          var cover = [];
+          if (cnt("guard")) cover.push("かばい");
+          if (cnt("cleanse")) cover.push("浄化");
+          if (cnt("heal")) cover.push("回復");
+          if (cnt("konjo")) cover.push("根性" + cnt("konjo") + "体");
+          var benchEntry = members.filter(function (c) { return c.pos >= 4 && c.flags.entry; });
+          if (benchEntry.length) cover.push("控えの入場スキル（" + names(benchEntry) + "）");
+          if (cover.length) lines.push("守り・後半は " + cover.join("・") + " で支えます。");
+          var holes = [];
+          if (!cnt("cleanse")) holes.push("浄化がいないので毒・睡眠連鎖には弱め");
+          if (!cnt("guard")) holes.push("かばいがいないので要を初手で止められると崩れやすい");
+          if (cnt("poison") && !cnt("eater")) holes.push("毒の回収役がいない");
+          if (cnt("sleep") && !cnt("dream")) holes.push("眠った敵を落とす役がいない");
+          if (members.length < 6) holes.push("登録済みカードが足りず" + members.length + "人部隊");
+          if (holes.length) lines.push("注意点は、" + holes.join("、") + "ことです。所持カードの範囲ではこれが一番バランスの取れた組み方です。");
+          var cur = squads[rec.idx];
+          if (cur && cur.chars) {
+            var curKeys = {}, recKeys = {};
+            cur.chars.forEach(function (c) { curKeys[c.card || c.name] = c; });
+            members.forEach(function (c) { recKeys[c.card || c.name] = c; });
+            var inNames = members.filter(function (c) { return !curKeys[c.card || c.name]; }).map(function (c) { return shortName(c.name) + "（" + fmtNum(Math.round(c.ch.power || 0)) + "万）"; });
+            var outNames = cur.chars.filter(function (c) { return !recKeys[c.card || c.name]; }).map(function (c) { return shortName(c.name) + "（" + fmtNum(Math.round(c.power || 0)) + "万）"; });
+            if (!inNames.length && !outNames.length) lines.push("今の第" + (rec.idx + 1) + "部隊と同じメンバーで、並び順だけ整えた形です。");
+            else lines.push("今の第" + (rec.idx + 1) + "部隊との違いは、" + (inNames.length ? inNames.join("・") + "が入って" : "") + (outNames.length ? outNames.join("・") + "が他の部隊へ回る" : "") + "点です。");
+          }
+          return lines.join("");
+        }
+        function diagAllHtml(squads) {
+          var rec = diagAllRecommend(squads);
+          var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
+            + '<p class="ace-empty" style="margin:0">登録済みの所持カード' + rec.ownedCount + '枚を、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。闘技場・謎の遺跡は第1部隊から全部隊で臨む前提です。'
+            + (squads.length >= 5 ? "第5部隊以降の登録があるため、それも含めて推奨しています。" : "")
+            + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて全部隊分を推奨できるようになります。" : "")
+            + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
+          html += rec.squads.map(function (r) {
+            var comp = { chars: r.members.map(function (c) { return c.ch; }) };
+            return '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万</h4>'
+              + aceSquadThumbsHtml(comp)
+              + '<p class="ace-empty" style="margin:8px 0 0">並び順：<b>' + r.members.map(function (c, i) { return (i + 1) + "番目 " + escHtml(shortName(c.name)); }).join(" → ") + '</b></p>'
+              + '<p class="ace-empty" style="margin:4px 0 0">編成タイプ：' + escHtml(archetype(r.members.map(function (c) { return c.info; }))) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
+              + '<p style="margin:8px 0 0;line-height:1.75;font-size:.92rem">' + escHtml(diagAllExplain(r, squads)) + '</p></div>';
+          }).join("");
+          if (rec.unused.length) {
+            html += '<p class="ace-empty" style="margin-top:10px">予備（どの部隊にも入らなかった登録カード）：' + escHtml(rec.unused.map(function (c) { return shortName(c.name); }).join("・")) + '</p>';
+          }
+          return html;
+        }
         function renderDiagSquads() {
           var squadsEl = document.getElementById("diagSquads");
           var detailEl = document.getElementById("diagDetail");
@@ -7100,13 +7272,36 @@ renderRecoSquads();
             detailEl.innerHTML = '<p class="ace-empty">' + escHtml(diagMemberSel) + 'さんの編成データがまだ登録されていません。対戦相手データの「自分の部隊アップ」から自分のチーム画面を送ると、ここで診断できるようになります。</p>';
             return;
           }
+          /* 各部隊診断／全部隊推奨タブ（平井さん確定 2026-12-19） */
+          var modeTabsHtml = '<div class="diag-mode-tabs">'
+            + '<button type="button" class="ace-attr-btn' + (diagMode === "squad" ? " active" : "") + '" data-diag-mode="squad">各部隊診断</button>'
+            + '<button type="button" class="ace-attr-btn' + (diagMode === "all" ? " active" : "") + '" data-diag-mode="all">全部隊推奨</button></div>';
+          if (diagMode === "all") {
+            squadsEl.innerHTML = modeTabsHtml;
+            squadsEl.querySelectorAll("[data-diag-mode]").forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                diagMode = btn.getAttribute("data-diag-mode");
+                try { localStorage.setItem("shrineDiagMode", diagMode); } catch (e) {}
+                renderDiagSquads();
+              });
+            });
+            detailEl.innerHTML = diagAllHtml(squads);
+            return;
+          }
           if (diagSquadIdx < 0 || diagSquadIdx >= squads.length) {
             diagSquadIdx = 0;
             squads.forEach(function (sq, i) { if ((sq.total || 0) > (squads[diagSquadIdx].total || 0)) diagSquadIdx = i; });
           }
-          squadsEl.innerHTML = squads.map(function (sq, i) {
+          squadsEl.innerHTML = modeTabsHtml + '<div class="diag-squads" style="margin:0">' + squads.map(function (sq, i) {
             return '<button type="button" class="ace-attr-btn' + (i === diagSquadIdx ? " active" : "") + '" data-diag-squad="' + i + '">第' + (i + 1) + '部隊 ' + fmtNum(sq.total || 0) + '万</button>';
-          }).join("");
+          }).join("") + '</div>';
+          squadsEl.querySelectorAll("[data-diag-mode]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              diagMode = btn.getAttribute("data-diag-mode");
+              try { localStorage.setItem("shrineDiagMode", diagMode); } catch (e) {}
+              renderDiagSquads();
+            });
+          });
           squadsEl.querySelectorAll("[data-diag-squad]").forEach(function (btn) {
             btn.addEventListener("click", function () {
               diagSquadIdx = Number(btn.getAttribute("data-diag-squad"));
