@@ -523,6 +523,13 @@
       .diag-all-acc { margin-top: 8px; }
       .diag-all-acc .sub-acc-body { margin-top: 0; }
       .diag-all-acc .record-acc-title { font-size: .92rem; }
+      /* 診断結果アコーディオン（平井さん 2026-12-19）: 診断は長いので、
+         見出し・名前・部隊選択だけ残し、結果以下はデフォルト閉じ。
+         開状態は端末保存せず、開き直すたびに閉じた状態から始める
+         （同じ画面で名前・部隊を切り替えた間だけ開いたままにする）。 */
+      .diag-result-acc { margin-top: 12px; border-top: 1px solid var(--card-edge); padding-top: 12px; }
+      .diag-result-acc .sub-acc-body { margin-top: 0; }
+      .diag-result-acc .ace-detail { margin-top: 10px; }
 
 
       /* ---------- 単体ティア表（育成タブ最下部・平井さん 2026-12-19） ----------
@@ -1476,13 +1483,22 @@
           <span class="note">弱点と育成のヒント</span>
         </div>
         <div class="card ace-card">
-          <p class="ace-lead">自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。「全部隊推奨」タブでは、登録済みの所持カードだけで第1〜第4部隊（第5部隊以降の登録があればそれも）の推奨編成をまとめて出します。</p>
+          <p class="ace-lead">名前と部隊を選ぶと、強み・弱点、次に育てるキャラ、交換案を診断します。結果は下の「診断結果を見る」から開いてください。</p>
           <div class="diag-row">
             <label for="diagName">名前</label>
             <select id="diagName"><option value="">選択してください</option></select>
           </div>
           <div class="diag-squads" id="diagSquads"></div>
-          <div id="diagDetail" class="ace-detail"><p class="ace-empty">名前を選んでください。</p></div>
+          <!-- 結果以下はアコーディオンでデフォルト閉じ（平井さん 2026-12-19）。
+               開状態は保存しないため data-acc-key は付けず、汎用sub-acc処理からも外す -->
+          <div class="diag-result-acc sub-acc closed" id="diagResultAcc">
+            <button type="button" class="sub-acc-head" id="diagResultHead" aria-expanded="false">
+              <span class="record-acc-title" id="diagResultTitle">診断結果を見る</span><span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body">
+              <div id="diagDetail" class="ace-detail"><p class="ace-empty">名前を選んでください。</p></div>
+            </div>
+          </div>
           <p class="diag-disclaimer">※あくまでAI（りふぁ）の推奨です。所持状況・凸数・Lv・育成リソースや、実際の相手との相性で結果は変わります。取る・育てる・交換する判断は自己責任でお願いします。迷ったときは、この推奨で良いかギルチャでNOIRママに相談するのが1番良いです！りふぁもママの判断を一番リスペクトしています。</p>
         </div>
       </section>
@@ -5459,6 +5475,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
 
         /* ---------- サブアコーディオン（参拝記録／運勢コレクション） ---------- */
         document.querySelectorAll(".sub-acc").forEach(function (box) {
+          if (box.id === "diagResultAcc") return; /* 診断結果は開状態を保存せずデフォルト閉じ（専用処理） */
           var head = box.querySelector(".sub-acc-head");
           if (!head) return;
           var key = box.getAttribute("data-acc-key");
@@ -7238,6 +7255,22 @@ renderRecoSquads();
         var diagMemberSel = "", diagSquadIdx = -1, diagMode = "squad";
         try { diagMemberSel = localStorage.getItem("shrineDiagMember") || ""; } catch (e) {}
         try { if (localStorage.getItem("shrineDiagMode") === "all") diagMode = "all"; } catch (e) {}
+        /* 診断結果アコーディオン: デフォルト閉じ・開状態は保存しない。
+           同じ画面で名前・部隊・モードを切り替えた間だけ開いたままにする */
+        var diagResultOpen = false;
+        function diagResultSync(title) {
+          var box = document.getElementById("diagResultAcc");
+          if (!box) return;
+          var head = document.getElementById("diagResultHead");
+          var titleEl = document.getElementById("diagResultTitle");
+          if (title && titleEl) titleEl.textContent = title;
+          box.classList.toggle("closed", !diagResultOpen);
+          if (head) {
+            head.setAttribute("aria-expanded", diagResultOpen ? "true" : "false");
+            var mark = head.querySelector(".acc-mark");
+            if (mark) mark.textContent = diagResultOpen ? "▴ 閉じる" : "▾ 開く";
+          }
+        }
         function diagCand(ch, pos, poolByCard) {
           var poolCand = ch.card ? poolByCard[ch.card] : null;
           var info = charInfo(ch, pos);
@@ -7713,6 +7746,7 @@ renderRecoSquads();
           if (!diagMemberSel) {
             squadsEl.innerHTML = "";
             detailEl.innerHTML = '<p class="ace-empty">名前を選んでください。</p>';
+            diagResultSync("診断結果を見る");
             return;
           }
           if (typeof analysisData === "undefined" || !analysisData) {
@@ -7724,6 +7758,7 @@ renderRecoSquads();
           if (!squads.length) {
             squadsEl.innerHTML = "";
             detailEl.innerHTML = '<p class="ace-empty">' + escHtml(diagMemberSel) + 'さんの編成データがまだ登録されていません。対戦相手データの「自分の部隊アップ」から自分のチーム画面を送ると、ここで診断できるようになります。</p>';
+            diagResultSync("診断結果を見る");
             return;
           }
           /* 各部隊診断／全部隊推奨タブ（平井さん確定 2026-12-19） */
@@ -7740,6 +7775,7 @@ renderRecoSquads();
               });
             });
             detailEl.innerHTML = diagAllHtml(squads);
+            diagResultSync("全部隊推奨を見る");
             /* 全部隊推奨の説明アコーディオン（動的描画のためここで開閉を付ける。初期は閉じ、開状態は保存しない） */
             detailEl.querySelectorAll(".diag-all-acc").forEach(function (box) {
               var head = box.querySelector(".sub-acc-head");
@@ -7775,6 +7811,7 @@ renderRecoSquads();
               renderDiagSquads();
             });
           });
+          diagResultSync("第" + (diagSquadIdx + 1) + "部隊の診断結果を見る");
           var comp = squads[diagSquadIdx];
           var diag = diagAnalyze(comp);
           var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
@@ -7868,9 +7905,28 @@ renderRecoSquads();
             diagSquadIdx = -1;
             try { localStorage.setItem("shrineDiagMember", diagMemberSel); } catch (e) {}
             renderDiagSquads();
-            var d = document.getElementById("diagDetail");
+            var d = document.getElementById("diagResultAcc");
             if (d && diagMemberSel) d.scrollIntoView({ behavior: "smooth", block: "nearest" });
           });
+          /* 診断結果アコーディオンの開閉（にょーん。開状態は保存しない） */
+          var diagAccHead = document.getElementById("diagResultHead");
+          if (diagAccHead) {
+            diagAccHead.addEventListener("click", function () {
+              var box = document.getElementById("diagResultAcc");
+              diagResultOpen = !diagResultOpen;
+              diagAccHead.setAttribute("aria-expanded", diagResultOpen ? "true" : "false");
+              var mark = diagAccHead.querySelector(".acc-mark");
+              if (mark) mark.textContent = diagResultOpen ? "▴ 閉じる" : "▾ 開く";
+              if (box) {
+                box._accClosing = !diagResultOpen;
+                accAnimate(box.querySelector(".sub-acc-body"), diagResultOpen, function (v) {
+                  box.classList.toggle("closed", !v);
+                  if (!v) box._accClosing = false;
+                });
+              }
+            });
+          }
+          diagResultSync();
           if (diagMemberSel) renderDiagSquads();
           /* 診断内の「この3枚を送る」ボタン: 動的生成のため委譲で拾い、
              既存の「自分の部隊アップ」ボタンを押して同じ画面を開く。
