@@ -1080,9 +1080,22 @@
         font: inherit; font-weight: 700; font-size: .82rem; line-height: 1.25;
         border-top: 3px solid transparent; margin-top: -2px;
       }
-      .bottom-tab .tab-icon { display: block; font-size: 1.25rem; line-height: 1.2; }
+      .bottom-tab { transition: color .25s ease, background-color .25s ease, border-top-color .25s ease; }
+      .bottom-tab .tab-icon { display: block; font-size: 1.25rem; line-height: 1.2; transition: transform .32s cubic-bezier(.22,.9,.3,1); }
       .bottom-tab.active { color: var(--gold-bright); border-top-color: var(--vermillion); background: rgba(224, 87, 74, .12); }
+      .bottom-tab.active .tab-icon { transform: translateY(-1px) scale(1.14); }
       .bottom-tab:active { background: rgba(200, 171, 99, .18); }
+      /* タブ切り替えエフェクト（平井さん 2026-12-19）: 移動方向に合わせて中身がふわっとスライドイン。
+         transform/opacityのみなのでページは重くならない。 */
+      @keyframes tabSectionIn {
+        from { opacity: 0; transform: translateX(var(--tab-shift, 22px)) translateY(8px); }
+        to { opacity: 1; transform: none; }
+      }
+      section.tab-enter { animation: tabSectionIn .42s cubic-bezier(.22,.9,.3,1) both; }
+      @media (prefers-reduced-motion: reduce) {
+        section.tab-enter { animation: none; }
+        .bottom-tab, .bottom-tab .tab-icon { transition: none; }
+      }
 
       @media (prefers-reduced-motion: reduce) {
         .lit .particle, .shaking .omikuji-box, .swinging .bell-rope, .fortune.show { animation: none; }
@@ -5128,16 +5141,26 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           if (!t || !t.getAttribute) return;
           var allBtn = t.closest ? t.closest("[data-scout-all]") : null;
           if (allBtn) {
+            /* 全部開く／全部閉じるもにょーんと（平井さん 2026-12-19）。
+               上から順に少しずつずらして波のように開閉する。連打時はトークンで古い予約を無効化。 */
             var openAll = allBtn.getAttribute("data-scout-all") === "open";
-            Array.prototype.forEach.call(scoutEl.querySelectorAll(".scout-item"), function (item) {
+            var allToken = (scoutEl._scoutAllToken || 0) + 1;
+            scoutEl._scoutAllToken = allToken;
+            Array.prototype.forEach.call(scoutEl.querySelectorAll(".scout-item"), function (item, idx) {
               var tog2 = item.querySelector("[data-scout-toggle]");
               var acc2 = item.querySelector(".scout-acc");
               if (!tog2 || !acc2) return;
-              acc2.classList.toggle("open", openAll);
+              var isOpen = acc2.classList.contains("open") && !acc2._accClosing;
               tog2.setAttribute("aria-expanded", openAll ? "true" : "false");
               var mark2 = tog2.querySelector(".toggle-mark");
               if (mark2) mark2.textContent = openAll ? "▲" : "▼";
+              if (openAll === isOpen) return;
               if (openAll && !acc2.getAttribute("data-filled")) scoutFillAcc(acc2, tog2);
+              acc2._accClosing = !openAll;
+              setTimeout(function () {
+                if (scoutEl._scoutAllToken !== allToken) return;
+                accAnimate(acc2, openAll, function (v) { acc2.classList.toggle("open", v); if (v) acc2._accClosing = false; });
+              }, Math.min(idx * 35, 350));
             });
             return;
           }
@@ -5456,7 +5479,27 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var TAB_NAMES = ["shrine", "battle", "other"];
         function activateTab(name, scroll) {
           if (TAB_NAMES.indexOf(name) < 0) name = "shrine";
+          var prevTab = document.body.getAttribute("data-active-tab");
           document.body.setAttribute("data-active-tab", name);
+          /* タブ切り替えエフェクト（平井さん 2026-12-19）: 初期表示・同じタブでは動かさず、
+             切り替えた時だけ移動方向（右へ進む／左へ戻る）に合わせて中身をふわっと出す。 */
+          if (!accReducedMotion && prevTab && prevTab !== name && TAB_NAMES.indexOf(prevTab) >= 0) {
+            var shift = TAB_NAMES.indexOf(name) > TAB_NAMES.indexOf(prevTab) ? "22px" : "-22px";
+            document.querySelectorAll('section[data-tab-group="' + name + '"]').forEach(function (sec, i) {
+              var tk = (sec._tabToken || 0) + 1;
+              sec._tabToken = tk;
+              sec.classList.remove("tab-enter");
+              sec.style.setProperty("--tab-shift", shift);
+              sec.style.animationDelay = Math.min(i * 50, 200) + "ms";
+              void sec.offsetWidth; /* reflowしてアニメーションを最初から */
+              sec.classList.add("tab-enter");
+              setTimeout(function () {
+                if (sec._tabToken !== tk) return;
+                sec.classList.remove("tab-enter");
+                sec.style.animationDelay = "";
+              }, 750);
+            });
+          }
           document.querySelectorAll(".bottom-tab").forEach(function (b) {
             var on = b.getAttribute("data-tab") === name;
             b.classList.toggle("active", on);
