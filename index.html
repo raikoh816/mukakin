@@ -161,10 +161,11 @@
         cursor: pointer; position: relative; z-index: 1;
       }
       .signboard .btn-copy-url:hover, .signboard .btn-copy-url:active { background: rgba(200, 162, 74, .25); }
-      /* 最終更新はDiscordボタン下に極小で直近1件だけ。更新から1時間で消える（平井さん 2026-12-19）。 */
+      /* 最終更新はボタン下に中央揃えで直近1件だけ。更新から1時間で消える（平井さん 2026-12-19）。 */
       .signboard .latest-update {
-        margin: 3px 0 0; min-height: 1.2em; text-align: center;
-        font-size: 3pt; line-height: 1.2; letter-spacing: .02em;
+        display: block; width: 100%; box-sizing: border-box;
+        margin: 6px auto 0; min-height: 1.2em; text-align: center;
+        font-size: 6pt; line-height: 1.2; letter-spacing: .02em; text-indent: .02em;
         color: rgba(240, 223, 174, .72); position: relative; z-index: 1;
       }
       .signboard .rope {
