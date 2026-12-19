@@ -1483,7 +1483,18 @@
           <span class="note">弱点と育成のヒント</span>
         </div>
         <div class="card ace-card">
-          <p class="ace-lead">名前と部隊を選ぶと、強み・弱点、次に育てるキャラ、交換案を診断します。結果は下の「診断結果を見る」から開いてください。</p>
+          <p class="ace-lead">名前と部隊を選ぶと、強み・弱点、次に育てるキャラ、交換案を診断します。</p>
+          <!-- 説明文もアコーディオンで初期閉じ（平井さん 2026-12-19） -->
+          <div class="reco-desc-acc sub-acc closed" data-acc-key="diag-desc">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="record-acc-title">説明を見る</span><span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body tips-card" style="margin-top:6px">
+              <p>自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。</p>
+              <p>「全部隊推奨」タブでは、登録済みの所持カードだけで第1〜第4部隊（第5部隊以降の登録があればそれも）の推奨編成をまとめて出します。</p>
+              <p>診断結果は、名前・部隊を選んだ下の「診断結果を見る」から開いてください。</p>
+            </div>
+          </div>
           <div class="diag-row">
             <label for="diagName">名前</label>
             <select id="diagName"><option value="">選択してください</option></select>
