@@ -232,10 +232,33 @@
         .acc-anim { transition: none !important; }
         .tier-detail, .ace-inline-detail { animation: none; }
       }
-      .acc-mark { font-size: .9rem; color: var(--ink-soft); white-space: nowrap; }
+      /* 開くボタンは金枠のピル型で「押せる」と分かる形に（平井さん 2026-12-20。
+         がっちりしたボタンにはせず、神社の金・朱の配色に馴染ませる） */
+      .acc-mark {
+        display: inline-flex; align-items: center; flex: none;
+        font-size: .88rem; font-weight: 700; letter-spacing: .04em;
+        color: var(--vermillion); white-space: nowrap;
+        padding: 5px 16px; border: 1.5px solid var(--gold); border-radius: 999px;
+        background: linear-gradient(180deg, rgba(240, 223, 174, .35), rgba(240, 223, 174, .12));
+        box-shadow: 0 2px 8px rgba(74, 52, 20, .18);
+        transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+      }
+      .sub-acc-head:hover .acc-mark, .sub-acc-head:active .acc-mark,
+      section.accordion .sec-head:hover .acc-mark {
+        background: linear-gradient(180deg, rgba(240, 223, 174, .55), rgba(240, 223, 174, .25));
+        box-shadow: 0 3px 12px rgba(74, 52, 20, .28);
+        transform: translateY(-1px);
+      }
+      /* 診断結果だけ、閉じている間はそっと上下して目を引く（気づかれにくいため） */
+      @keyframes accMarkBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2.5px); } }
+      .diag-result-acc.closed .acc-mark { animation: accMarkBob 1.8s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .diag-result-acc.closed .acc-mark { animation: none; }
+        .acc-mark { transition: none; }
+      }
       .sub-acc-head {
-        display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-        width: 100%; background: none; border: none; padding: 0;
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        width: 100%; background: none; border: none; padding: 4px 0;
         cursor: pointer; color: inherit; font: inherit; text-align: left;
       }
       .sub-acc.closed > .sub-acc-body { display: none; }
