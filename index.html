@@ -422,6 +422,10 @@
       .ace-attrs { display: flex; gap: 8px; margin: 0 0 12px; }
       .ace-attr-btn { flex: 1; font: inherit; font-weight: 700; font-size: 1rem; padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63; background: #fffdf6; color: #7a5c14; cursor: pointer; }
       .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
+      /* 属性リストはデフォルト閉じ、属性ボタンで にょーんと開閉（平井さん 2026-12-20） */
+      #aceAttrs .ace-attr-btn::after, #comboAttrs .ace-attr-btn::after, #recoAttrs .ace-attr-btn::after { content: " ▾"; font-size: .82em; opacity: .75; }
+      #aceAttrs .ace-attr-btn.active::after, #comboAttrs .ace-attr-btn.active::after, #recoAttrs .ace-attr-btn.active::after { content: " ▴"; }
+      .attr-body { overflow: hidden; }
       .ace-char-list { display: flex; flex-direction: column; gap: 8px; }
       .ace-char-btn { font: inherit; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--card-edge); background: var(--bg); color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; }
       .ace-char-icon { width: 52px; height: 64px; flex: 0 0 auto; object-fit: cover; object-position: top center; border-radius: 8px; background: rgba(120, 84, 50, .12); }
@@ -1517,12 +1521,14 @@
             </div>
           </div>
           <div class="ace-attrs" id="aceAttrs">
-            <button type="button" class="ace-attr-btn" data-ace-attr="闇">🌑 闇</button>
-            <button type="button" class="ace-attr-btn" data-ace-attr="緑">🌿 緑</button>
-            <button type="button" class="ace-attr-btn" data-ace-attr="光">✨ 光</button>
+            <button type="button" class="ace-attr-btn" data-ace-attr="闇" aria-expanded="false">🌑 闇</button>
+            <button type="button" class="ace-attr-btn" data-ace-attr="緑" aria-expanded="false">🌿 緑</button>
+            <button type="button" class="ace-attr-btn" data-ace-attr="光" aria-expanded="false">✨ 光</button>
           </div>
-          <div id="aceCharList"><p class="ace-empty">属性を選んでください。</p></div>
-          <div id="aceDetail" class="ace-detail"></div>
+          <div id="aceAttrBody" class="attr-body" style="display:none">
+            <div id="aceCharList"></div>
+            <div id="aceDetail" class="ace-detail"></div>
+          </div>
         </div>
       </section>
 
@@ -1547,12 +1553,14 @@
             </div>
           </div>
           <div class="ace-attrs" id="comboAttrs">
-            <button type="button" class="ace-attr-btn" data-combo-attr="闇">🌑 闇</button>
-            <button type="button" class="ace-attr-btn" data-combo-attr="緑">🌿 緑</button>
-            <button type="button" class="ace-attr-btn" data-combo-attr="光">✨ 光</button>
+            <button type="button" class="ace-attr-btn" data-combo-attr="闇" aria-expanded="false">🌑 闇</button>
+            <button type="button" class="ace-attr-btn" data-combo-attr="緑" aria-expanded="false">🌿 緑</button>
+            <button type="button" class="ace-attr-btn" data-combo-attr="光" aria-expanded="false">✨ 光</button>
           </div>
-          <div id="comboCharList"><p class="ace-empty">属性を選んでください。</p></div>
-          <div id="comboDetail" class="ace-detail"></div>
+          <div id="comboAttrBody" class="attr-body" style="display:none">
+            <div id="comboCharList"></div>
+            <div id="comboDetail" class="ace-detail"></div>
+          </div>
         </div>
       </section>
 
@@ -1580,10 +1588,11 @@
             </div>
           </div>
           <div class="ace-attrs" id="recoAttrs">
-            <button type="button" class="ace-attr-btn" data-reco-attr="闇">🌑 闇</button>
-            <button type="button" class="ace-attr-btn" data-reco-attr="緑">🌿 緑</button>
-            <button type="button" class="ace-attr-btn" data-reco-attr="光">✨ 光</button>
+            <button type="button" class="ace-attr-btn" data-reco-attr="闇" aria-expanded="false">🌑 闇</button>
+            <button type="button" class="ace-attr-btn" data-reco-attr="緑" aria-expanded="false">🌿 緑</button>
+            <button type="button" class="ace-attr-btn" data-reco-attr="光" aria-expanded="false">✨ 光</button>
           </div>
+          <div id="recoAttrBody" class="attr-body" style="display:none">
           <div class="ace-attrs" id="recoStars" aria-label="軸キャラの星数（凸数）">
             <button type="button" class="ace-attr-btn" data-reco-star="0">⭐️0</button>
             <button type="button" class="ace-attr-btn" data-reco-star="1">⭐️1</button>
@@ -1591,8 +1600,9 @@
             <button type="button" class="ace-attr-btn" data-reco-star="3">⭐️3</button>
             <button type="button" class="ace-attr-btn active" data-reco-star="4">完凸</button>
           </div>
-          <div id="recoCharList"><p class="ace-empty">属性を選んでください。</p></div>
+          <div id="recoCharList"></div>
           <div id="recoDetail" class="ace-detail"></div>
+          </div>
         </div>
       </section>
 
@@ -1984,7 +1994,8 @@
           var cs = window.getComputedStyle(body);
           var wasVisible = cs.display !== "none";
           if (open) apply(true);
-          var fromH = wasVisible ? body.getBoundingClientRect().height : 0;
+          var fromH = body._accFromH != null ? body._accFromH : (wasVisible ? body.getBoundingClientRect().height : 0);
+          body._accFromH = null;
           var toH = open ? body.scrollHeight : 0;
           if (Math.abs(toH - fromH) < 2) { apply(open); return; }
           var orig = body._accOrig || (body._accOrig = {
@@ -6248,14 +6259,22 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         (function () {
           var attrsEl = document.getElementById("aceAttrs");
           if (!attrsEl) return;
+          var bodyEl = document.getElementById("aceAttrBody");
           attrsEl.querySelectorAll("[data-ace-attr]").forEach(function (btn) {
             btn.addEventListener("click", function () {
-              aceAttrSel = btn.getAttribute("data-ace-attr");
+              var attr = btn.getAttribute("data-ace-attr");
+              var closing = aceAttrSel === attr;
+              aceAttrSel = closing ? null : attr;
               aceCharSel = null;
               attrsEl.querySelectorAll("[data-ace-attr]").forEach(function (b) {
-                b.classList.toggle("active", b === btn);
+                var on = !closing && b === btn;
+                b.classList.toggle("active", on);
+                b.setAttribute("aria-expanded", on ? "true" : "false");
               });
-              renderAceSearch();
+              var oldH = (!closing && bodyEl && bodyEl.style.display !== "none") ? bodyEl.getBoundingClientRect().height : null;
+              if (!closing) renderAceSearch();
+              if (bodyEl && oldH != null) bodyEl._accFromH = oldH;
+              if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v ? "" : "none"; });
             });
           });
         })();
@@ -6601,14 +6620,22 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         (function () {
           var attrsEl = document.getElementById("comboAttrs");
           if (!attrsEl) return;
+          var bodyEl = document.getElementById("comboAttrBody");
           attrsEl.querySelectorAll("[data-combo-attr]").forEach(function (btn) {
             btn.addEventListener("click", function () {
-              comboAttrSel = btn.getAttribute("data-combo-attr");
+              var attr = btn.getAttribute("data-combo-attr");
+              var closing = comboAttrSel === attr;
+              comboAttrSel = closing ? null : attr;
               comboCharSel = null;
               attrsEl.querySelectorAll("[data-combo-attr]").forEach(function (b) {
-                b.classList.toggle("active", b === btn);
+                var on = !closing && b === btn;
+                b.classList.toggle("active", on);
+                b.setAttribute("aria-expanded", on ? "true" : "false");
               });
-              renderComboRanking();
+              var oldH = (!closing && bodyEl && bodyEl.style.display !== "none") ? bodyEl.getBoundingClientRect().height : null;
+              if (!closing) renderComboRanking();
+              if (bodyEl && oldH != null) bodyEl._accFromH = oldH;
+              if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v ? "" : "none"; });
             });
           });
         })();
@@ -7385,14 +7412,22 @@ if (recoAttrSel) renderRecoSquads();
 });
 });
 }
+var bodyEl = document.getElementById("recoAttrBody");
 attrsEl.querySelectorAll("[data-reco-attr]").forEach(function (btn) {
 btn.addEventListener("click", function () {
-recoAttrSel = btn.getAttribute("data-reco-attr");
+var attr = btn.getAttribute("data-reco-attr");
+var closing = recoAttrSel === attr;
+recoAttrSel = closing? null: attr;
 recoCharSel = null;
 attrsEl.querySelectorAll("[data-reco-attr]").forEach(function (b) {
-b.classList.toggle("active", b === btn);
+var on = !closing && b === btn;
+b.classList.toggle("active", on);
+b.setAttribute("aria-expanded", on? "true": "false");
 });
-renderRecoSquads();
+var oldH = (!closing && bodyEl && bodyEl.style.display !== "none")? bodyEl.getBoundingClientRect().height: null;
+if (!closing) renderRecoSquads();
+if (bodyEl && oldH != null) bodyEl._accFromH = oldH;
+if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v? "": "none"; });
 });
 });
 })();
@@ -8935,9 +8970,10 @@ renderRecoSquads();
    通常の新規オープンでは復元しない（勝負予想・診断名の既存保持は従来どおり）。 */
 (function () {
   var KEY = "shrineSelectStateV1";
+  /* 最強キャラ・組合せ・AI推奨の属性／キャラは、デフォルト閉じ（平井さん 2026-12-20）のため
+     更新時の選択復元から外す（開いたまま長くならないように）。軸星数だけ保持する */
   var TOGGLES = ["data-pred-side", "data-rev-side", "data-fwd-event", "data-timer-star",
-    "data-ace-attr", "data-ace-char", "data-combo-attr", "data-combo-char",
-    "data-reco-attr", "data-reco-char", "data-reco-star",
+    "data-reco-star",
     "data-chie-tab", "data-chie-sub", "data-diag-mode", "data-diag-squad", "data-tier-char"];
   var state = { forms: {}, toggles: {} };
   try {
