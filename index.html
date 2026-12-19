@@ -520,16 +520,16 @@
       /* ---------- 単体ティア表（戦闘タブ最下部・平井さん 2026-12-19） ----------
          アイコンを並べて一目で見比べ、タップしたカードだけ直下に理由を開く。
          文章の壁にしない。色はティア名・対象語だけに使い、ハイライトは使わない。 */
-      .tier-row { display: grid; grid-template-columns: 58px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--card-edge); }
+      .tier-row { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--card-edge); }
       .tier-row:last-of-type { border-bottom: none; }
       .tier-label { text-align: center; padding-top: 4px; }
       .tier-label-main { display: block; font-size: 1.05rem; font-weight: 900; line-height: 1.25; color: #b3543f; word-break: break-all; }
       .tier-label-sub { display: block; margin-top: 4px; font-size: .68rem; font-weight: 700; line-height: 1.45; color: var(--ink-soft); }
       .tier-row[data-tier="SSS"] .tier-label-main { color: #a87b12; font-size: 1.25rem; }
       .tier-row[data-tier="サポーター"] .tier-label-main { font-size: .82rem; }
-      .tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; }
-      .tier-char { font: inherit; padding: 0; border: none; background: none; color: var(--ink); cursor: pointer; text-align: center; min-width: 0; }
-      .tier-char-frame { display: block; position: relative; border: 2.5px solid #999; border-radius: 9px; overflow: hidden; background: rgba(120,84,50,.12); aspect-ratio: 13 / 16; }
+      .tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; align-items: start; }
+      .tier-char { display: flex; flex-direction: column; align-self: start; justify-content: flex-start; font: inherit; padding: 0; border: none; background: none; color: var(--ink); cursor: pointer; text-align: center; min-width: 0; }
+      .tier-char-frame { display: block; flex: none; width: 100%; box-sizing: border-box; position: relative; border: 2.5px solid #999; border-radius: 9px; overflow: hidden; background: rgba(120,84,50,.12); aspect-ratio: 13 / 16; }
       .tier-char-frame.attr-dark { border-color: #7b5ea7; }
       .tier-char-frame.attr-green { border-color: #4d9b5f; }
       .tier-char-frame.attr-light { border-color: #d9a441; }
