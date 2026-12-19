@@ -3537,8 +3537,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         var msgs = packGuildMessages(header, lines);
         if (!msgs.length) return "";
         return "<div class=\"guild-copy-block\">" + msgs.map(function (m, i) {
-        var part = msgs.length > 1 ? "（" + (i + 1) + "/" + msgs.length + "通目）" : "";
-        return "<button class=\"btn-sub guild-copy-btn\" type=\"button\" data-guild-copy-text=\"" + encodeURIComponent(m) + "\">【" + escHtml(guild) + "】をギルチャ用にコピー" + part + "</button>"
+        var part = msgs.length > 1 ? " " + (i + 1) + "/" + msgs.length : "";
+        return "<button class=\"btn-sub guild-copy-btn\" type=\"button\" data-guild-copy-text=\"" + encodeURIComponent(m) + "\">ギルチャ用にコピー" + part + "</button>"
         + "<div class=\"guild-copy-preview\">" + escHtml(m) + "</div>";
         }).join("") + "</div>";
         }
@@ -4551,8 +4551,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           }).join("");
           // コピーボタンの下に中身プレビューを表示（平井さん 2026-12-18、順引き・逆引きと同じ形式）
           html += "<div class=\"guild-copy-block\">" + msgs.map(function (m, i) {
-            var part = msgs.length > 1 ? "（" + (i + 1) + "/" + msgs.length + "通目）" : "";
-            return "<button class=\"btn-sub guild-copy-btn\" type=\"button\" data-scout-copy=\"" + i + "\">【" + escHtml(g.guild) + "】をギルチャ用にコピー" + part + "</button>"
+            var part = msgs.length > 1 ? " " + (i + 1) + "/" + msgs.length : "";
+            return "<button class=\"btn-sub guild-copy-btn\" type=\"button\" data-scout-copy=\"" + i + "\">ギルチャ用にコピー" + part + "</button>"
               + "<div class=\"guild-copy-preview\">" + escHtml(m) + "</div>";
           }).join("") + "</div>";
           var panel = scoutEl.querySelector(".scout-panel");
