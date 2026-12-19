@@ -6226,7 +6226,7 @@ function recoTargetVariant(base, stars) {
 var ch = { card: base.card, name: base.name, rarity: base.rarity, attr: base.attr,
 stars: stars, lv: 200, power: Math.round(base.ch.power * (0.7 + 0.075 * stars)) };
 var info = charInfo(ch, 0);
-var cand = { card: base.card, name: base.name, rarity: base.rarity, attr: base.attr,
+var cand = { card: base.card, name: base.name, rarity: base.rarity, attr: base.attr, attackType: base.attackType,
 base: base.base, ch: ch, info: info, flags: comboFlags(info), obs: base.obs, stars: stars };
 cand.role = recoRoleLabel(cand.flags);
 cand.quality = recoQuality(cand);
@@ -6329,7 +6329,7 @@ var assumed = o.maxPower || (card.rarity === "SSR"? 1800: card.rarity === "SR"? 
 var ch = { card: image, name: card.name, rarity: card.rarity, attr: attr, stars: 4, lv: 200, power: assumed};
 var info = charInfo(ch, 0);
 var cand = {
-card: image, name: card.name, rarity: card.rarity, attr: attr,
+card: image, name: card.name, rarity: card.rarity, attr: attr, attackType: card.attackType,
 base: recoBaseName(card.name), ch: ch, info: info, flags: comboFlags(info), obs: o
 };
 cand.stars = 4;
@@ -6940,6 +6940,7 @@ renderRecoSquads();
           var info = charInfo(ch, pos);
           var cand = {
             card: ch.card, name: ch.name, rarity: ch.rarity, attr: recoNormAttr(ch.attr),
+            attackType: poolCand ? poolCand.attackType : ((analysisData && ch.card && analysisData.cards[ch.card]) ? analysisData.cards[ch.card].attackType : null),
             base: recoBaseName(ch.name), ch: ch, info: info, flags: comboFlags(info),
             obs: poolCand ? poolCand.obs : { count: 0, strong: 0, maxPower: 0, partners: {} },
             stars: ch.stars == null ? 0 : ch.stars, pos: pos
@@ -7162,23 +7163,38 @@ renderRecoSquads();
           /* 秘石の役割別推奨（平井さん 2026-12-19）: 現在の秘石は編成データだけでは
              分からないので、役割に合った付け方の目安を示す。詳細3枚があれば、
              今の付け方と比べて「これに変更した方が良い」まで具体化できる。
-             物理／特殊の攻撃種は編成データに無いため、火力型は両方を併記して断定しない。 */
+             攻撃種はカードDB（cards.json attackType）でカードごとに決まっているため、
+             「物理なら／特殊なら」と両方併記せず、そのキャラの攻撃種で断定して出す。
+             逆の攻撃種のステータスを上げてもダメージは1mmも上がらず、見せかけの
+             戦力数字が上がるだけで意味が無いことを必ず明記する（平井さん 2026-12-19
+             指摘: 特殊アタッカーの龍に物理を上げればいいとミスリードする文にしない）。
+             カード未特定で攻撃種が分からない枠だけは断定せず、その旨を書く。 */
           var hiseki = cands.map(function (c) {
             var f = c.flags, share = (c.ch.power || 0) / totalPow, text;
+            var atk = (c.attackType === "物理" || c.attackType === "特殊") ? c.attackType : null;
+            var atkStats = atk === "特殊" ? "気力・特攻" : "筋力・物攻";
+            var wrongAtk = atk === "特殊" ? "物理" : "特殊";
+            var wrongStats = atk === "特殊" ? "筋力・物攻" : "気力・特攻";
+            /* 火力を盛る場合の断定文（役割が火力以外でも、盛るならこれだけが効く） */
+            var atkNote = atk
+              ? "このキャラは" + atk + "攻撃です。火力を上げるなら" + atkStats + "だけが効きます。" + wrongStats + "（" + wrongAtk + "攻撃用）を上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。"
+              : "この枠はカードが未特定で攻撃種が分からないため、火力用の秘石は断定しません。逆の攻撃種のステータスを上げてもダメージは上がらず、見せかけの戦力数字が上がるだけで意味が無いので、カードが特定できてから攻撃種に合う方だけを選んでください。";
             if (f.guard) {
-              text = "タンク（かばい役）なので守備用の秘石がおすすめです。HP・物防・特防を中心に、体力・知力で底上げすると、かばった分だけ長く立っていられます。火力用の秘石が付いていたら、守備用への変更を検討してください。";
+              text = "タンク（かばい役）なので守備用の秘石がおすすめです。HP・物防・特防を中心に、体力・知力で底上げすると、かばった分だけ長く立っていられます。火力用の秘石が付いていたら、守備用への変更を検討してください。" + atkNote;
             } else if (f.cleanse || f.heal || f.flip) {
-              text = "支援・要の役割（" + c.role + "）なので、まず生き残るための秘石がおすすめです。HP・体力・知力を中心に、相手の攻撃種に合う物防・特防を足すと、浄化・回復・再行動付与を最後まで回せます。";
+              text = "支援・要の役割（" + c.role + "）なので、まず生き残るための秘石がおすすめです。HP・体力・知力を中心に、相手の攻撃種に合う物防・特防を足すと、浄化・回復・再行動付与を最後まで回せます。" + atkNote;
             } else if ((f.poison && !f.eater) || (f.sleep && !f.dream)) {
-              text = "状態異常を撒く役なので、撒き切るまで生き残る秘石がおすすめです。HP・体力・知力の生存寄りを基本にし、火力を盛る場合は攻撃種（物理／特殊）に合う秘石を選んでください。";
+              text = "状態異常を撒く役なので、撒き切るまで生き残る秘石がおすすめです。HP・体力・知力の生存寄りを基本にしてください。" + atkNote;
             } else if (f.eater || f.dream || f.serial || f.aoe || c === ace) {
-              text = "火力で落とす役なので攻撃寄りの秘石がおすすめです。攻撃力を中心に、物理攻撃なら筋力・物攻、特殊攻撃なら気力・特攻を回す形が基本です（逆の攻撃種の秘石は効かないので注意）。行動前に落とされるようなら、耐久を1枠回してください。";
+              text = atk
+                ? "火力で落とす役なので攻撃寄りの秘石がおすすめです。このキャラは" + atk + "攻撃です。攻撃力を中心に、" + atkStats + "を回してください。" + wrongStats + "（" + wrongAtk + "攻撃用）を上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。行動前に落とされるようなら、耐久を1枠回してください。"
+                : "火力で落とす役なので攻撃寄りの秘石がおすすめです。" + atkNote + "行動前に落とされるようなら、耐久を1枠回してください。";
             } else if (f.reverse || f.survivor || f.lone || f.konjo) {
-              text = "生き残ってから強くなる型なので、HPを多めにした防御寄りの秘石がおすすめです。HP・体力・知力を中心にすると、根性・逆境・後半の切り札まで届きやすくなります。";
+              text = "生き残ってから強くなる型なので、HPを多めにした防御寄りの秘石がおすすめです。HP・体力・知力を中心にすると、根性・逆境・後半の切り札まで届きやすくなります。" + atkNote;
             } else if ((f.revenge || f.entry) && share < 0.05) {
-              text = "入場・遺志などで仕事をする枠なので、秘石を盛る優先度は低めです。秘石は主力へ回すのが基本で、遺志役は耐久を盛りすぎると倒れずに発動が遅れる場合もあります。";
+              text = "入場・遺志などで仕事をする枠なので、秘石を盛る優先度は低めです。秘石は主力へ回すのが基本で、遺志役は耐久を盛りすぎると倒れずに発動が遅れる場合もあります。" + atkNote;
             } else {
-              text = "役割（" + c.role + "）に合わせて、火力なら攻撃力＋攻撃種に合う秘石（物理＝筋力・物攻／特殊＝気力・特攻）、生存が要るならHP・体力・知力を中心にするのがおすすめです。";
+              text = "役割（" + c.role + "）に合わせて、生存が要るならHP・体力・知力を中心にするのがおすすめです。" + atkNote;
             }
             return { cand: c, text: text };
           });
@@ -7459,11 +7475,11 @@ renderRecoSquads();
             html += '<p class="ace-empty">未解放スキルや発動率の伸びしろが大きいキャラは見当たりません。エースの戦力を伸ばすのが近道です。</p>';
           }
           /* 秘石の役割別推奨（平井さん 2026-12-19） */
-          html += '<h4 class="diag-sec-h">秘石の推奨（役割別）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">キャラごとに役割が違うので、秘石も役割に合わせるのがおすすめです（例：タンクなら守備用の秘石）。種類を変えるだけでなく、秘石レベルも上げる必要があります。まずはエースと要のキャラから優先して上げてください。今の付け方は編成データだけでは分からないため、メモリー詳細などのスクショをもらえれば「これに変更した方が良い」まで具体的に見られます。</p>'
+          html += '<h4 class="diag-sec-h">秘石の推奨（役割別・攻撃種別）</h4>'
+            + '<p class="ace-empty" style="margin:0 0 4px">キャラごとに役割が違うので、秘石も役割に合わせるのがおすすめです（例：タンクなら守備用の秘石）。攻撃種（物理／特殊）はカードごとに決まっているので、各キャラの下にそのキャラの攻撃種を明記しています。逆の攻撃種のステータスを上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。種類を変えるだけでなく、秘石レベルも上げる必要があります。まずはエースと要のキャラから優先して上げてください。今の付け方は編成データだけでは分からないため、メモリー詳細などのスクショをもらえれば「これに変更した方が良い」まで具体的に見られます。</p>'
             + '<ul class="diag-list">'
             + diag.hiseki.map(function (h) {
-                return '<li><b>' + (h.cand.pos + 1) + '番目 ' + escHtml(shortName(h.cand.name)) + '</b>（' + escHtml(h.cand.role) + '）：' + escHtml(h.text) + '</li>';
+                return '<li><b>' + (h.cand.pos + 1) + '番目 ' + escHtml(shortName(h.cand.name)) + '</b>（' + escHtml(h.cand.role) + (h.cand.attackType ? '／' + escHtml(h.cand.attackType) + '攻撃' : '') + '）：' + escHtml(h.text) + '</li>';
               }).join("") + '</ul>';
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
             + '<p class="ace-empty" style="margin:0 0 4px">カードDBの全キャラを1人ずつ入れ替えて評価した上位です。エース（部隊内最強）は交換対象から外しています。</p>';
