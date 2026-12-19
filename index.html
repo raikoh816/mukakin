@@ -482,6 +482,11 @@
       .hiseki-why { margin: 6px 0 0; font-size: .88rem; line-height: 1.75; color: var(--ink-soft); }
       .hiseki-caution { margin: 6px 0 0; font-size: .85rem; line-height: 1.7; }
       .diag-disclaimer { margin-top: 16px; padding: 12px 14px; border: 1.5px dashed #b3543f; border-radius: 12px; background: rgba(179,84,63,.07); font-size: .88rem; line-height: 1.75; font-weight: 700; }
+      /* 「この3枚を送る」ボタンは意図した2行に固定する（平井さん 2026-12-19）:
+         1行で折り返すと「開／く」のように崩れるため、主文と補足を分けて中央揃え・全幅にする */
+      .diag-detail-btn { display: block; width: 100%; box-sizing: border-box; text-align: center; padding: 10px 18px; border-radius: 18px; line-height: 1.45; }
+      .diag-detail-btn-main { display: block; font-size: 1rem; }
+      .diag-detail-btn-sub { display: block; margin-top: 2px; font-size: .82rem; font-weight: 700; color: var(--ink-soft); }
       /* 各部隊診断／全部隊推奨タブ（平井さん 2026-12-19） */
       .diag-mode-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
       .diag-mode-tabs .ace-attr-btn { flex: 1; font-size: .95rem; }
@@ -7556,7 +7561,7 @@ renderRecoSquads();
               + '<li>メモリー詳細（覚醒・Lv・秘石・付与効果が見える画面）</li>'
               + '<li>能力値画面（基礎ステータス・戦闘ステータスが見える画面）</li></ol>'
               + '<p class="ace-empty" style="margin:6px 0 0"><b>追加する場所は、下のボタンです。</b>ボタンを押すと「自分の部隊アップロード」画面が開きます。自分の名前が入っていることを確認して、この3枚を選んで「送信する」を押してください（チーム画面のスクショと一緒に送る必要はありません。この3枚だけでも大丈夫です）。装備個別・私物・潜在能力・覚醒の画面は、不足が見えた時だけ追加で十分です。</p>'
-              + '<p style="margin:10px 0 0"><button class="btn-sub" type="button" data-diag-detail-upload="1">🙋 この3枚を送る（アップロード画面を開く）</button></p>';
+              + '<p style="margin:10px 0 0"><button class="btn-sub diag-detail-btn" type="button" data-diag-detail-upload="1"><span class="diag-detail-btn-main">🙋 この3枚を送る</span><span class="diag-detail-btn-sub">（アップロード画面を開く）</span></button></p>';
           }
           detailEl.innerHTML = html;
         }
