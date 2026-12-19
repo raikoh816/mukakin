@@ -525,7 +525,7 @@
       .diag-all-acc .record-acc-title { font-size: .92rem; }
 
 
-      /* ---------- 単体ティア表（戦闘タブ最下部・平井さん 2026-12-19） ----------
+      /* ---------- 単体ティア表（育成タブ最下部・平井さん 2026-12-19） ----------
          アイコンを並べて一目で見比べ、タップしたカードだけ直下に理由を開く。
          文章の壁にしない。色はティア名・対象語だけに使い、ハイライトは使わない。 */
       .tier-row { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--card-edge); }
@@ -1060,9 +1060,10 @@
       section h2 { scroll-margin-top: 14px; }
 
 
-      /* ---------- 下部タブ（神社／戦闘／その他） ---------- */
+      /* ---------- 下部タブ（神社／戦闘／育成／その他） ---------- */
       body[data-active-tab="shrine"] section[data-tab-group]:not([data-tab-group="shrine"]),
       body[data-active-tab="battle"] section[data-tab-group]:not([data-tab-group="battle"]),
+      body[data-active-tab="training"] section[data-tab-group]:not([data-tab-group="training"]),
       body[data-active-tab="other"] section[data-tab-group]:not([data-tab-group="other"]) { display: none; }
       .bottom-tabs {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
@@ -1107,7 +1108,7 @@
     <script>
       try {
         var savedTab = localStorage.getItem("shrineActiveTab");
-        if (savedTab === "battle" || savedTab === "other" || savedTab === "shrine") {
+        if (savedTab === "battle" || savedTab === "training" || savedTab === "other" || savedTab === "shrine") {
           document.body.setAttribute("data-active-tab", savedTab);
         }
       } catch (e) {}
@@ -1135,10 +1136,15 @@
             <button type="button" data-goto="pred-h">🎯 勝負予想</button>
             <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
             <button type="button" data-goto="fwd-h">🧭 順引き勝敗予想</button>
+          </div>
+        </div>
+        <div class="menu-group">
+          <div class="menu-group-title">🌱 育成</div>
+          <div class="menu-tree">
+            <button type="button" data-goto="diag-h">🩺 自分の部隊診断</button>
             <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
             <button type="button" data-goto="combo-h">🧩 組合せランキング</button>
             <button type="button" data-goto="reco-h">🌟 りふぁ(AI)推奨部隊</button>
-            <button type="button" data-goto="diag-h">🩺 自分の部隊診断</button>
             <button type="button" data-goto="tier-h">📊 単体ティア表</button>
           </div>
         </div>
@@ -1462,8 +1468,28 @@
         </div>
       </section>
 
+      <!-- 自分の部隊診断 -->
+      <section aria-labelledby="diag-h" data-tab-group="training">
+        <div class="sec-head">
+          <h2 id="diag-h">自分の部隊診断</h2>
+          <div class="rule"></div>
+          <span class="note">弱点と育成のヒント</span>
+        </div>
+        <div class="card ace-card">
+          <p class="ace-lead">自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。「全部隊推奨」タブでは、登録済みの所持カードだけで第1〜第4部隊（第5部隊以降の登録があればそれも）の推奨編成をまとめて出します。</p>
+          <div class="diag-row">
+            <label for="diagName">名前</label>
+            <select id="diagName"><option value="">選択してください</option></select>
+          </div>
+          <div class="diag-squads" id="diagSquads"></div>
+          <div id="diagDetail" class="ace-detail"><p class="ace-empty">名前を選んでください。</p></div>
+          <p class="diag-disclaimer">※あくまでAI（りふぁ）の推奨です。所持状況・凸数・Lv・育成リソースや、実際の相手との相性で結果は変わります。取る・育てる・交換する判断は自己責任でお願いします。迷ったときは、この推奨で良いかギルチャでNOIRママに相談するのが1番良いです！りふぁもママの判断を一番リスペクトしています。</p>
+        </div>
+      </section>
+
+
       <!-- 最強キャラから探す -->
-      <section aria-labelledby="ace-h" data-tab-group="battle">
+      <section aria-labelledby="ace-h" data-tab-group="training">
         <div class="sec-head">
           <h2 id="ace-h">最強キャラから探す</h2>
           <div class="rule"></div>
@@ -1493,7 +1519,7 @@
       </section>
 
       <!-- 組合せランキング -->
-      <section aria-labelledby="combo-h" data-tab-group="battle">
+      <section aria-labelledby="combo-h" data-tab-group="training">
         <div class="sec-head">
           <h2 id="combo-h">組合せランキング</h2>
           <div class="rule"></div>
@@ -1523,7 +1549,7 @@
       </section>
 
       <!-- りふぁ(AI)推奨部隊編成 -->
-      <section aria-labelledby="reco-h" data-tab-group="battle">
+      <section aria-labelledby="reco-h" data-tab-group="training">
         <div class="sec-head">
           <h2 id="reco-h">りふぁ(AI)推奨部隊</h2>
           <div class="rule"></div>
@@ -1562,28 +1588,8 @@
         </div>
       </section>
 
-      <!-- 自分の部隊診断 -->
-      <section aria-labelledby="diag-h" data-tab-group="battle">
-        <div class="sec-head">
-          <h2 id="diag-h">自分の部隊診断</h2>
-          <div class="rule"></div>
-          <span class="note">弱点と育成のヒント</span>
-        </div>
-        <div class="card ace-card">
-          <p class="ace-lead">自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。「全部隊推奨」タブでは、登録済みの所持カードだけで第1〜第4部隊（第5部隊以降の登録があればそれも）の推奨編成をまとめて出します。</p>
-          <div class="diag-row">
-            <label for="diagName">名前</label>
-            <select id="diagName"><option value="">選択してください</option></select>
-          </div>
-          <div class="diag-squads" id="diagSquads"></div>
-          <div id="diagDetail" class="ace-detail"><p class="ace-empty">名前を選んでください。</p></div>
-          <p class="diag-disclaimer">※あくまでAI（りふぁ）の推奨です。所持状況・凸数・Lv・育成リソースや、実際の相手との相性で結果は変わります。取る・育てる・交換する判断は自己責任でお願いします。迷ったときは、この推奨で良いかギルチャでNOIRママに相談するのが1番良いです！りふぁもママの判断を一番リスペクトしています。</p>
-        </div>
-      </section>
-
-
       <!-- 単体ティア表 -->
-      <section aria-labelledby="tier-h" data-tab-group="battle">
+      <section aria-labelledby="tier-h" data-tab-group="training">
         <div class="sec-head">
           <h2 id="tier-h">りふぁ選定・単体ティア表</h2>
           <div class="rule"></div>
@@ -1856,6 +1862,7 @@
       <div class="bottom-tabs-inner" role="tablist">
         <button type="button" class="bottom-tab" role="tab" data-tab="shrine" aria-selected="true"><span class="tab-icon">⛩</span>神社</button>
         <button type="button" class="bottom-tab" role="tab" data-tab="battle" aria-selected="false"><span class="tab-icon">⚔</span>戦闘</button>
+        <button type="button" class="bottom-tab" role="tab" data-tab="training" aria-selected="false"><span class="tab-icon">🌱</span>育成</button>
         <button type="button" class="bottom-tab" role="tab" data-tab="other" aria-selected="false"><span class="tab-icon">📦</span>その他</button>
       </div>
     </nav>
@@ -5475,8 +5482,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         });
 
 
-        /* ---------- 下部タブ（神社／戦闘／その他） ---------- */
-        var TAB_NAMES = ["shrine", "battle", "other"];
+        /* ---------- 下部タブ（神社／戦闘／育成／その他） ---------- */
+        var TAB_NAMES = ["shrine", "battle", "training", "other"];
         function activateTab(name, scroll) {
           if (TAB_NAMES.indexOf(name) < 0) name = "shrine";
           var prevTab = document.body.getAttribute("data-active-tab");
@@ -5632,7 +5639,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
 
 
 
-        /* ---------- 最強キャラから探す（戦闘タブ下部） ----------
+        /* ---------- 最強キャラから探す（育成タブ・自分の部隊診断の下） ----------
            今アップされている全データ（scoutGroups＝最新シーズン表示分）＋マルさん（殿堂入り・永久参加）の中で、
            部隊内最強キャラの属性が選んだ属性と一致する部隊を、肩書き付きキャラ名でグループ化して一覧表示する。
            同じキャラが複数部隊にいる場合はキャラの戦力が高い順。各部隊の特徴分析はアコーディオン（デフォルト閉じ）。
@@ -6174,7 +6181,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           });
         })();
 
-        /* ---------- 組合せランキング（戦闘タブ・最強キャラから探すの下） ----------
+        /* ---------- 組合せランキング（育成タブ・最強キャラから探すの下） ----------
            属性→キャラを選ぶと、今アップされている全データ（scoutGroups＝最新シーズン表示分）＋マルさんの中で、
            そのキャラと一緒に組まれている他のキャラを多い順にランキング表示する。
            各組み合わせに「なぜこの組み合わせか」を、キースキルの噛み合い（毒→イーター、睡眠→ドリームハンター、
@@ -6480,7 +6487,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         })();
 
 
-/* ---------- りふぁ(AI)推奨部隊編成（戦闘タブ・組合せランキングの下） ----------
+/* ---------- りふぁ(AI)推奨部隊編成（育成タブ・組合せランキングの下） ----------
 背景（平井さん 2026-12-17）: 実在する強い部隊の紹介ではなく、りふぁの持つ
 カードDB（cards.json全カード）から理想の部隊を編成してランキング表示する。
 属性→キャラを選ぶと、そのキャラを軸に、キースキルの噛み合い（毒→イーター、
@@ -7215,7 +7222,7 @@ renderRecoSquads();
 });
 })();
 
-        /* ---------- 自分の部隊診断（戦闘タブ・りふぁ(AI)推奨部隊の下） ----------
+        /* ---------- 自分の部隊診断（育成タブ最上部） ----------
            背景（平井さん 2026-12-19）: 自分の名前を選ぶと登録編成から弱点と
            次に育てるキャラを診断し、さらに「取って部隊の○○とキャラ交換しても
            こういう戦い方できて良いかもしれません」という次に取るべき推奨キャラを提示する。
@@ -7937,7 +7944,7 @@ renderRecoSquads();
         })();
 
 
-        /* ---------- 単体ティア表（戦闘タブ最下部・平井さん 2026-12-19） ----------
+        /* ---------- 単体ティア表（育成タブ最下部・平井さん 2026-12-19） ----------
            帯分けは神社カードDBでスキル構成を確認し、単体性能を見て決めたもの。
            SSR全51枚をSSS／SS／S／A／サポーター（別軸）に分け、アイコンをタップすると
            その帯の直下に理由を開く（もう一度押すと閉じる・同時に開くのは1枚だけ）。
