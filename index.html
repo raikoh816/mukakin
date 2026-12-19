@@ -377,6 +377,7 @@
       /* ---------- 最強キャラから探す ---------- */
       .ace-card { padding: 18px; }
       .ace-lead { margin: 0 0 14px; color: var(--ink-soft); font-size: .92rem; line-height: 1.7; }
+      .reco-desc-acc { margin: 0 0 14px; }
       .ace-attrs { display: flex; gap: 8px; margin: 0 0 12px; }
       .ace-attr-btn { flex: 1; font: inherit; font-weight: 700; font-size: 1rem; padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63; background: #fffdf6; color: #7a5c14; cursor: pointer; }
       .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
@@ -1377,18 +1378,18 @@
         </div>
         <div class="card ace-card">
           <p class="ace-lead">属性とSSRキャラを選ぶと、そのキャラを軸にした理想の部隊編成を、りふぁがカードDBから組み立ててランキング表示します。</p>
-          <p class="scout-btn-row"><button class="btn-sub btn-tips" id="recoTipsBtn" type="button" aria-label="りふぁ(AI)推奨部隊編成の説明（Tips）を開く">ⓘ Tips</button></p>
-          <div class="modal-overlay" id="recoTipsModal" aria-hidden="true">
-            <div class="modal-card tips-card">
-              <h3>ⓘ りふぁ(AI)推奨部隊編成のTips</h3>
+          <!-- 説明はTipsポップアップではなくアコーディオン表示・デフォルト非表示（平井さん 2026-12-19） -->
+          <div class="reco-desc-acc sub-acc closed" data-acc-key="reco-desc">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="record-acc-title">説明を見る</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body tips-card" style="margin-top:6px">
               <h4>この編成について</h4>
               <p>実在する強い部隊の紹介ではなく、キースキルの噛み合い・役割カバー・属性・並び順（前衛／控えの順番まで）から選び抜いた「こう組むと強い」という提案編成です。自分が育てているキャラの完成形と、次に取るべき・育てるべき相方の参考にしてください。</p>
               <h4>星数（凸数）について</h4>
               <p>軸キャラの星数（凸数）も選べます。完凸でないと入場・オート・復讐系などの発動率が下がって連鎖の確実性が変わり、Lv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合もあるため、星数によって推奨ランキングも変わります。その他5人も、各編成のメンバー行で星数を1人ずつ選べます（初期値は完凸）。自分の所持状況に合わせて星をいじったら、その編成の評価（バー・攻め／守り判定）と説明（星数分析）が変わります。同じキャラが複数の編成に出ている場合は、星数は共通で反映されます。</p>
               <p>※新キャラの追加や分析アルゴリズムの更新、データの蓄積によって推奨ランキングが変わる可能性があります。</p>
-              <div class="modal-actions">
-                <button class="btn-sub" id="btnRecoTipsClose" type="button">閉じる</button>
-              </div>
             </div>
           </div>
           <div class="ace-attrs" id="recoAttrs">
@@ -4300,17 +4301,6 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         document.getElementById("btnGrowthTipsClose").addEventListener("click", closeGrowthTipsModal);
         growthTipsModal.addEventListener("click", function (ev) { if (ev.target === growthTipsModal) closeGrowthTipsModal(); });
-        var recoTipsModal = document.getElementById("recoTipsModal");
-        document.getElementById("recoTipsBtn").addEventListener("click", function () {
-          recoTipsModal.classList.add("open");
-          recoTipsModal.setAttribute("aria-hidden", "false");
-        });
-        function closeRecoTipsModal() {
-          recoTipsModal.classList.remove("open");
-          recoTipsModal.setAttribute("aria-hidden", "true");
-        }
-        document.getElementById("btnRecoTipsClose").addEventListener("click", closeRecoTipsModal);
-        recoTipsModal.addEventListener("click", function (ev) { if (ev.target === recoTipsModal) closeRecoTipsModal(); });
         function compressImageFile(file, cb) {
           function fallback() {
             var r = new FileReader();
