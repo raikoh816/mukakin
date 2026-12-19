@@ -5543,7 +5543,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         function loadCharIcons() {
           if (charIcons || charIconsLoading) return;
           charIconsLoading = true;
-          fetch("icons/icons.json").then(function (r) { return r.json(); }).then(function (d) {
+          /* cache:"no-cache"（平井さん 2026-12-19「あまり反映されてない」）: icons.json は
+             GitHub Pages の Cache-Control: max-age=600 で端末に最大10分残るため、アイコン差し替え
+             直後は旧画像が出続けた。no-cache は毎回サーバーへ再検証し、変わっていなければ
+             304で済む（1.7MBを毎回落とさない）ので、差し替えが即反映されつつ軽量も保てる。 */
+          fetch("icons/icons.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (d) {
             charIcons = d || {};
             document.querySelectorAll("[data-char-icon]").forEach(function (img) {
               var src = charIcons[img.getAttribute("data-char-icon")];
