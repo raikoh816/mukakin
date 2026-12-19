@@ -459,6 +459,23 @@
       .diag-sec-h { margin: 20px 0 8px; padding: 2px 10px; font-size: 1.1rem; font-weight: 900; letter-spacing: .02em; color: #b3543f; border-left: 5px solid #b3543f; }
       .diag-char-title { font-size: 1.06em; font-weight: 900; color: var(--ink); }
       .diag-list { margin: 0; padding-left: 1.2em; font-size: .92rem; line-height: 1.75; }
+      /* 診断の結論先行（平井さん 2026-12-19承認の逆提案3点）:
+         1) 一番上に「一言でいうと」カード（勝ち筋1行＋次の一手1行）
+         2) 強み・弱点は1項目ごとに結論1行を太字で先に、理由は下に小さく。
+            色は「毒連鎖」「浄化役」など対象の言葉だけに付け、ハイライトは使わない
+         3) 次に育てる・交換案の理由文は数字だけ金色太字にする */
+      .diag-summary { border: 1.5px solid #c8ab63; border-radius: 12px; padding: 12px 14px; margin-top: 12px; background: var(--bg); }
+      .diag-summary-h { margin: 0 0 6px; font-size: 1rem; font-weight: 900; color: #b3543f; }
+      .diag-summary p { margin: 4px 0 0; font-size: .95rem; line-height: 1.65; }
+      .diag-summary-label { font-weight: 900; color: #b3543f; white-space: nowrap; }
+      @media (prefers-color-scheme: dark) {
+        .diag-summary-h, .diag-summary-label { color: #e08a6d; }
+      }
+      .diag-points { margin: 0; padding: 0; list-style: none; }
+      .diag-points li { padding: 8px 2px; border-bottom: 1px solid var(--card-edge); }
+      .diag-points li:last-child { border-bottom: none; }
+      .diag-point-head { display: block; font-size: .96rem; font-weight: 800; line-height: 1.6; }
+      .diag-point-why { display: block; margin-top: 2px; font-size: .86rem; line-height: 1.7; color: var(--ink-soft); }
       /* 強調はハイライトなしで、対象の単語・フレーズだけ太字・色にする（平井さん 2026-12-19修正）。
          注意文そのものを目立たせると本文より注意書きが目立つため、注意文は通常表示にし、
          上げるべきステータス名など「対象になっている内容の言葉」だけを .diag-key で目立たせる */
@@ -4326,6 +4343,22 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         function diagKeyHtml(s) {
           return escHtml(s).replace(/(HP・物防・特防|HP・体力・知力|気力・特攻|筋力・物攻|物防・特防|体力・知力|特殊攻撃|物理攻撃|守備用|攻撃寄り|生存寄り|防御寄り|秘石レベル)/g, '<strong class="diag-key">$1</strong>');
         }
+        /* 強み・弱点の対象語だけ金色太字（ハイライトなし・文全体は塗らない） */
+        function diagTermHtml(s) {
+          return escHtml(s).replace(/(ポイズンイーター|ドリームハンター|毒連鎖|睡眠連鎖|状態異常連鎖|エース集中型|単騎依存|再行動付与|入場スキル|オートガード|属性不利|カード未特定|毒撒き|眠らせ役|浄化役|かばい役|根性持ち|全体攻撃|回復・浄化|控え|浄化|かばい|根性)/g, '<strong class="diag-key">$1</strong>');
+        }
+        /* 次に育てる・交換案の理由文は数字だけ金色太字（Lv76で解放、発動率○%→○%等） */
+        function diagNumHtml(s) {
+          return escHtml(s).replace(/(Lv\d+|\d+(?:\.\d+)?%|\d[\d,]*万)/g, '<strong class="diag-key">$1</strong>');
+        }
+        /* 強み・弱点1項目: 最初の1文を結論として太字で先に、残りを理由として小さく下に */
+        function diagPointHtml(t) {
+          var i = t.indexOf("。");
+          var head = i >= 0 ? t.slice(0, i + 1) : t;
+          var why = i >= 0 ? t.slice(i + 1) : "";
+          return '<li><span class="diag-point-head">' + diagTermHtml(head) + '</span>'
+            + (why ? '<span class="diag-point-why">' + diagTermHtml(why) + '</span>' : "") + '</li>';
+        }
         function renderRanking(rows) {
           if (!rows || !rows.length) {
             finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>ワニナシ金融 ランキング</h3><p class=\"finance-desc\">まだ投稿がありません。一番乗りをどうぞ。</p></div>";
@@ -7247,7 +7280,22 @@ renderRecoSquads();
             return { cand: c, concl: concl, text: text, cautionHtml: cautionHtml };
           });
 
-          return { cands: cands, ace: ace, type: archetype(infos), strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked, orderAdvice: orderAdvice, hiseki: hiseki };
+          /* 一言でいうと（勝ち筋1行＋次の一手1行）: 結論を先に読んで詳しくは下、の順にする */
+          var summaryWin;
+          if (cnt("poison") && cnt("eater")) summaryWin = "毒撒き→ポイズンイーターの毒連鎖で削り切る形です。";
+          else if (cnt("sleep") && cnt("dream")) summaryWin = "眠らせ→ドリームハンターの睡眠連鎖で一方的に殴る形です。";
+          else if (aceShare >= 0.5 && ace) summaryWin = nm(ace) + "に戦力を寄せたエース集中で押し切る形です。";
+          else if (cnt("guard") || cnt("cleanse")) summaryWin = "要を守って長期戦に持ち込む形です。";
+          else summaryWin = archetype(infos) + "として、戦力と役割で押し切る形です。";
+          var summaryNext;
+          if (grow.length) summaryNext = "まず" + nm(grow[0].cand) + "を育てること（" + grow[0].reasons[0].split("。")[0] + "）。";
+          else if (orderAdvice && orderAdvice.changed) summaryNext = "並び順を下の推奨順に変えること（評価アップ目安 +" + orderAdvice.gainPct + "%）。";
+          else if (picked.length) summaryNext = shortName(picked[0].cand.name) + "を取って" + (picked[0].pos + 1) + "番目と交換を検討すること。";
+          else if (weaknesses.length) summaryNext = weaknesses[0].split("。")[0] + "。";
+          else summaryNext = "今の形を維持して、エースの戦力を伸ばすことです。";
+          var summary = { win: summaryWin, next: summaryNext };
+
+          return { cands: cands, ace: ace, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked, orderAdvice: orderAdvice, hiseki: hiseki };
         }
         /* ---------- 全部隊推奨（平井さん 2026-12-19） ----------
            自分が持っているカード（登録済み編成に出ているカード）だけで推奨部隊が
@@ -7496,10 +7544,13 @@ renderRecoSquads();
           var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの第' + (diagSquadIdx + 1) + '部隊（' + fmtNum(comp.total || 0) + '万）診断</h3>'
             + aceSquadThumbsHtml(comp)
             + '<p class="ace-empty" style="margin:10px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
-            + '<h4 class="diag-sec-h">強み</h4><ul class="diag-list">'
-            + diag.strengths.map(function (t) { return '<li>' + escHtml(t) + '</li>'; }).join("") + '</ul>'
-            + '<h4 class="diag-sec-h">弱点・注意点</h4><ul class="diag-list">'
-            + diag.weaknesses.map(function (t) { return '<li>' + escHtml(t) + '</li>'; }).join("") + '</ul>';
+            + '<div class="diag-summary"><h4 class="diag-summary-h">一言でいうと</h4>'
+            + '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
+            + '<p><span class="diag-summary-label">次の一手：</span>' + diagNumHtml(diag.summary.next) + '</p></div>'
+            + '<h4 class="diag-sec-h">強み</h4><ul class="diag-points">'
+            + diag.strengths.map(diagPointHtml).join("") + '</ul>'
+            + '<h4 class="diag-sec-h">弱点・注意点</h4><ul class="diag-points">'
+            + diag.weaknesses.map(diagPointHtml).join("") + '</ul>';
           html += '<h4 class="diag-sec-h">並び順の推奨' + (diagSquadIdx >= 4 ? "（第5部隊以降も診断対象です）" : "") + '</h4>';
           if (diag.orderAdvice && diag.orderAdvice.changed) {
             /* 推奨並び順の6人アイコンを文の上に表示（平井さん 2026-12-19） */
@@ -7517,7 +7568,7 @@ renderRecoSquads();
                 + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '</span>'
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
                 + '<span class="combo-rank-meta">' + (c.pos + 1) + '番目・' + escHtml(c.rarity + "・" + c.role) + '・' + fmtNum(Math.round(c.ch.power || 0)) + '万・Lv' + (c.ch.lv || 0) + '・' + recoStarLabel(c.stars) + '</span></span>'
-                + '<p class="combo-rank-why">' + escHtml(g.reasons.join("。") + "。") + '</p></div>';
+                + '<p class="combo-rank-why">' + diagNumHtml(g.reasons.join("。") + "。") + '</p></div>';
             }).join("");
           } else {
             html += '<p class="ace-empty">未解放スキルや発動率の伸びしろが大きいキャラは見当たりません。エースの戦力を伸ばすのが近道です。</p>';
@@ -7542,8 +7593,8 @@ renderRecoSquads();
               return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
                 + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '位</span>'
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
-                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '／' + (sw.pos + 1) + '番目の' + escHtml(shortName(sw.cur.name)) + 'と交換／評価アップ目安 +' + sw.deltaPct + '%</span></span>'
-                + '<p class="combo-rank-why">' + escHtml(sw.reason) + '</p></div>';
+                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '／' + (sw.pos + 1) + '番目の' + escHtml(shortName(sw.cur.name)) + 'と交換／評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong></span></span>'
+                + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p></div>';
             }).join("");
           } else {
             html += '<p class="ace-empty">今の編成は評価が高く、1人の交換で大きく良くなる候補は見当たりませんでした。</p>';
