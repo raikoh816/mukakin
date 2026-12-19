@@ -24045,16 +24045,16 @@
   ],
   "無課金の逆襲|アノリュー": [
    {
-    "total": 3196,
+    "total": 3256,
     "chars": [
      {
       "card": "SSR_honda_minami_summer_sister_fight.webp",
       "name": "本田美波「真夏の姉妹ゲンカ」",
       "rarity": "SSR",
       "attr": "光",
-      "stars": 3,
+      "stars": 4,
       "lv": 192,
-      "power": 1620.0
+      "power": 1635.0
      },
      {
       "card": "SSR_mikage_meisa_tonights_last_target.webp",
@@ -24063,7 +24063,7 @@
       "attr": "闇",
       "stars": 0,
       "lv": 175,
-      "power": 834.0
+      "power": 837.0
      },
      {
       "card": "SSR_aoki_shoko_hungry_meeting.webp",
@@ -24071,8 +24071,8 @@
       "rarity": "SSR",
       "attr": "闇",
       "stars": 4,
-      "lv": 58,
-      "power": 303.0
+      "lv": 68,
+      "power": 336.0
      },
      {
       "card": "SSR_kurosawa_anna_misleading_liePNG.webp",
@@ -24081,7 +24081,7 @@
       "attr": "緑",
       "stars": 2,
       "lv": 101,
-      "power": 92.0
+      "power": 94.0
      },
      {
       "card": "SSR_mochizuki_nayuta_first_love.webp",
@@ -24090,7 +24090,7 @@
       "attr": "緑",
       "stars": 0,
       "lv": 101,
-      "power": 76.0
+      "power": 82.0
      },
      {
       "card": "SSR_miyamoto_renji_watching_father.webp",
@@ -24099,12 +24099,12 @@
       "attr": "光",
       "stars": 0,
       "lv": 115,
-      "power": 270.0
+      "power": 272.0
      }
     ]
    },
    {
-    "total": 89,
+    "total": 94,
     "chars": [
      {
       "card": "SSR_miyamoto_renji_ashioto.webp",
@@ -24113,7 +24113,7 @@
       "attr": "闇",
       "stars": 0,
       "lv": 1,
-      "power": 16.0
+      "power": 17.0
      },
      {
       "card": "SSR_yoko_flight.webp",
@@ -24122,7 +24122,7 @@
       "attr": "闇",
       "stars": 0,
       "lv": 1,
-      "power": 17.0
+      "power": 18.0
      },
      {
       "card": "SSR_kurosawa_anna_secret_meeting.webp",
@@ -24131,7 +24131,7 @@
       "attr": "闇",
       "stars": 2,
       "lv": 4,
-      "power": 32.0
+      "power": 33.0
      },
      {
       "card": "SR_hourly_erihana_sister_in_flames.webp",
@@ -24140,7 +24140,7 @@
       "attr": "緑",
       "stars": 1,
       "lv": 1,
-      "power": 11.0
+      "power": 12.0
      },
      {
       "card": "SR_flamingo_mission_complete.webp",
@@ -24149,7 +24149,7 @@
       "attr": "光",
       "stars": 0,
       "lv": 1,
-      "power": 4.8
+      "power": 5.3
      },
      {
       "card": "SR_sakakibara_daichi_cunning_yakuza.webp",
@@ -24158,12 +24158,12 @@
       "attr": "光",
       "stars": 3,
       "lv": 1,
-      "power": 8.8
+      "power": 9.5
      }
     ]
    },
    {
-    "total": 89,
+    "total": 93,
     "chars": [
      {
       "card": "SR_tachibana_yui_kendo_girl.webp",
@@ -24172,7 +24172,7 @@
       "attr": "光",
       "stars": 4,
       "lv": 28,
-      "power": 24.0
+      "power": 25.0
      },
      {
       "card": "SR_honda_minami_young_ace.webp",
@@ -24181,16 +24181,16 @@
       "attr": "光",
       "stars": 0,
       "lv": 1,
-      "power": 8.1
+      "power": 8.6
      },
      {
       "card": "SR_banisher_punishment.webp",
       "name": "バニッシャー「悪い子にはお仕置を」",
       "rarity": "SR",
       "attr": "緑",
-      "stars": 0,
+      "stars": 3,
       "lv": 1,
-      "power": 12.0
+      "power": 13.0
      },
      {
       "card": "SR_miyamoto_renji_dark_blade.webp",
@@ -24199,7 +24199,7 @@
       "attr": "闇",
       "stars": 1,
       "lv": 1,
-      "power": 8.9
+      "power": 9.5
      },
      {
       "card": "SR_holycow_sacred_cow.webp",
@@ -24208,7 +24208,7 @@
       "attr": "光",
       "stars": 4,
       "lv": 25,
-      "power": 18.0
+      "power": 19.0
      },
      {
       "card": "SSR_tachibana_yui_senko_hanabi.webp",
@@ -24217,12 +24217,12 @@
       "attr": "光",
       "stars": 0,
       "lv": 1,
-      "power": 18.0
+      "power": 19.0
      }
     ]
    },
    {
-    "total": 47,
+    "total": 51,
     "chars": [
      {
       "card": "SR_mikage_meisa_hidden_blade.webp",
@@ -24231,7 +24231,7 @@
       "attr": "緑",
       "stars": 0,
       "lv": 1,
-      "power": 5.3
+      "power": 5.8
      },
      {
       "card": "SR_miyamoto_ryoko_caring_mother.webp",
@@ -24240,7 +24240,7 @@
       "attr": "緑",
       "stars": 0,
       "lv": 1,
-      "power": 9.3
+      "power": 9.8
      },
      {
       "card": "SR_dreshat_whip_tail.webp",
@@ -24249,7 +24249,7 @@
       "attr": "緑",
       "stars": 0,
       "lv": 1,
-      "power": 8.1
+      "power": 8.6
      },
      {
       "card": "R_lamooma_sleepy_touch.webp",
@@ -24258,7 +24258,7 @@
       "attr": "緑",
       "stars": 0,
       "lv": 1,
-      "power": 5.5
+      "power": 6.2
      },
      {
       "card": "R_otsukimimi_autumn_appetite.webp",
@@ -24267,7 +24267,7 @@
       "attr": "闇",
       "stars": 4,
       "lv": 1,
-      "power": 9.5
+      "power": 10.0
      },
      {
       "card": "R_bracorone_unraveled_blade.webp",
@@ -24276,7 +24276,7 @@
       "attr": "闇",
       "stars": 4,
       "lv": 1,
-      "power": 9.5
+      "power": 10.0
      }
     ]
    }
