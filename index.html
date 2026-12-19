@@ -2523,6 +2523,45 @@
         }
 /* ---------- キャラ単位分析 ---------- */
 var analysisData = null, analysisLoading = false;
+/* 編成データは GitHub 上の土台 compositions.json ＋ GAS の差分（type=comp）を合成する
+   （平井さん 2026-12-19。個人アップ等の編成更新を GitHub push 承認なしで自動反映するため）。
+   GAS が落ちている・未再デプロイの場合は土台だけで表示する（フォールバック）。
+   土台へ差分を畳み込む時は compositions.json に updatedAt（epoch ms）を入れて push すると、
+   それより古い差分は自動で無視される。cards/compositions のキャッシュ回避は戻さない。 */
+var COMP_GAS_URL = "https://script.google.com/macros/s/AKfycbwJmb_GPEqUGLCr9jinyr3GNDWSQ1RLrw-3d26K8lv-LiRp0TFuyiWjQ_pAWaswd2FOrA/exec";
+function analysisDataReady() {
+renderPrediction();
+if (typeof revOnDataReady === "function") revOnDataReady();
+if (typeof fwdOnDataReady === "function") fwdOnDataReady();
+if (typeof renderAceSearch === "function") renderAceSearch();
+if (typeof renderComboRanking === "function") renderComboRanking();
+if (typeof renderRecoSquads === "function") renderRecoSquads();
+if (typeof renderDiagSquads === "function") renderDiagSquads();
+}
+function loadCompDelta(baseUpdatedAt) {
+var cb = "compCb" + Date.now();
+var done = false;
+var timer = setTimeout(function () { if (!done) { done = true; delete window[cb]; } }, 10000);
+window[cb] = function (data) {
+if (done) return;
+done = true; clearTimeout(timer); delete window[cb];
+try {
+var rows = (data && data.rows) || [];
+var applied = 0;
+rows.forEach(function (r) {
+if (!r || !r.key) return;
+if (baseUpdatedAt && (r.updated || 0) <= baseUpdatedAt) return;
+if (r.squads === null) { delete analysisData.squads[r.key]; applied++; }
+else if (Array.isArray(r.squads)) { analysisData.squads[r.key] = r.squads; applied++; }
+});
+if (applied) analysisDataReady();
+} catch (e) {}
+};
+var sc = document.createElement("script");
+sc.src = COMP_GAS_URL + "?type=comp&callback=" + cb;
+sc.onerror = function () { if (!done) { done = true; clearTimeout(timer); delete window[cb]; } };
+document.body.appendChild(sc);
+}
 function loadAnalysisData() {
 if (analysisData || analysisLoading) return;
 analysisLoading = true;
@@ -2533,13 +2572,8 @@ fetch("compositions.json?v=" + Date.now(), { cache: "no-store" }).then(function 
 var byImage = {};
 res[0].forEach(function (c) { byImage[c.image] = c;});
 analysisData = { cards: byImage, squads: res[1].squads || {}};
-renderPrediction();
-if (typeof revOnDataReady === "function") revOnDataReady();
-if (typeof fwdOnDataReady === "function") fwdOnDataReady();
-if (typeof renderAceSearch === "function") renderAceSearch();
-if (typeof renderComboRanking === "function") renderComboRanking();
-if (typeof renderRecoSquads === "function") renderRecoSquads();
-if (typeof renderDiagSquads === "function") renderDiagSquads();
+analysisDataReady();
+loadCompDelta(res[1].updatedAt || 0);
 }).catch(function () { analysisLoading = false;});
 }
 function findComp(guild, member, total) {
