@@ -1273,72 +1273,6 @@
           <div id="scoutGuilds" style="min-height:180px"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
           <div id="scoutList" style="min-height:420px"></div>
         </div>
-        <div class="modal-overlay" id="scoutModal" aria-hidden="true">
-          <div class="modal-card">
-            <h3 id="upTitle">🔭 敵データ アップロード</h3>
-            <p class="finance-desc" id="upDesc">対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。</p>
-            <div id="upSelfFields" style="display:none">
-              <label for="upSelfName">自分の名前（チーム画面に名前が出ないため、必ず選んでください）</label>
-              <select id="upSelfName"><option value="">選択してください</option></select>
-            </div>
-            <div id="upGuildFields">
-              <label for="upGuildSel">対戦相手のギルド名（登録済みは選択）</label>
-              <select id="upGuildSel"><option value="">選択してください</option></select>
-              <label for="upGuildText">新しいギルド名はこちら</label>
-              <input type="text" id="upGuildText" placeholder="例：朝パン" />
-            </div>
-            <div id="upEventFields">
-              <label>イベント</label>
-              <div class="up-events">
-                <label class="up-ev"><input type="radio" name="upEvent" value="統一" checked /> 統一</label>
-                <label class="up-ev"><input type="radio" name="upEvent" value="野望" /> 野望</label>
-                <label class="up-ev"><input type="radio" name="upEvent" value="野望＆統一" /> 野望＆統一</label>
-              </div>
-            </div>
-            <div id="upDataOnlyWrap">
-              <label class="up-ev" style="margin-top:8px"><input type="checkbox" id="upDataOnly" /> データのみ（最強キャラ・組合せランキング用）</label>
-              <p class="finance-desc" style="margin:4px 0 0">対戦しない強い人の部隊を、最強キャラから探す・組合せランキングにだけ反映したい時にチェックしてください。対戦相手データや勝負予想・逆引き・順引きには出ません。チェックした時はギルド名の入力が必須です。</p>
-            </div>
-            <label for="upFiles">スクショ画像（複数選択可）</label>
-            <input type="file" id="upFiles" accept="image/*" multiple />
-            <p class="finance-desc" id="upEta" style="margin-top:8px">スクショを選ぶと、枚数に応じた反映までの目安時間が表示されます。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong></p>
-            <div class="modal-actions">
-              <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
-              <button class="btn-sub" id="btnUpClose" type="button">閉じる</button>
-              <span class="finance-send-msg" id="upMsg"></span>
-            </div>
-          </div>
-        </div>
-        <div class="modal-overlay" id="scoutTipsModal" aria-hidden="true">
-          <div class="modal-card tips-card">
-            <h3>ⓘ 対戦相手データとスクショのTips</h3>
-            <h4>このデータについて</h4>
-            <p>野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
-            <h4>対戦相手のスクショを送る</h4>
-            <p>対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、「敵データアップ」から送ってください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
-            <h4>自ギルドをまとめて更新する</h4>
-            <ol>
-              <li>ギルド員一覧から各メンバーの「第1 - 第4部隊」画面を開いてスクショを撮る</li>
-              <li>「自ギルド一括アップ」を押す</li>
-              <li>スクショを選んで「送信する」（複数枚まとめて送れます。ギルド名の入力は不要です）</li>
-            </ol>
-            <p>名前はスクショから読み取って、確認後に自ギルドデータへ反映されます。第1〜第4部隊の合計は成長記録にも記録されます。ただし、個別にアップロードしただけでは伸び率ランキングには反映されません。メンバーの9割以上の分が同じ日に揃った時だけ、皆同じ期間で伸び率を算出してランキングに反映します。自ギルドは2,000万以上の部隊が全部、なければ一番強い部隊が登録されます。</p>
-            <h4>自分の部隊を送る（第5部隊以降もOK）</h4>
-            <ol>
-              <li>ゲームで「キャラ」→「チーム」を開き、第1部隊から下までスクロールしながらスクショを撮る（第5・第6部隊も写してください）</li>
-              <li>「自分の部隊アップ」を押す</li>
-              <li>チーム画面には名前が出ないので、自分の名前を選ぶ</li>
-              <li>スクショを選んで「送信する」（複数枚まとめて送れます）</li>
-            </ol>
-            <p>送信後は自動で読み取って自ギルドデータへ反映されます（連絡は不要です）。反映までの目安時間は、アップロード画面でスクショを選ぶと枚数に応じて表示されます。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong>「自分の部隊診断」では第5部隊以降も含めて診断・並び順の推奨が見られます。今後強くなって2,000万以上の部隊が4部隊で収まりきらなくなっても大丈夫です。名前を間違えて選ぶと別の人のデータになってしまうので、送信前に名前をよく確認してください。</p>
-            <p>任意で、エースなど気になるキャラ1人分の詳細スクショ3枚（①キャラ詳細トップ＝覚醒・Lv・潜在能力・装備アイコンが見える画面、②メモリー詳細＝覚醒・Lv・秘石・付与効果、③能力値画面＝基礎・戦闘ステータス）を一緒に送ると、「自分の部隊診断」でメモリー・装備・秘石・潜在能力まで見て、より精度高く「次に何を伸ばすか」を推奨でき、成長を促せます。全キャラ分は不要です。装備個別・私物・潜在能力・覚醒の画面は、不足が見えた時だけ追加で十分です。</p>
-            <h4>データのみで送る（最強キャラ・組合せランキング用）</h4>
-            <p>野望・統一で対戦しない強い人の部隊は、「データのみ」にチェックして送ってください。最強キャラから探す・組合せランキングにだけ反映され、対戦相手データや勝負予想・逆引き・順引きには出ません。より強い人たちの編成を参考にできるようにするための登録です。データのみの時は、どのギルドの人か分かるようギルド名の入力が必須です。</p>
-            <div class="modal-actions">
-              <button class="btn-sub" id="btnScoutTipsClose" type="button">閉じる</button>
-            </div>
-          </div>
-        </div>
       </section>
 
 
@@ -1869,6 +1803,76 @@
         <p class="f-guild">© 2026 無課金の逆襲 ギルドページ（パラノイズ非公式）</p>
       </footer>
     </div>
+
+      <!-- アップロード／Tipsのポップアップはタブの外に置く（平井さん 2026-12-19）:
+           戦闘タブの section 内にあると、育成タブの診断「この3枚を送る」から開いても
+           親 section が display:none でポップアップごと見えなくなるため。 -->
+      <div class="modal-overlay" id="scoutModal" aria-hidden="true">
+        <div class="modal-card">
+          <h3 id="upTitle">🔭 敵データ アップロード</h3>
+          <p class="finance-desc" id="upDesc">対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。</p>
+          <div id="upSelfFields" style="display:none">
+            <label for="upSelfName">自分の名前（チーム画面に名前が出ないため、必ず選んでください）</label>
+            <select id="upSelfName"><option value="">選択してください</option></select>
+          </div>
+          <div id="upGuildFields">
+            <label for="upGuildSel">対戦相手のギルド名（登録済みは選択）</label>
+            <select id="upGuildSel"><option value="">選択してください</option></select>
+            <label for="upGuildText">新しいギルド名はこちら</label>
+            <input type="text" id="upGuildText" placeholder="例：朝パン" />
+          </div>
+          <div id="upEventFields">
+            <label>イベント</label>
+            <div class="up-events">
+              <label class="up-ev"><input type="radio" name="upEvent" value="統一" checked /> 統一</label>
+              <label class="up-ev"><input type="radio" name="upEvent" value="野望" /> 野望</label>
+              <label class="up-ev"><input type="radio" name="upEvent" value="野望＆統一" /> 野望＆統一</label>
+            </div>
+          </div>
+          <div id="upDataOnlyWrap">
+            <label class="up-ev" style="margin-top:8px"><input type="checkbox" id="upDataOnly" /> データのみ（最強キャラ・組合せランキング用）</label>
+            <p class="finance-desc" style="margin:4px 0 0">対戦しない強い人の部隊を、最強キャラから探す・組合せランキングにだけ反映したい時にチェックしてください。対戦相手データや勝負予想・逆引き・順引きには出ません。チェックした時はギルド名の入力が必須です。</p>
+          </div>
+          <label for="upFiles">スクショ画像（複数選択可）</label>
+          <input type="file" id="upFiles" accept="image/*" multiple />
+          <p class="finance-desc" id="upEta" style="margin-top:8px">スクショを選ぶと、枚数に応じた反映までの目安時間が表示されます。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong></p>
+          <div class="modal-actions">
+            <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
+            <button class="btn-sub" id="btnUpClose" type="button">閉じる</button>
+            <span class="finance-send-msg" id="upMsg"></span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-overlay" id="scoutTipsModal" aria-hidden="true">
+        <div class="modal-card tips-card">
+          <h3>ⓘ 対戦相手データとスクショのTips</h3>
+          <h4>このデータについて</h4>
+          <p>野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
+          <h4>対戦相手のスクショを送る</h4>
+          <p>対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、「敵データアップ」から送ってください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
+          <h4>自ギルドをまとめて更新する</h4>
+          <ol>
+            <li>ギルド員一覧から各メンバーの「第1 - 第4部隊」画面を開いてスクショを撮る</li>
+            <li>「自ギルド一括アップ」を押す</li>
+            <li>スクショを選んで「送信する」（複数枚まとめて送れます。ギルド名の入力は不要です）</li>
+          </ol>
+          <p>名前はスクショから読み取って、確認後に自ギルドデータへ反映されます。第1〜第4部隊の合計は成長記録にも記録されます。ただし、個別にアップロードしただけでは伸び率ランキングには反映されません。メンバーの9割以上の分が同じ日に揃った時だけ、皆同じ期間で伸び率を算出してランキングに反映します。自ギルドは2,000万以上の部隊が全部、なければ一番強い部隊が登録されます。</p>
+          <h4>自分の部隊を送る（第5部隊以降もOK）</h4>
+          <ol>
+            <li>ゲームで「キャラ」→「チーム」を開き、第1部隊から下までスクロールしながらスクショを撮る（第5・第6部隊も写してください）</li>
+            <li>「自分の部隊アップ」を押す</li>
+            <li>チーム画面には名前が出ないので、自分の名前を選ぶ</li>
+            <li>スクショを選んで「送信する」（複数枚まとめて送れます）</li>
+          </ol>
+          <p>送信後は自動で読み取って自ギルドデータへ反映されます（連絡は不要です）。反映までの目安時間は、アップロード画面でスクショを選ぶと枚数に応じて表示されます。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong>「自分の部隊診断」では第5部隊以降も含めて診断・並び順の推奨が見られます。今後強くなって2,000万以上の部隊が4部隊で収まりきらなくなっても大丈夫です。名前を間違えて選ぶと別の人のデータになってしまうので、送信前に名前をよく確認してください。</p>
+          <p>任意で、エースなど気になるキャラ1人分の詳細スクショ3枚（①キャラ詳細トップ＝覚醒・Lv・潜在能力・装備アイコンが見える画面、②メモリー詳細＝覚醒・Lv・秘石・付与効果、③能力値画面＝基礎・戦闘ステータス）を一緒に送ると、「自分の部隊診断」でメモリー・装備・秘石・潜在能力まで見て、より精度高く「次に何を伸ばすか」を推奨でき、成長を促せます。全キャラ分は不要です。装備個別・私物・潜在能力・覚醒の画面は、不足が見えた時だけ追加で十分です。</p>
+          <h4>データのみで送る（最強キャラ・組合せランキング用）</h4>
+          <p>野望・統一で対戦しない強い人の部隊は、「データのみ」にチェックして送ってください。最強キャラから探す・組合せランキングにだけ反映され、対戦相手データや勝負予想・逆引き・順引きには出ません。より強い人たちの編成を参考にできるようにするための登録です。データのみの時は、どのギルドの人か分かるようギルド名の入力が必須です。</p>
+          <div class="modal-actions">
+            <button class="btn-sub" id="btnScoutTipsClose" type="button">閉じる</button>
+          </div>
+        </div>
+      </div>
 
       <div class="modal-overlay" id="scoutImgModal" aria-hidden="true">
         <div class="modal-card scout-img-card">
