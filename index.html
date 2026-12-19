@@ -524,6 +524,10 @@
       .diag-all-acc { margin-top: 8px; }
       .diag-all-acc .sub-acc-body { margin-top: 0; }
       .diag-all-acc .record-acc-title { font-size: .92rem; }
+      /* 番外編：最強の推奨部隊（平井さん 2026-12-20） */
+      .diag-best-same { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 1.5px solid #c8ab63; border-radius: 999px; font-size: .85rem; font-weight: 900; color: #a87b12; }
+      .diag-best-grow { margin: 6px 0 0; padding-left: 1.4em; font-size: .92rem; line-height: 1.75; }
+      .diag-best-grow li { margin-top: 4px; }
       /* 診断結果アコーディオン（平井さん 2026-12-19）: 診断は長いので、
          見出し・名前・部隊選択だけ残し、結果以下はデフォルト閉じ。
          開状態は端末保存せず、開き直すたびに閉じた状態から始める
@@ -1432,6 +1436,7 @@
             <div class="sub-acc-body tips-card" style="margin-top:6px">
               <p>自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。</p>
               <p>「全部隊推奨」タブでは、登録済みの所持カードだけで第1〜第4部隊（第5部隊以降の登録があればそれも）の推奨編成をまとめて出します。</p>
+              <p>各部隊診断の番外編「最強の推奨部隊」では、部隊を分けず所持カードを1部隊に寄せた場合の最強案を、タイプ別に最大4つまで育て方順付きで出します。今ある部隊と同じ組み合わせなら「第○部隊と同じで良い」と表示します。</p>
               <p>診断結果は、名前・部隊を選んだ下の「診断結果を見る」から開いてください。</p>
             </div>
           </div>
@@ -7388,6 +7393,22 @@ renderRecoSquads();
             if (mark) mark.textContent = diagResultOpen ? "▴ 閉じる" : "▾ 開く";
           }
         }
+        /* 動的描画アコーディオンの開閉（にょーん・初期閉じ・開状態は保存しない） */
+        function diagBindAccordions(root, selector) {
+          if (!root) return;
+          root.querySelectorAll(selector).forEach(function (box) {
+            var head = box.querySelector(".sub-acc-head");
+            if (!head) return;
+            head.addEventListener("click", function () {
+              var open = box.classList.contains("closed") || !!box._accClosing;
+              head.setAttribute("aria-expanded", open ? "true" : "false");
+              var mark = head.querySelector(".acc-mark");
+              if (mark) mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
+              box._accClosing = !open;
+              accAnimate(box.querySelector(".sub-acc-body"), open, function (v) { box.classList.toggle("closed", !v); if (!v) box._accClosing = false; });
+            });
+          });
+        }
         function diagCand(ch, pos, poolByCard) {
           var poolCand = ch.card ? poolByCard[ch.card] : null;
           var info = charInfo(ch, pos);
@@ -7856,6 +7877,234 @@ renderRecoSquads();
           }
           return html;
         }
+
+        /* ---------- 番外編：最強の推奨部隊（平井さん 2026-12-20） ----------
+           各部隊診断の中に置く。部隊を分けず、登録済み所持カードだけを1部隊に
+           寄せた場合の最強案を、タイプ別（王道バランス／攻め特化／状態異常連鎖／
+           守り特化）に最大4つまで出す。各案に育て方順を付ける。
+           既にある部隊とメンバーが同じ案は「第○部隊と同じで良い」と表示する。
+           評価はAI推奨と同じスキル噛み合い・役割カバー・属性スコアに、
+           現在の戦力（エース集中前提で平方根＋エース分を厚め）と並び順を加える。
+           各案カードは最初は見出しと6人アイコンだけ、並び順・育て方順・説明は
+           アコーディオンでデフォルト非表示（全部隊推奨と同じ形）。 */
+        var diagBestCache = { key: "", data: null };
+        function diagBestScore(list, profile) {
+          if (!list.length) return 0;
+          var ace = list.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+          var pow = list.reduce(function (a, c) { return a + Math.sqrt(Math.max(0, c.ch.power || 0)) * 5; }, 0);
+          return recoSquadScore(list, ace, profile) + pow + Math.sqrt(Math.max(0, ace.ch.power || 0)) * 2;
+        }
+        function diagBestRecommend(squads) {
+          var cacheKey = diagMemberSel + "|" + squads.map(function (sq) {
+            return (sq.chars || []).map(function (c) { return (c.card || c.name) + ":" + (c.power || 0); }).join(",");
+          }).join(";");
+          if (diagBestCache.key === cacheKey && diagBestCache.data) return diagBestCache.data;
+          var pool = recoPool();
+          var poolByCard = {};
+          pool.forEach(function (c) { poolByCard[c.card] = c; });
+          /* 所持カード = 登録済み全部隊に出ているカード（重複は戦力の高い方を採用） */
+          var ownedMap = {}, owned = [];
+          squads.forEach(function (sq, si) {
+            (sq.chars || []).forEach(function (ch, ci) {
+              var key = ch.card || (ch.name + "|" + (ch.power || 0) + "|" + (ch.lv || 0));
+              if (ownedMap[key]) {
+                if ((ch.power || 0) > (ownedMap[key].ch.power || 0)) ownedMap[key].ch = ch;
+                return;
+              }
+              var cand = diagCand(ch, ci, poolByCard);
+              cand.origSquad = si;
+              ownedMap[key] = cand;
+              owned.push(cand);
+            });
+          });
+          var size = Math.min(6, owned.length);
+          var profiles = [RECO_PROFILES[0], RECO_PROFILES[1], RECO_PROFILES[3], RECO_PROFILES[2]];
+          var picked = [], pickedKeys = {};
+          profiles.forEach(function (profile) {
+            if (picked.length >= 4 || !size) return;
+            var cands = [];
+            for (var seed = 0; seed < 10; seed++) {
+              var members = [];
+              while (members.length < size) {
+                var best = null, bestScore = -1e18;
+                owned.forEach(function (c) {
+                  if (members.indexOf(c) >= 0) return;
+                  var sc = diagBestScore(members.concat([c]), profile)
+                    + (seed ? recoHash(profile.key + seed + (c.card || c.name)) * seed * 36 : 0);
+                  if (sc > bestScore) { bestScore = sc; best = c; }
+                });
+                if (!best) break;
+                members.push(best);
+              }
+              /* 局所改善: 1人入れ替えで良くなるなら入れ替える */
+              for (var round = 0; round < (seed < 2 ? 3 : 0); round++) {
+                var cur = diagBestScore(members, profile), improved = false;
+                for (var mi = 0; mi < members.length; mi++) {
+                  for (var ci2 = 0; ci2 < owned.length; ci2++) {
+                    var c2 = owned[ci2];
+                    if (members.indexOf(c2) >= 0) continue;
+                    var trial = members.slice(); trial[mi] = c2;
+                    var sc2 = diagBestScore(trial, profile);
+                    if (sc2 > cur + 0.01) { members = trial; cur = sc2; improved = true; }
+                  }
+                }
+                if (!improved) break;
+              }
+              cands.push(members);
+            }
+            cands.sort(function (a, b) { return diagBestScore(b, profile) - diagBestScore(a, profile); });
+            for (var i = 0; i < cands.length; i++) {
+              var setKey = cands[i].map(function (m) { return m.card || m.name; }).sort().join("|");
+              if (pickedKeys[setKey]) continue;
+              pickedKeys[setKey] = 1;
+              var ace = cands[i].slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+              var ordered = recoBestOrder(cands[i], ace).members
+                .map(function (c, pos) { return Object.assign({}, c, { pos: pos }); });
+              ace = ordered.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+              /* 既にある部隊と同じメンバーか */
+              var sameSquad = -1;
+              squads.forEach(function (sq, si3) {
+                if (sameSquad >= 0 || !sq.chars || sq.chars.length !== ordered.length) return;
+                var keys = {};
+                sq.chars.forEach(function (c) { keys[c.card || c.name] = 1; });
+                if (ordered.every(function (c) { return keys[c.card || c.name]; })) sameSquad = si3;
+              });
+              picked.push({
+                profile: profile, members: ordered, ace: ace, sameSquad: sameSquad,
+                total: ordered.reduce(function (a, c) { return a + (c.ch.power || 0); }, 0),
+                score: diagBestScore(cands[i], RECO_PROFILES[0]) + recoOrderScore(ordered) * 1.4
+              });
+              break;
+            }
+          });
+          picked.sort(function (a, b) { return b.score - a.score; });
+          var data = { proposals: picked.slice(0, 4), ownedCount: owned.length };
+          diagBestCache = { key: cacheKey, data: data };
+          return data;
+        }
+        /* 育て方順: エース集中前提（完凸・専用メモリー完凸・装備最強）で、
+           Lv200未満のエース、要役割の薄さ、未解放スキル、発動率の伸びしろの順に見る */
+        function diagBestGrowOrder(rec) {
+          var members = rec.members, totalPow = rec.total || 1;
+          var aceShare = rec.ace ? (rec.ace.ch.power || 0) / totalPow : 0;
+          return members.map(function (c) {
+            var score = 0, reasons = [];
+            if (c === rec.ace) {
+              score += 80;
+              if ((c.ch.lv || 0) < 200) {
+                score += 60;
+                reasons.push("エースなので、まずLv200まで上げるのが最優先です（今Lv" + (c.ch.lv || 0) + "）。完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げ切ってください");
+              } else {
+                reasons.push("エースはLv200到達済みなので、完凸・キャラ専用メモリー完凸・装備最強を仕上げて戦力を伸ばしてください");
+              }
+            }
+            c.info.locked.forEach(function (s) {
+              if (s.unlock > 200) return;
+              score += (/^EX/.test(s.name) ? 30 : 15) - Math.max(0, s.unlock - (c.ch.lv || 0)) / 10;
+              reasons.push("Lv" + s.unlock + "で「" + s.name + "」が解放されます（今Lv" + (c.ch.lv || 0) + "）");
+            });
+            c.info.skills.forEach(function (s) {
+              var m = (s.desc || "").match(/0凸(\d+)%／1凸(\d+)%／2凸(\d+)%／3凸(\d+)%／完凸(\d+)%/);
+              if (m && s.prob != null && s.prob < parseInt(m[5], 10)) {
+                score += (parseInt(m[5], 10) - s.prob) / 2;
+                reasons.push("「" + s.name + "」の発動率が今" + s.prob + "%で、完凸で" + m[5] + "%まで上がります");
+              }
+            });
+            var keyRole = c.flags.poison || c.flags.sleep || c.flags.flip || c.flags.eater || c.flags.dream || c.flags.cleanse || c.flags.guard;
+            if (keyRole && c !== rec.ace && (c.ch.power || 0) / totalPow < 0.12) {
+              score += 25;
+              reasons.push("要の役割（" + c.role + "）なのに戦力が部隊の" + Math.round((c.ch.power || 0) / totalPow * 100) + "%と薄く、落とされると連鎖が止まります");
+            }
+            if (aceShare >= 0.5 && c !== rec.ace && rec.ace && (rec.ace.ch.lv || 0) >= 200
+              && (c.ch.power || 0) === Math.max.apply(null, members.filter(function (x) { return x !== rec.ace; }).map(function (x) { return x.ch.power || 0; }))) {
+              score += 20;
+              reasons.push("エースの次に戦力が高いので、第2の柱として育てるのがおすすめです");
+            }
+            if (c.rarity === "SSR" && c.stars < 4) score += (4 - c.stars) * 4;
+            if (!reasons.length) reasons.push("役割（" + c.role + "）を安定させるため、Lvと戦力を底上げしてください");
+            return { cand: c, score: score, reasons: reasons.slice(0, 2) };
+          }).sort(function (a, b) { return b.score - a.score; });
+        }
+        function diagBestExplain(rec, squads) {
+          var members = rec.members;
+          function cnt(key) { return members.filter(function (c) { return c.flags[key]; }).length; }
+          function names(list) { return list.map(function (c) { return shortName(c.name); }).join("・"); }
+          var totalPow = rec.total || 1;
+          var aceShare = rec.ace ? Math.round((rec.ace.ch.power || 0) / totalPow * 100) : 0;
+          var lines = [];
+          lines.push(rec.profile.intent + "です。エースは" + shortName(rec.ace.name) + "（" + fmtNum(Math.round(rec.ace.ch.power || 0)) + "万・部隊の" + aceShare + "%）で、同じ合計なら戦力を分散させるより1体に寄せた方が強い前提で組んでいます。");
+          var chains = [];
+          if (cnt("poison") && cnt("eater")) chains.push("毒撒き（" + names(members.filter(function (c) { return c.flags.poison; })) + "）→イーター（" + names(members.filter(function (c) { return c.flags.eater; })) + "）");
+          if (cnt("sleep") && cnt("dream")) chains.push("眠らせ（" + names(members.filter(function (c) { return c.flags.sleep; })) + "）→ドリームハンター（" + names(members.filter(function (c) { return c.flags.dream; })) + "）");
+          if (cnt("flip")) chains.push("再行動付与（" + names(members.filter(function (c) { return c.flags.flip; })) + "）で決め技をもう1回");
+          if (chains.length) lines.push("連鎖は " + chains.join("／") + " が成立しています。並び順も、撒く役が回収役より前になるよう置いています。");
+          var cover = [];
+          if (cnt("guard")) cover.push("かばい");
+          if (cnt("cleanse")) cover.push("浄化");
+          if (cnt("heal")) cover.push("回復");
+          if (cnt("konjo")) cover.push("根性" + cnt("konjo") + "体");
+          var benchEntry = members.filter(function (c) { return c.pos >= 4 && c.flags.entry; });
+          if (benchEntry.length) cover.push("控えの入場スキル（" + names(benchEntry) + "）");
+          if (cover.length) lines.push("守り・後半は " + cover.join("・") + " で支えます。");
+          var holes = [];
+          if (!cnt("cleanse")) holes.push("浄化がいないので毒・睡眠連鎖には弱め");
+          if (!cnt("guard")) holes.push("かばいがいないので要を初手で止められると崩れやすい");
+          if (cnt("poison") && !cnt("eater")) holes.push("毒の回収役がいない");
+          if (cnt("sleep") && !cnt("dream")) holes.push("眠った敵を落とす役がいない");
+          if (members.length < 6) holes.push("登録済みカードが足りず" + members.length + "人部隊");
+          if (holes.length) lines.push("注意点は、" + holes.join("、") + "ことです。所持カードの範囲ではこのタイプで一番強い組み方です。");
+          if (rec.sameSquad >= 0) {
+            var cur = squads[rec.sameSquad];
+            var sameOrder = cur && cur.chars && cur.chars.every(function (c, i) {
+              return (c.card || c.name) === (members[i].card || members[i].name);
+            });
+            lines.push("今の第" + (rec.sameSquad + 1) + "部隊と同じメンバーです。" + (sameOrder ? "並び順もこのままで大丈夫です。" : "並び順だけ上の推奨順に整えると活きます。"));
+          } else {
+            var cur2 = squads[diagSquadIdx];
+            if (cur2 && cur2.chars) {
+              var curKeys = {}, recKeys = {};
+              cur2.chars.forEach(function (c) { curKeys[c.card || c.name] = c; });
+              members.forEach(function (c) { recKeys[c.card || c.name] = c; });
+              var inNames = members.filter(function (c) { return !curKeys[c.card || c.name]; })
+                .map(function (c) { return shortName(c.name) + "（第" + (c.origSquad + 1) + "部隊から・" + fmtNum(Math.round(c.ch.power || 0)) + "万）"; });
+              var outNames = cur2.chars.filter(function (c) { return !recKeys[c.card || c.name]; })
+                .map(function (c) { return shortName(c.name) + "（" + fmtNum(Math.round(c.power || 0)) + "万）"; });
+              if (inNames.length || outNames.length) {
+                lines.push("今見ている第" + (diagSquadIdx + 1) + "部隊との違いは、" + (inNames.length ? inNames.join("・") + "が入って" : "") + (outNames.length ? outNames.join("・") + "が外れる" : "") + "点です。");
+              }
+            }
+          }
+          return lines.join("");
+        }
+        function diagBestHtml(squads) {
+          var rec = diagBestRecommend(squads);
+          var html = '<h4 class="diag-sec-h">番外編：最強の推奨部隊</h4>'
+            + '<p class="ace-empty" style="margin:0">部隊を分けず、登録済みの所持カード' + rec.ownedCount + '枚を1部隊に寄せた場合の最強案です。タイプ別に最大4つまで出します。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
+          if (!rec.proposals.length) {
+            return html + '<p class="ace-empty">登録済みカードが足りないため、最強案は作れませんでした。「自分の部隊アップ」でチーム画面を送ると出せるようになります。</p>';
+          }
+          html += rec.proposals.map(function (r, i) {
+            var comp = { chars: r.members.map(function (c) { return c.ch; }) };
+            return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万</h4>'
+              + aceSquadThumbsHtml(comp)
+              + (r.sameSquad >= 0 ? '<span class="diag-best-same">第' + (r.sameSquad + 1) + '部隊と同じで良い</span>' : "")
+              + '<div class="diag-all-acc diag-best-acc sub-acc closed">'
+              + '<button type="button" class="sub-acc-head" aria-expanded="false">'
+              + '<span class="record-acc-title">並び順・育て方順・説明を見る</span><span class="acc-mark">▾ 開く</span></button>'
+              + '<div class="sub-acc-body">'
+              + '<p class="ace-empty" style="margin:8px 0 0">並び順：<b>' + r.members.map(function (c, pos) { return (pos + 1) + "番目 " + escHtml(shortName(c.name)); }).join(" → ") + '</b></p>'
+              + '<p class="ace-empty" style="margin:4px 0 0">編成タイプ：' + escHtml(archetype(r.members.map(function (c) { return c.info; }))) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
+              + '<p style="margin:8px 0 0;line-height:1.75;font-size:.92rem">' + diagTermHtml(diagBestExplain(r, squads)) + '</p>'
+              + '<p class="ace-empty" style="margin:10px 0 0"><b>育て方順</b>（キャラ完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げる前提です）</p>'
+              + '<ol class="diag-best-grow">' + diagBestGrowOrder(r).map(function (g) {
+                  return '<li><b class="diag-char-title">' + escHtml(shortName(g.cand.name)) + '</b>（' + fmtNum(Math.round(g.cand.ch.power || 0)) + '万・Lv' + (g.cand.ch.lv || 0) + '・' + recoStarLabel(g.cand.stars) + '）'
+                    + diagNumHtml(g.reasons.join("。") + "。") + '</li>';
+                }).join("") + '</ol>'
+              + '</div></div></div>';
+          }).join("");
+          return html;
+        }
+
         function renderDiagSquads() {
           var squadsEl = document.getElementById("diagSquads");
           var detailEl = document.getElementById("diagDetail");
@@ -7893,19 +8142,7 @@ renderRecoSquads();
             });
             detailEl.innerHTML = diagAllHtml(squads);
             diagResultSync("全部隊推奨を見る");
-            /* 全部隊推奨の説明アコーディオン（動的描画のためここで開閉を付ける。初期は閉じ、開状態は保存しない） */
-            detailEl.querySelectorAll(".diag-all-acc").forEach(function (box) {
-              var head = box.querySelector(".sub-acc-head");
-              if (!head) return;
-              head.addEventListener("click", function () {
-                var open = box.classList.contains("closed") || !!box._accClosing;
-                head.setAttribute("aria-expanded", open ? "true" : "false");
-                var mark = head.querySelector(".acc-mark");
-                if (mark) mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
-                box._accClosing = !open;
-                accAnimate(box.querySelector(".sub-acc-body"), open, function (v) { box.classList.toggle("closed", !v); if (!v) box._accClosing = false; });
-              });
-            });
+            diagBindAccordions(detailEl, ".diag-all-acc");
             return;
           }
           if (diagSquadIdx < 0 || diagSquadIdx >= squads.length) {
@@ -7990,6 +8227,8 @@ renderRecoSquads();
           } else {
             html += '<p class="ace-empty">今の編成は評価が高く、1人の交換で大きく良くなる候補は見当たりませんでした。</p>';
           }
+          /* 番外編：最強の推奨部隊（平井さん 2026-12-20） */
+          html += diagBestHtml(squads);
           /* キャラ詳細3枚の任意案内（平井さん 2026-12-19）: 全キャラ分は負担が大きいので
              エース1人分だけを案内する。装備個別・私物・潜在能力・覚醒画面は不足時だけ。
              「次の3枚を追加で」の追加先が分かりづらいとの指摘で、案内直下に
@@ -8006,6 +8245,7 @@ renderRecoSquads();
               + '<p style="margin:10px 0 0"><button class="btn-sub diag-detail-btn" type="button" data-diag-detail-upload="1"><span class="diag-detail-btn-main">🙋 この3枚を送る</span><span class="diag-detail-btn-sub">（アップロード画面を開く）</span></button></p>';
           }
           detailEl.innerHTML = html;
+          diagBindAccordions(detailEl, ".diag-best-acc");
         }
         (function () {
           var sel = document.getElementById("diagName");
