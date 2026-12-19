@@ -7907,8 +7907,10 @@ renderRecoSquads();
            既にある部隊とメンバーが同じ案は「第○部隊と同じで良い」と表示する。
            評価はAI推奨と同じスキル噛み合い・役割カバー・属性スコアに、
            現在の戦力（エース集中前提で平方根＋エース分を厚め）と並び順を加える。
-           各案カードは最初は見出しと6人アイコンだけ、並び順・育て方順・説明は
-           アコーディオンでデフォルト非表示（全部隊推奨と同じ形）。 */
+           各案カードは最初は見出しと6人アイコンだけ、開くと各部隊診断と同じ形
+           （一言・強み・弱点・育て方順・秘石・次に取る候補、アイコンカード付き）で表示し、
+           アコーディオンでデフォルト非表示・にょーん開閉。推奨案そのものが推奨の並びなので
+           並び順の説明・推奨は出さない（平井さん 2026-12-20）。 */
         var diagBestCache = { key: "", data: null };
         function diagBestScore(list, profile) {
           if (!list.length) return 0;
@@ -8047,64 +8049,104 @@ renderRecoSquads();
             return { cand: c, score: score, reasons: reasons.slice(0, 2) };
           }).sort(function (a, b) { return b.score - a.score; });
         }
-        function diagBestExplain(rec, squads) {
-          var members = rec.members;
-          function cnt(key) { return members.filter(function (c) { return c.flags[key]; }).length; }
-          function names(list) { return list.map(function (c) { return shortName(c.name); }).join("・"); }
-          var totalPow = rec.total || 1;
-          var aceShare = rec.ace ? Math.round((rec.ace.ch.power || 0) / totalPow * 100) : 0;
-          var lines = [];
-          lines.push(rec.profile.intent + "です。エースは" + shortName(rec.ace.name) + "（" + fmtNum(Math.round(rec.ace.ch.power || 0)) + "万・部隊の" + aceShare + "%）で、同じ合計なら戦力を分散させるより1体に寄せた方が強い前提で組んでいます。");
-          var chains = [];
-          if (cnt("poison") && cnt("eater")) chains.push("毒撒き（" + names(members.filter(function (c) { return c.flags.poison; })) + "）→イーター（" + names(members.filter(function (c) { return c.flags.eater; })) + "）");
-          if (cnt("sleep") && cnt("dream")) chains.push("眠らせ（" + names(members.filter(function (c) { return c.flags.sleep; })) + "）→ドリームハンター（" + names(members.filter(function (c) { return c.flags.dream; })) + "）");
-          if (cnt("flip")) chains.push("再行動付与（" + names(members.filter(function (c) { return c.flags.flip; })) + "）で決め技をもう1回");
-          if (chains.length) lines.push("連鎖は " + chains.join("／") + " が成立しています。並び順も、撒く役が回収役より前になるよう置いています。");
-          var cover = [];
-          if (cnt("guard")) cover.push("かばい");
-          if (cnt("cleanse")) cover.push("浄化");
-          if (cnt("heal")) cover.push("回復");
-          if (cnt("konjo")) cover.push("根性" + cnt("konjo") + "体");
-          var benchEntry = members.filter(function (c) { return c.pos >= 4 && c.flags.entry; });
-          if (benchEntry.length) cover.push("控えの入場スキル（" + names(benchEntry) + "）");
-          if (cover.length) lines.push("守り・後半は " + cover.join("・") + " で支えます。");
-          var holes = [];
-          if (!cnt("cleanse")) holes.push("浄化がいないので毒・睡眠連鎖には弱め");
-          if (!cnt("guard")) holes.push("かばいがいないので要を初手で止められると崩れやすい");
-          if (cnt("poison") && !cnt("eater")) holes.push("毒の回収役がいない");
-          if (cnt("sleep") && !cnt("dream")) holes.push("眠った敵を落とす役がいない");
-          if (members.length < 6) holes.push("登録済みカードが足りず" + members.length + "人部隊");
-          if (holes.length) lines.push("注意点は、" + holes.join("、") + "ことです。所持カードの範囲ではこのタイプで一番強い組み方です。");
-          if (rec.sameSquad >= 0) {
-            var cur = squads[rec.sameSquad];
-            var sameOrder = cur && cur.chars && cur.chars.every(function (c, i) {
-              return (c.card || c.name) === (members[i].card || members[i].name);
+        /* 最強4案も各部隊診断と同じ読み方にする（平井さん 2026-12-20）:
+           一言でいうと（勝ち筋＋次の一手）→強み→弱点・注意点→
+           次に育てるキャラ（育て方順・アイコンカード）→秘石→次に取るべき推奨キャラ。
+           推奨案そのものが推奨の並びなので、並び順の説明・推奨は出さない。 */
+        function diagBestDiagHtml(rec, squads) {
+          var comp = { chars: rec.members.map(function (c) { return c.ch; }), total: rec.total };
+          if (!rec._diag) rec._diag = diagAnalyze(comp);
+          var diag = rec._diag;
+          var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
+          var growOrder = diagBestGrowOrder(rec);
+          function noOrder(list) {
+            return list.filter(function (t) {
+              return !/並び順|前衛にいます|起こしてしまう並び|控えに回す|前に置く/.test(t);
             });
-            lines.push("今の第" + (rec.sameSquad + 1) + "部隊と同じメンバーです。" + (sameOrder ? "並び順もこのままで大丈夫です。" : "並び順だけ上の推奨順に整えると活きます。"));
+          }
+          var strengths = noOrder(diag.strengths);
+          var weaknesses = noOrder(diag.weaknesses);
+          if (!strengths.length) strengths = ["大きな穴は見当たりません。あとは戦力と凸数で押し切る編成です。"];
+          if (!weaknesses.length) weaknesses = ["目立った弱点は見当たりません。属性相性と疲労管理で勝負できる編成です。"];
+          var nextText = growOrder.length
+            ? "まず" + shortName(growOrder[0].cand.name) + "を育てること（" + growOrder[0].reasons[0].split("。")[0] + "）。"
+            : diag.summary.next;
+          var html = '<p class="ace-empty" style="margin:8px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
+            + '<div class="diag-summary"><h4 class="diag-summary-h">一言でいうと</h4>'
+            + '<p><span class="diag-summary-label">この案：</span>' + diagTermHtml(rec.profile.intent + "です。") + '</p>'
+            + '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
+            + '<p><span class="diag-summary-label">次の一手：</span>' + diagNumHtml(nextText) + '</p></div>';
+          if (rec.sameSquad >= 0) {
+            html += '<p class="ace-empty" style="margin:10px 0 0">今の第' + (rec.sameSquad + 1) + '部隊と同じメンバーです。この案のまま育てていけば大丈夫です。</p>';
           } else {
-            var cur2 = squads[diagSquadIdx];
-            if (cur2 && cur2.chars) {
+            var cur = squads[diagSquadIdx];
+            if (cur && cur.chars) {
               var curKeys = {}, recKeys = {};
-              cur2.chars.forEach(function (c) { curKeys[c.card || c.name] = c; });
-              members.forEach(function (c) { recKeys[c.card || c.name] = c; });
-              var inNames = members.filter(function (c) { return !curKeys[c.card || c.name]; })
+              cur.chars.forEach(function (c) { curKeys[c.card || c.name] = c; });
+              rec.members.forEach(function (c) { recKeys[c.card || c.name] = c; });
+              var inNames = rec.members.filter(function (c) { return !curKeys[c.card || c.name]; })
                 .map(function (c) { return shortName(c.name) + "（第" + (c.origSquad + 1) + "部隊から・" + fmtNum(Math.round(c.ch.power || 0)) + "万）"; });
-              var outNames = cur2.chars.filter(function (c) { return !recKeys[c.card || c.name]; })
+              var outNames = cur.chars.filter(function (c) { return !recKeys[c.card || c.name]; })
                 .map(function (c) { return shortName(c.name) + "（" + fmtNum(Math.round(c.power || 0)) + "万）"; });
               if (inNames.length || outNames.length) {
-                lines.push("今見ている第" + (diagSquadIdx + 1) + "部隊との違いは、" + (inNames.length ? inNames.join("・") + "が入って" : "") + (outNames.length ? outNames.join("・") + "が外れる" : "") + "点です。");
+                html += '<p class="ace-empty" style="margin:10px 0 0">今見ている第' + (diagSquadIdx + 1) + '部隊との違いは、'
+                  + escHtml((inNames.length ? inNames.join("・") + "が入って" : "") + (outNames.length ? outNames.join("・") + "が外れる" : "")) + '点です。</p>';
               }
             }
           }
-          return lines.join("");
+          html += '<h4 class="diag-sec-h">強み</h4><ul class="diag-points">'
+            + strengths.map(diagPointHtml).join("") + '</ul>'
+            + '<h4 class="diag-sec-h">弱点・注意点</h4><ul class="diag-points">'
+            + weaknesses.map(diagPointHtml).join("") + '</ul>';
+          html += '<h4 class="diag-sec-h">次に育てるキャラ（育て方順）</h4>'
+            + '<p class="ace-empty" style="margin:0 0 4px">この案を組むなら、この順でレベル・凸を上げてください（キャラ完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げる前提です）。</p>'
+            + growOrder.map(function (g, i) {
+                var c = g.cand;
+                return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
+                  + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '</span>'
+                  + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
+                  + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '・' + fmtNum(Math.round(c.ch.power || 0)) + '万・Lv' + (c.ch.lv || 0) + '・' + recoStarLabel(c.stars) + '</span></span>'
+                  + '<p class="combo-rank-why">' + diagNumHtml(g.reasons.join("。") + "。") + '</p></div>';
+              }).join("");
+          html += '<h4 class="diag-sec-h">秘石の推奨（役割別・攻撃種別）</h4>'
+            + '<p class="ace-empty" style="margin:0 0 4px">結論は各カードの太字1行です。<strong class="diag-key">金色</strong>が上げるステータス、<strong class="diag-ng">赤色</strong>が上げても意味のないステータスです。種類だけでなく<strong class="diag-key">秘石レベル</strong>も上げ、まずはエースと要からどうぞ。</p>'
+            + diag.hiseki.map(function (h) {
+                var c = h.cand;
+                return '<div class="hiseki-card">' + charIconHtml(c.card, "hiseki-icon")
+                  + '<span class="hiseki-head"><b class="diag-char-title">' + escHtml(shortName(c.name)) + '</b>'
+                  + '<span class="hiseki-meta">' + escHtml(c.role) + (c.attackType ? '／' + escHtml(c.attackType) + '攻撃' : '／攻撃種未特定') + '</span></span>'
+                  + '<p class="hiseki-concl">' + diagKeyHtml(h.concl) + '</p>'
+                  + '<p class="hiseki-why">' + diagKeyHtml(h.text) + '</p>'
+                  + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
+              }).join("");
+          html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
+            + '<p class="ace-empty" style="margin:0 0 4px">この案を組んだ後、新しく取るならこの順です。カードDBの全キャラを1人ずつ入れ替えて評価した上位で、エース（部隊内最強）は交換対象から外しています。</p>';
+          if (diag.swaps.length) {
+            html += diag.swaps.map(function (sw, i) {
+              var c = sw.cand;
+              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
+                + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '位</span>'
+                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
+                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '／' + escHtml(shortName(sw.cur.name)) + 'と交換／評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong></span></span>'
+                + '<p class="combo-rank-why">' + diagNumHtml(sw.reason.replace(/^\d+番目の/, "")) + '</p></div>';
+            }).join("");
+          } else {
+            html += '<p class="ace-empty">この案は評価が高く、1人の交換で大きく良くなる候補は見当たりませんでした。</p>';
+          }
+          return html;
         }
         function diagBestHtml(squads) {
           var rec = diagBestRecommend(squads);
           var html = '<h4 class="diag-sec-h">番外編：最強の推奨部隊</h4>'
-            + '<p class="ace-empty" style="margin:0">部隊を分けず、登録済みの所持カード' + rec.ownedCount + '枚を1部隊に寄せた場合の最強案です。タイプ別に最大4つまで出します。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
+            + '<p class="ace-empty" style="margin:0">部隊を分けず、登録済みの所持カード' + rec.ownedCount + '枚を1部隊に寄せた場合の最強案です。タイプ別に最大4つまで出します。各案を開くと、各部隊診断と同じ形で一言・強み・弱点・育て方順・次に取る候補まで見られます。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
           if (!rec.proposals.length) {
             return html + '<p class="ace-empty">登録済みカードが足りないため、最強案は作れませんでした。「自分の部隊アップ」でチーム画面を送ると出せるようになります。</p>';
           }
+          /* 4案の比較1行（平井さん 2026-12-20）: 開く前に違いが分かるよう冒頭に置く */
+          html += '<p class="ace-empty" style="margin:8px 0 0"><b>4案の比較：</b>' + rec.proposals.map(function (r, i) {
+            return '案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万（エース' + escHtml(shortName(r.ace.name))
+              + (r.sameSquad >= 0 ? '・第' + (r.sameSquad + 1) + '部隊と同じ' : '') + '）';
+          }).join('／') + '</p>';
           html += rec.proposals.map(function (r, i) {
             var comp = { chars: r.members.map(function (c) { return c.ch; }) };
             return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万</h4>'
@@ -8112,16 +8154,9 @@ renderRecoSquads();
               + (r.sameSquad >= 0 ? '<span class="diag-best-same">第' + (r.sameSquad + 1) + '部隊と同じで良い</span>' : "")
               + '<div class="diag-all-acc diag-best-acc sub-acc closed">'
               + '<button type="button" class="sub-acc-head" aria-expanded="false">'
-              + '<span class="record-acc-title">並び順・育て方順・説明を見る</span><span class="acc-mark">▾ 開く</span></button>'
+              + '<span class="record-acc-title">診断・育て方順を見る</span><span class="acc-mark">▾ 開く</span></button>'
               + '<div class="sub-acc-body">'
-              + '<p class="ace-empty" style="margin:8px 0 0">並び順：<b>' + r.members.map(function (c, pos) { return (pos + 1) + "番目 " + escHtml(shortName(c.name)); }).join(" → ") + '</b></p>'
-              + '<p class="ace-empty" style="margin:4px 0 0">編成タイプ：' + escHtml(archetype(r.members.map(function (c) { return c.info; }))) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
-              + '<p style="margin:8px 0 0;line-height:1.75;font-size:.92rem">' + diagTermHtml(diagBestExplain(r, squads)) + '</p>'
-              + '<p class="ace-empty" style="margin:10px 0 0"><b>育て方順</b>（キャラ完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げる前提です）</p>'
-              + '<ol class="diag-best-grow">' + diagBestGrowOrder(r).map(function (g) {
-                  return '<li><b class="diag-char-title">' + escHtml(shortName(g.cand.name)) + '</b>（' + fmtNum(Math.round(g.cand.ch.power || 0)) + '万・Lv' + (g.cand.ch.lv || 0) + '・' + recoStarLabel(g.cand.stars) + '）'
-                    + diagNumHtml(g.reasons.join("。") + "。") + '</li>';
-                }).join("") + '</ol>'
+              + diagBestDiagHtml(r, squads)
               + '</div></div></div>';
           }).join("");
           return html;
