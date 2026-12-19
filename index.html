@@ -7667,6 +7667,11 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var picked = [], usedCard = {}, perPos = {};
           swaps.forEach(function (sw) {
             if (picked.length >= 5 || usedCard[sw.cand.card]) return;
+            /* 無理に5つ出さない（平井さん 2026-12-20）: 評価アップ目安+8%以上で、
+               1位候補と比べても見劣りしない（1位の評価アップ幅の4割以上）候補だけ出す。
+               該当が少なければ少ないまま、無ければ出さない。 */
+            if (sw.delta / Math.max(1, Math.abs(baseScore)) * 100 < 8) return;
+            if (swaps.length && sw.delta < swaps[0].delta * 0.4) return;
             if ((perPos[sw.pos] || 0) >= 2) return;
             usedCard[sw.cand.card] = 1;
             perPos[sw.pos] = (perPos[sw.pos] || 0) + 1;
@@ -8282,7 +8287,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                   + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
               }).join("");
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">この案を組んだ後、新しく取るならこの順です。カードDBの全キャラを1人ずつ入れ替えて評価した上位で、エース（部隊内最強）は交換対象から外しています。</p>';
+            + '<p class="ace-empty" style="margin:0 0 4px">この案を組んだ後、新しく取るならこの順です。カードDBの全キャラを1人ずつ入れ替えて評価し、評価アップ目安<strong class="diag-key">+8%以上</strong>で1位と比べても見劣りしない候補だけを出します（無理に5つは出しません）。エース（部隊内最強）は交換対象から外しています。</p>';
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
@@ -8461,7 +8466,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                   + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
               }).join("");
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">カードDBの全キャラを1人ずつ入れ替えて評価した上位です。エース（部隊内最強）は交換対象から外しています。</p>';
+            + '<p class="ace-empty" style="margin:0 0 4px">カードDBの全キャラを1人ずつ入れ替えて評価し、評価アップ目安<strong class="diag-key">+8%以上</strong>で1位と比べても見劣りしない候補だけを出します（無理に5つは出しません）。エース（部隊内最強）は交換対象から外しています。</p>';
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
