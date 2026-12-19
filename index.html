@@ -8236,5 +8236,115 @@ renderRecoSquads();
       }
     })();
     </script>
+<script>
+/* 選択状態の保持（平井さん 2026-12-19）: ↻更新ボタン／自動リロード／ブラウザ更新のあとも、
+   選んでいた名前・部隊・攻め守り・属性・キャラ等が戻るようにする。
+   おみくじ・参拝記録（paranoize-shrine-v1）やタブ・スクロール位置の既存保持とは別に、
+   フォーム部品（select/input）と切替ボタンの選択を端末に保存し、更新時だけ復元する。
+   通常の新規オープンでは復元しない（勝負予想・診断名の既存保持は従来どおり）。 */
+(function () {
+  var KEY = "shrineSelectStateV1";
+  var TOGGLES = ["data-pred-side", "data-rev-side", "data-fwd-event", "data-timer-star",
+    "data-ace-attr", "data-ace-char", "data-combo-attr", "data-combo-char",
+    "data-reco-attr", "data-reco-char", "data-reco-star",
+    "data-chie-tab", "data-chie-sub", "data-diag-mode", "data-diag-squad", "data-tier-char"];
+  var state = { forms: {}, toggles: {} };
+  try {
+    var raw = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (raw && typeof raw === "object") {
+      if (raw.forms) state.forms = raw.forms;
+      if (raw.toggles) state.toggles = raw.toggles;
+    }
+  } catch (e) {}
+  function saveState() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function isForm(el) {
+    return el && el.id && (el.tagName === "SELECT" || el.tagName === "TEXTAREA" ||
+      (el.tagName === "INPUT" && el.type !== "file" && el.type !== "button" && el.type !== "submit"));
+  }
+  function recordForm(el) {
+    if (!isForm(el)) return;
+    state.forms[el.id] = { v: el.value, c: el.type === "checkbox" || el.type === "radio" ? !!el.checked : undefined };
+    saveState();
+  }
+  document.addEventListener("change", function (e) { recordForm(e.target); }, true);
+  document.addEventListener("input", function (e) { recordForm(e.target); }, true);
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!b) return;
+    for (var i = 0; i < TOGGLES.length; i++) {
+      if (b.hasAttribute(TOGGLES[i])) {
+        state.toggles[TOGGLES[i]] = b.getAttribute(TOGGLES[i]);
+        saveState();
+        return;
+      }
+    }
+  }, true);
+  window.addEventListener("pagehide", function () {
+    document.querySelectorAll("select[id],input[id],textarea[id]").forEach(recordForm);
+  });
+
+  /* 復元は更新時だけ: ↻／自動リロードはURLに ?v= が付き、ブラウザ更新は navigation type=reload */
+  var isRefresh = false;
+  try {
+    if (new URLSearchParams(location.search).get("v")) isRefresh = true;
+    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (nav && nav.type === "reload") isRefresh = true;
+  } catch (e) {}
+  if (!isRefresh) return;
+
+  var doneForms = {}, doneToggles = {}, tries = 0;
+  function restoreOnce() {
+    tries++;
+    /* フォーム: 選択肢が後から入るselectは、入るまで待ってから値を戻しchangeを流す
+       （敵ギルド→敵名前→戦力のように連動するものはDOM順に処理される） */
+    document.querySelectorAll("select[id],input[id],textarea[id]").forEach(function (el) {
+      if (doneForms[el.id] || !isForm(el)) return;
+      var s = state.forms[el.id];
+      if (!s) { doneForms[el.id] = true; return; }
+      if (el.tagName === "SELECT") {
+        var has = false;
+        for (var i = 0; i < el.options.length; i++) if (el.options[i].value === s.v) { has = true; break; }
+        if (!has) return; /* 選択肢がまだ無い／もう無い場合は次回に回す */
+        if (el.value !== s.v) {
+          el.value = s.v;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        doneForms[el.id] = true;
+      } else if (el.type === "checkbox" || el.type === "radio") {
+        if (el.checked !== !!s.c) {
+          el.checked = !!s.c;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        doneForms[el.id] = true;
+      } else {
+        if (el.value !== s.v) {
+          el.value = s.v;
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          if (el.type !== "range") el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        doneForms[el.id] = true;
+      }
+    });
+    /* 切替ボタン: 属性→キャラのように後から現れるものは現れた時点で1回だけ押す。
+       既に選択済み（active/is-active/aria-expanded=true）のものは押さない（トグルで閉じないため） */
+    TOGGLES.forEach(function (attr) {
+      if (doneToggles[attr]) return;
+      var v = state.toggles[attr];
+      if (v === undefined || v === null) { doneToggles[attr] = true; return; }
+      var b = document.querySelector("button[" + attr + '="' + String(v).replace(/"/g, '\\"') + '"]');
+      if (!b) return;
+      doneToggles[attr] = true;
+      if (b.classList.contains("active") || b.classList.contains("is-active") ||
+          b.getAttribute("aria-expanded") === "true") return;
+      b.click();
+    });
+    var pending = TOGGLES.some(function (a) { return !doneToggles[a]; });
+    if ((pending || tries < 8) && tries < 75) setTimeout(restoreOnce, 400);
+  }
+  setTimeout(restoreOnce, 300);
+})();
+</script>
 </body>
 </html>
