@@ -430,7 +430,7 @@
       .combo-rank-icon { float: left; width: 52px; height: 64px; margin: 0 12px 6px 0; object-fit: cover; object-position: top center; border-radius: 8px; background: rgba(120, 84, 50, .12); }
       .combo-rank-head { display: block; line-height: 1.55; }
       .combo-rank-no { font-weight: 900; color: #b3543f; font-size: 1.05rem; margin-right: 8px; }
-      .combo-rank-name { font-weight: 900; font-size: 1.06em; color: #b3543f; }
+      .combo-rank-name { font-weight: 900; font-size: 1.06em; color: var(--ink); }
       .combo-rank-meta { display: block; margin-top: 2px; font-size: .82rem; color: var(--ink-soft); }
       .combo-rank-why { margin: 8px 0 0; font-size: .88rem; line-height: 1.75; }
       .combo-bar { height: 6px; border-radius: 999px; background: rgba(120, 84, 50, .15); margin-top: 8px; overflow: hidden; }
@@ -457,16 +457,30 @@
       /* 各タイトルも見やすく（平井さん 2026-12-19）: ハイライト（背景・マーカー）は使わず、
          見出しは左バー＋大きめ太字・色、キャラ名は太字・色だけにする（同日修正: やりすぎ） */
       .diag-sec-h { margin: 20px 0 8px; padding: 2px 10px; font-size: 1.1rem; font-weight: 900; letter-spacing: .02em; color: #b3543f; border-left: 5px solid #b3543f; }
-      .diag-char-title { font-size: 1.06em; font-weight: 900; color: #b3543f; }
+      .diag-char-title { font-size: 1.06em; font-weight: 900; color: var(--ink); }
       .diag-list { margin: 0; padding-left: 1.2em; font-size: .92rem; line-height: 1.75; }
       /* 強調はハイライトなしで、対象の単語・フレーズだけ太字・色にする（平井さん 2026-12-19修正）。
          注意文そのものを目立たせると本文より注意書きが目立つため、注意文は通常表示にし、
          上げるべきステータス名など「対象になっている内容の言葉」だけを .diag-key で目立たせる */
-      .diag-key { font-weight: 900; color: #b3543f; }
+      /* 色の役割を差別化（平井さん 2026-12-19承認の逆提案）:
+         キャラ名=本文色（暗表示では白）太字／上げるステータス=金色太字／
+         上げてはいけないステータス=赤太字／見出し=従来の朱色。同じ色で全部塗らない */
+      .diag-key { font-weight: 900; color: #a87b12; }
+      .diag-ng { font-weight: 900; color: #c0392b; }
       @media (prefers-color-scheme: dark) {
-        .diag-key, .diag-char-title, .combo-rank-name, .diag-sec-h { color: #e08a6d; }
-        .diag-sec-h { border-left-color: #e08a6d; }
+        .diag-sec-h { color: #e08a6d; border-left-color: #e08a6d; }
+        .diag-key { color: #e9c46a; }
+        .diag-ng { color: #ff8a7a; }
       }
+      /* 秘石は1キャラ1カード: アイコン左・結論1行を先に・理由は下に短く。
+         文章の壁にしない（平井さん 2026-12-19） */
+      .hiseki-card { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--bg); overflow: hidden; }
+      .hiseki-icon { float: left; width: 52px; height: 64px; margin: 0 12px 6px 0; object-fit: cover; object-position: top center; border-radius: 8px; background: rgba(120, 84, 50, .12); }
+      .hiseki-head { display: block; line-height: 1.55; }
+      .hiseki-meta { display: block; margin-top: 2px; font-size: .82rem; color: var(--ink-soft); }
+      .hiseki-concl { margin: 8px 0 0; font-size: .98rem; font-weight: 800; line-height: 1.6; }
+      .hiseki-why { margin: 6px 0 0; font-size: .88rem; line-height: 1.75; color: var(--ink-soft); }
+      .hiseki-caution { margin: 6px 0 0; font-size: .85rem; line-height: 1.7; }
       .diag-disclaimer { margin-top: 16px; padding: 12px 14px; border: 1.5px dashed #b3543f; border-radius: 12px; background: rgba(179,84,63,.07); font-size: .88rem; line-height: 1.75; font-weight: 700; }
       /* 各部隊診断／全部隊推奨タブ（平井さん 2026-12-19） */
       .diag-mode-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
@@ -7186,7 +7200,7 @@ renderRecoSquads();
              指摘: 特殊アタッカーの龍に物理を上げればいいとミスリードする文にしない）。
              カード未特定で攻撃種が分からない枠だけは断定せず、その旨を書く。 */
           var hiseki = cands.map(function (c) {
-            var f = c.flags, share = (c.ch.power || 0) / totalPow, text;
+            var f = c.flags, share = (c.ch.power || 0) / totalPow, text, concl;
             var atk = (c.attackType === "物理" || c.attackType === "特殊") ? c.attackType : null;
             var atkStats = atk === "特殊" ? "気力・特攻" : "筋力・物攻";
             var wrongAtk = atk === "特殊" ? "物理" : "特殊";
@@ -7199,26 +7213,33 @@ renderRecoSquads();
               ? "このキャラは" + atk + "攻撃です。火力を上げるなら" + atkStats + "だけが効きます。"
               : "この枠はカードが未特定で攻撃種が分からないため、火力用の秘石は断定しません。カードが特定できてから攻撃種に合う方だけを選んでください。";
             var cautionHtml = atk
-              ? '⚠️ <strong class="diag-key">' + escHtml(wrongStats + "（" + wrongAtk + "攻撃用）") + "</strong>を上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。"
-              : '⚠️ <strong class="diag-key">逆の攻撃種</strong>のステータスを上げてもダメージは上がらず、見せかけの戦力数字が上がるだけで意味がありません。';
+              ? '⚠️ <strong class="diag-ng">' + escHtml(wrongStats + "（" + wrongAtk + "攻撃用）") + "</strong>を上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。"
+              : '⚠️ <strong class="diag-ng">逆の攻撃種</strong>のステータスを上げてもダメージは上がらず、見せかけの戦力数字が上がるだけで意味がありません。';
             if (f.guard) {
-              text = "タンク（かばい役）なので守備用の秘石がおすすめです。HP・物防・特防を中心に、体力・知力で底上げすると、かばった分だけ長く立っていられます。火力用の秘石が付いていたら、守備用への変更を検討してください。" + atkNote;
+              concl = "守備用：HP・物防・特防を中心に";
+              text = "タンク（かばい役）は、かばった分だけ長く立つことが仕事です。体力・知力で底上げし、火力用が付いていたら守備用への変更を検討してください。" + atkNote;
             } else if (f.cleanse || f.heal || f.flip) {
-              text = "支援・要の役割（" + c.role + "）なので、まず生き残るための秘石がおすすめです。HP・体力・知力を中心に、相手の攻撃種に合う物防・特防を足すと、浄化・回復・再行動付与を最後まで回せます。" + atkNote;
+              concl = "生存寄り：HP・体力・知力を中心に";
+              text = "支援・要の役割（" + c.role + "）は、生き残って最後まで回すことが仕事です。相手の攻撃種に合う物防・特防を足してください。" + atkNote;
             } else if ((f.poison && !f.eater) || (f.sleep && !f.dream)) {
-              text = "状態異常を撒く役なので、撒き切るまで生き残る秘石がおすすめです。HP・体力・知力の生存寄りを基本にしてください。" + atkNote;
+              concl = "生存寄り：HP・体力・知力を中心に";
+              text = "状態異常を撒く役は、撒き切るまで生き残ることが仕事です。" + atkNote;
             } else if (f.eater || f.dream || f.serial || f.aoe || c === ace) {
+              concl = atk ? "攻撃寄り：" + atkStats + "を中心に" : "攻撃寄り（攻撃種が未特定）";
               text = atk
-                ? "火力で落とす役なので攻撃寄りの秘石がおすすめです。このキャラは" + atk + "攻撃です。攻撃力を中心に、" + atkStats + "を回してください。行動前に落とされるようなら、耐久を1枠回してください。"
-                : "火力で落とす役なので攻撃寄りの秘石がおすすめです。" + atkNote + "行動前に落とされるようなら、耐久を1枠回してください。";
+                ? "火力で落とす役です。このキャラは" + atk + "攻撃なので、攻撃力を中心に" + atkStats + "を回してください。行動前に落とされるようなら、耐久を1枠回してください。"
+                : "火力で落とす役です。" + atkNote + "行動前に落とされるようなら、耐久を1枠回してください。";
             } else if (f.reverse || f.survivor || f.lone || f.konjo) {
-              text = "生き残ってから強くなる型なので、HPを多めにした防御寄りの秘石がおすすめです。HP・体力・知力を中心にすると、根性・逆境・後半の切り札まで届きやすくなります。" + atkNote;
+              concl = "防御寄り：HP・体力・知力を中心に";
+              text = "生き残ってから強くなる型なので、根性・逆境・後半の切り札まで届く耐久が要ります。" + atkNote;
             } else if ((f.revenge || f.entry) && share < 0.05) {
-              text = "入場・遺志などで仕事をする枠なので、秘石を盛る優先度は低めです。秘石は主力へ回すのが基本で、遺志役は耐久を盛りすぎると倒れずに発動が遅れる場合もあります。" + atkNote;
+              concl = "優先度低め：秘石は主力へ";
+              text = "入場・遺志で仕事をする枠です。遺志役は耐久を盛りすぎると倒れずに発動が遅れる場合もあります。" + atkNote;
             } else {
-              text = "役割（" + c.role + "）に合わせて、生存が要るならHP・体力・知力を中心にするのがおすすめです。" + atkNote;
+              concl = "生存寄り：HP・体力・知力を中心に";
+              text = "役割（" + c.role + "）に合わせ、まず生き残る形が基本です。" + atkNote;
             }
-            return { cand: c, text: text, cautionHtml: cautionHtml };
+            return { cand: c, concl: concl, text: text, cautionHtml: cautionHtml };
           });
 
           return { cands: cands, ace: ace, type: archetype(infos), strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked, orderAdvice: orderAdvice, hiseki: hiseki };
@@ -7498,11 +7519,16 @@ renderRecoSquads();
           }
           /* 秘石の役割別推奨（平井さん 2026-12-19） */
           html += '<h4 class="diag-sec-h">秘石の推奨（役割別・攻撃種別）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">キャラごとに役割が違うので、秘石も<strong class="diag-key">役割に合わせる</strong>のがおすすめです（例：タンクなら<strong class="diag-key">守備用</strong>の秘石）。<strong class="diag-key">攻撃種（物理／特殊）</strong>はカードごとに決まっているので、各キャラの下にそのキャラの攻撃種を明記しています。⚠️ <strong class="diag-key">逆の攻撃種</strong>のステータスを上げてもダメージは1mmも上がらず、見せかけの戦力数字が上がるだけで意味がありません。種類を変えるだけでなく、<strong class="diag-key">秘石レベル</strong>も上げる必要があります。まずは<strong class="diag-key">エースと要のキャラ</strong>から優先して上げてください。今の付け方は編成データだけでは分からないため、メモリー詳細などのスクショをもらえれば「これに変更した方が良い」まで具体的に見られます。</p>'
-            + '<ul class="diag-list">'
+            + '<p class="ace-empty" style="margin:0 0 4px">結論は各カードの太字1行です。<strong class="diag-key">金色</strong>が上げるステータス、<strong class="diag-ng">赤色</strong>が上げても意味のないステータスです。種類だけでなく<strong class="diag-key">秘石レベル</strong>も上げ、まずはエースと要からどうぞ。今の付け方は編成データだけでは分からないため、メモリー詳細などのスクショをもらえれば「これに変更した方が良い」まで具体的に見られます。</p>'
             + diag.hiseki.map(function (h) {
-                return '<li><b class="diag-char-title">' + (h.cand.pos + 1) + '番目 ' + escHtml(shortName(h.cand.name)) + '</b>（' + escHtml(h.cand.role) + (h.cand.attackType ? '／<strong class="diag-key">' + escHtml(h.cand.attackType) + '攻撃</strong>' : '') + '）：' + diagKeyHtml(h.text) + ' ' + h.cautionHtml + '</li>';
-              }).join("") + '</ul>';
+                var c = h.cand;
+                return '<div class="hiseki-card">' + charIconHtml(c.card, "hiseki-icon")
+                  + '<span class="hiseki-head"><b class="diag-char-title">' + (c.pos + 1) + '番目 ' + escHtml(shortName(c.name)) + '</b>'
+                  + '<span class="hiseki-meta">' + escHtml(c.role) + (c.attackType ? '／' + escHtml(c.attackType) + '攻撃' : '／攻撃種未特定') + '</span></span>'
+                  + '<p class="hiseki-concl">' + diagKeyHtml(h.concl) + '</p>'
+                  + '<p class="hiseki-why">' + diagKeyHtml(h.text) + '</p>'
+                  + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
+              }).join("");
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
             + '<p class="ace-empty" style="margin:0 0 4px">カードDBの全キャラを1人ずつ入れ替えて評価した上位です。エース（部隊内最強）は交換対象から外しています。</p>';
           if (diag.swaps.length) {
