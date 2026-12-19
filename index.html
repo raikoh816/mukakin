@@ -525,6 +525,10 @@
       .diag-all-acc .sub-acc-body { margin-top: 0; }
       .diag-all-acc .record-acc-title { font-size: .92rem; }
       /* 番外編：最強の推奨部隊（平井さん 2026-12-20） */
+      /* 部隊ボタンの末尾（第4部隊まででも第10部隊でも、その次）に置くタグ。
+         診断結果を開かなくても番外編があると分かるようにする（平井さん 2026-12-20） */
+      .diag-squads .diag-best-tag { border-color: #a87b12; color: #a87b12; font-weight: 900; }
+      .diag-squads .diag-best-tag.active { background: #a87b12; border-color: #a87b12; color: #fff; }
       .diag-best-same { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 1.5px solid #c8ab63; border-radius: 999px; font-size: .85rem; font-weight: 900; color: #a87b12; }
       .diag-best-grow { margin: 6px 0 0; padding-left: 1.4em; font-size: .92rem; line-height: 1.75; }
       .diag-best-grow li { margin-top: 4px; }
@@ -1436,7 +1440,7 @@
             <div class="sub-acc-body tips-card" style="margin-top:6px">
               <p>自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。</p>
               <p>「全部隊推奨」タブでは、登録済みの所持カードだけで第1〜第4部隊（第5部隊以降の登録があればそれも）の推奨編成をまとめて出します。</p>
-              <p>各部隊診断の番外編「最強の推奨部隊」では、部隊を分けず所持カードを1部隊に寄せた場合の最強案を、タイプ別に最大4つまで育て方順付きで出します。今ある部隊と同じ組み合わせなら「第○部隊と同じで良い」と表示します。</p>
+              <p>各部隊診断で部隊ボタンの最後にある「番外編 最強部隊」を押すと開く番外編「最強の推奨部隊」では、部隊を分けず所持カードを1部隊に寄せた場合の最強案を、タイプ別に最大4つまで育て方順付きで出します。今ある部隊と同じ組み合わせなら「第○部隊と同じで良い」と表示します。</p>
               <p>診断結果は、名前・部隊を選んだ下の「診断結果を見る」から開いてください。</p>
             </div>
           </div>
@@ -7374,7 +7378,7 @@ renderRecoSquads();
            交換案はカードDB全カードを1人ずつ入れ替えて、りふぁ(AI)推奨部隊と同じ
            スコア（キースキルの噛み合い・役割カバー・属性・並び順）で評価した上位。
            エース（部隊内最強）は交換対象から外す。編成データ更新で自動追随する。 */
-        var diagMemberSel = "", diagSquadIdx = -1, diagMode = "squad";
+        var diagMemberSel = "", diagSquadIdx = -1, diagMode = "squad", diagBestSel = false;
         try { diagMemberSel = localStorage.getItem("shrineDiagMember") || ""; } catch (e) {}
         try { if (localStorage.getItem("shrineDiagMode") === "all") diagMode = "all"; } catch (e) {}
         /* 診断結果アコーディオン: デフォルト閉じ・開状態は保存しない。
@@ -7392,6 +7396,24 @@ renderRecoSquads();
             var mark = head.querySelector(".acc-mark");
             if (mark) mark.textContent = diagResultOpen ? "▴ 閉じる" : "▾ 開く";
           }
+        }
+        /* 診断結果アコーディオンを開く（番外編タグを押した時に、にょーんと表示する）。
+           既に開いている時は、切り替え前の高さから新しい高さへ伸び縮みさせる */
+        function diagResultOpenAnimate(prevHeight) {
+          var box = document.getElementById("diagResultAcc");
+          if (!box) return;
+          var head = document.getElementById("diagResultHead");
+          var body = box.querySelector(".sub-acc-body");
+          diagResultOpen = true;
+          if (head) {
+            head.setAttribute("aria-expanded", "true");
+            var mark = head.querySelector(".acc-mark");
+            if (mark) mark.textContent = "▴ 閉じる";
+          }
+          if (!body) { box.classList.remove("closed"); return; }
+          if (prevHeight && !box.classList.contains("closed")) body.style.height = prevHeight + "px";
+          box._accClosing = false;
+          accAnimate(body, true, function (v) { box.classList.toggle("closed", !v); });
         }
         /* 動的描画アコーディオンの開閉（にょーん・初期閉じ・開状態は保存しない） */
         function diagBindAccordions(root, selector) {
@@ -8136,6 +8158,7 @@ renderRecoSquads();
             squadsEl.querySelectorAll("[data-diag-mode]").forEach(function (btn) {
               btn.addEventListener("click", function () {
                 diagMode = btn.getAttribute("data-diag-mode");
+                diagBestSel = false;
                 try { localStorage.setItem("shrineDiagMode", diagMode); } catch (e) {}
                 renderDiagSquads();
               });
@@ -8149,22 +8172,48 @@ renderRecoSquads();
             diagSquadIdx = 0;
             squads.forEach(function (sq, i) { if ((sq.total || 0) > (squads[diagSquadIdx].total || 0)) diagSquadIdx = i; });
           }
+          /* 番外編タグは部隊ボタンの末尾に付ける（平井さん 2026-12-20）:
+             第4部隊まででも第10部隊でも、その次に「番外編 最強部隊」が来る。
+             data-diag-squad="best" にすることで、更新時の選択状態復元でも
+             部隊選択と排他に復元される */
           squadsEl.innerHTML = modeTabsHtml + '<div class="diag-squads" style="margin:0">' + squads.map(function (sq, i) {
-            return '<button type="button" class="ace-attr-btn' + (i === diagSquadIdx ? " active" : "") + '" data-diag-squad="' + i + '">第' + (i + 1) + '部隊 ' + fmtNum(sq.total || 0) + '万</button>';
-          }).join("") + '</div>';
+            return '<button type="button" class="ace-attr-btn' + (!diagBestSel && i === diagSquadIdx ? " active" : "") + '" data-diag-squad="' + i + '">第' + (i + 1) + '部隊 ' + fmtNum(sq.total || 0) + '万</button>';
+          }).join("")
+            + '<button type="button" class="ace-attr-btn diag-best-tag' + (diagBestSel ? " active" : "") + '" data-diag-squad="best" aria-expanded="' + (diagBestSel && diagResultOpen ? "true" : "false") + '">番外編 最強部隊</button>'
+            + '</div>';
           squadsEl.querySelectorAll("[data-diag-mode]").forEach(function (btn) {
             btn.addEventListener("click", function () {
               diagMode = btn.getAttribute("data-diag-mode");
+              diagBestSel = false;
               try { localStorage.setItem("shrineDiagMode", diagMode); } catch (e) {}
               renderDiagSquads();
             });
           });
           squadsEl.querySelectorAll("[data-diag-squad]").forEach(function (btn) {
             btn.addEventListener("click", function () {
-              diagSquadIdx = Number(btn.getAttribute("data-diag-squad"));
+              var v = btn.getAttribute("data-diag-squad");
+              if (v === "best") {
+                /* 番外編タグ: 結果アコーディオンをにょーんと開いて表示する */
+                var box = document.getElementById("diagResultAcc");
+                var body = box ? box.querySelector(".sub-acc-body") : null;
+                var prevHeight = (diagResultOpen && body) ? body.getBoundingClientRect().height : 0;
+                diagBestSel = true;
+                renderDiagSquads();
+                diagResultOpenAnimate(prevHeight);
+                if (box) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                return;
+              }
+              diagBestSel = false;
+              diagSquadIdx = Number(v);
               renderDiagSquads();
             });
           });
+          if (diagBestSel) {
+            diagResultSync("番外編 最強部隊を見る");
+            detailEl.innerHTML = diagBestHtml(squads);
+            diagBindAccordions(detailEl, ".diag-best-acc");
+            return;
+          }
           diagResultSync("第" + (diagSquadIdx + 1) + "部隊の診断結果を見る");
           var comp = squads[diagSquadIdx];
           var diag = diagAnalyze(comp);
@@ -8227,8 +8276,8 @@ renderRecoSquads();
           } else {
             html += '<p class="ace-empty">今の編成は評価が高く、1人の交換で大きく良くなる候補は見当たりませんでした。</p>';
           }
-          /* 番外編：最強の推奨部隊（平井さん 2026-12-20） */
-          html += diagBestHtml(squads);
+          /* 番外編は部隊ボタン末尾のタグから開く（平井さん 2026-12-20）。
+             診断結果の末尾に重ねて出さない */
           /* キャラ詳細3枚の任意案内（平井さん 2026-12-19）: 全キャラ分は負担が大きいので
              エース1人分だけを案内する。装備個別・私物・潜在能力・覚醒画面は不足時だけ。
              「次の3枚を追加で」の追加先が分かりづらいとの指摘で、案内直下に
@@ -8260,6 +8309,7 @@ renderRecoSquads();
           sel.addEventListener("change", function () {
             diagMemberSel = sel.value;
             diagSquadIdx = -1;
+            diagBestSel = false;
             try { localStorage.setItem("shrineDiagMember", diagMemberSel); } catch (e) {}
             renderDiagSquads();
             var d = document.getElementById("diagResultAcc");
