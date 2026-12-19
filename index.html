@@ -535,7 +535,9 @@
       .tier-char-frame.attr-light { border-color: #d9a441; }
       .tier-char.active .tier-char-frame { outline: 3px solid #b3543f; outline-offset: 1px; }
       .tier-char-icon { width: 100%; height: 100%; display: block; object-fit: cover; object-position: top center; }
-      .tier-char-name { display: block; margin-top: 3px; font-size: .66rem; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+      .tier-char-name { display: block; width: 100%; margin-top: 4px; text-align: center; }
+      .tier-char-name-main { display: block; font-size: .68rem; font-weight: 900; line-height: 1.3; letter-spacing: -.02em; white-space: nowrap; }
+      .tier-char-name-sub { display: block; margin-top: 1px; font-size: .58rem; font-weight: 700; line-height: 1.35; color: var(--ink-soft); overflow-wrap: anywhere; text-wrap: balance; }
       .tier-detail { grid-column: 1 / -1; border: 1.5px solid #b3543f; border-radius: 12px; padding: 12px 14px; background: rgba(179,84,63,.05); overflow: hidden; }
       .tier-detail-icon { float: left; width: 52px; height: 64px; margin: 0 12px 6px 0; object-fit: cover; object-position: top center; border-radius: 8px; background: rgba(120,84,50,.12); }
       .tier-detail-name { display: block; font-size: 1.02rem; font-weight: 900; line-height: 1.5; color: var(--ink); }
@@ -7830,9 +7832,12 @@ renderRecoSquads();
             el.innerHTML = TIER_GROUPS.map(function (group) {
               var chars = group.items.map(function (item) {
                 var active = openCard === item.card;
+                var nameParts = item.name.split("「");
+                var nameMain = nameParts[0];
+                var nameSub = nameParts.length > 1 ? "「" + nameParts.slice(1).join("「") : "";
                 return '<button type="button" class="tier-char' + (active ? " active" : "") + '" data-tier-char="' + escHtml(item.card) + '" data-tier-name="' + escHtml(item.name) + '" data-tier-tier="' + escHtml(group.tier) + '" aria-expanded="' + (active ? "true" : "false") + '" aria-label="' + escHtml(item.name) + '（' + escHtml(group.tier) + '帯）の理由を見る">'
                   + '<span class="tier-char-frame ' + escHtml(item.attrCls) + '"><img class="tier-char-icon" data-char-icon="' + escHtml(item.card) + '" alt="" loading="lazy" decoding="async" draggable="false"></span>'
-                  + '<span class="tier-char-name">' + escHtml(item.name) + '</span></button>';
+                  + '<span class="tier-char-name"><span class="tier-char-name-main">' + escHtml(nameMain) + '</span>' + (nameSub ? '<span class="tier-char-name-sub">' + escHtml(nameSub) + '</span>' : "") + '</span></button>';
               }).join("");
               var detail = "";
               group.items.forEach(function (item) { if (openCard === item.card) detail = detailHtml(group, item); });
