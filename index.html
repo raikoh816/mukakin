@@ -1990,18 +1990,43 @@
            apply(open) は表示クラス（closed/open）の付け外し。開く時は先に付け、
            閉じる時は縮み終わってから外す。連打時は途中の高さから向きを変える。 */
         var accReducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        function accClearInline(body) {
+          body.classList.remove("acc-anim");
+          body.style.transition = ""; body.style.height = ""; body.style.opacity = "";
+          var orig = body._accOrig;
+          body.style.marginTop = orig ? orig.marginTop : "";
+          body.style.marginBottom = orig ? orig.marginBottom : "";
+          body.style.paddingTop = orig ? orig.paddingTop : "";
+          body.style.paddingBottom = orig ? orig.paddingBottom : "";
+          body._accOrig = null;
+        }
         function accAnimate(body, open, apply) {
           if (!body) { apply(open); return; }
+          /* 内側のアコーディオンを開閉する時、外側が固定高さのまま残っていると
+             中身がはみ出して次のセクションに重なる（2026-12-20 番外編で発生）。
+             祖先のアニメーションは打ち切って高さを自動に戻す。 */
+          var anc = body.parentElement;
+          while (anc) {
+            if (anc.classList && anc.classList.contains("acc-anim")) {
+              anc._accToken = (anc._accToken || 0) + 1;
+              accClearInline(anc);
+            }
+            anc = anc.parentElement;
+          }
           var token = (body._accToken || 0) + 1;
           body._accToken = token;
-          if (accReducedMotion) { apply(open); return; }
+          if (accReducedMotion) { apply(open); accClearInline(body); return; }
           var cs = window.getComputedStyle(body);
           var wasVisible = cs.display !== "none";
           if (open) apply(true);
           var fromH = body._accFromH != null ? body._accFromH : (wasVisible ? body.getBoundingClientRect().height : 0);
           body._accFromH = null;
+          /* 切り替え前の固定高さが残っていると scrollHeight がその高さ以上に
+             ならず、差が小さいと判定されて固定高さが残り続ける。
+             測る前にいったん自動に戻して本来の高さを測る。 */
+          if (open) { body.style.height = ""; }
           var toH = open ? body.scrollHeight : 0;
-          if (Math.abs(toH - fromH) < 2) { apply(open); return; }
+          if (Math.abs(toH - fromH) < 2) { apply(open); accClearInline(body); return; }
           var orig = body._accOrig || (body._accOrig = {
             marginTop: body.style.marginTop, marginBottom: body.style.marginBottom,
             paddingTop: body.style.paddingTop, paddingBottom: body.style.paddingBottom
@@ -2028,11 +2053,7 @@
           setTimeout(function () {
             if (body._accToken !== token) return;
             if (!open) apply(false);
-            body.classList.remove("acc-anim");
-            body.style.transition = ""; body.style.height = ""; body.style.opacity = "";
-            body.style.marginTop = orig.marginTop; body.style.marginBottom = orig.marginBottom;
-            body.style.paddingTop = orig.paddingTop; body.style.paddingBottom = orig.paddingBottom;
-            body._accOrig = null;
+            accClearInline(body);
           }, dur + 30);
         }
 
