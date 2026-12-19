@@ -479,6 +479,10 @@
       .diag-swap-lineup .ace-thumb.is-new .ace-thumb-frame { outline: 2.5px solid #d9a441; outline-offset: 1px; box-shadow: 0 0 0 4px rgba(217,164,65,.22); }
       .diag-swap-lineup .ace-thumb.is-new .ace-thumb-power { color: #a87b12; }
       .diag-swap-order { margin: 8px 0 0; font-size: .84rem; line-height: 1.7; color: var(--ink-soft); }
+      /* 交換候補を全部取った場合の理想部隊（平井さん 2026-12-20） */
+      .diag-all-taken { border: 2px solid #d9a441; background: rgba(217,164,65,.07); }
+      .diag-all-taken-h { font-size: 1.02rem; font-weight: 900; color: var(--ink); }
+      .diag-all-taken .diag-swap-lineup { border-top: none; margin-top: 4px; padding-top: 4px; }
       .combo-bar { height: 6px; border-radius: 999px; background: rgba(120, 84, 50, .15); margin-top: 8px; overflow: hidden; }
       .combo-bar-fill { height: 100%; border-radius: 999px; background: #b3543f; }
       /* ---------- りふぁ(AI)推奨部隊編成 ---------- */
@@ -7792,18 +7796,57 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           else summaryNext = "今の形を維持して、エースの戦力を伸ばすことです。";
           var summary = { win: summaryWin, next: summaryNext };
 
-          return { cands: cands, ace: ace, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked, orderAdvice: orderAdvice, hiseki: hiseki };
+          /* 交換候補を全部取った場合の理想部隊（平井さん 2026-12-20）:
+             候補全員＋エースは必ず入れ、残り枠は今のメンバーから一番噛み合う組み合わせを選び、
+             並び順は全順列評価。候補は1人ずつ評価した上位なので、全部入れると役割が重なる
+             場合もあるが、その前提で一番良い形を出す。 */
+          var allTaken = null;
+          if (picked.length >= 2 && ace) {
+            var fixed = [ace].concat(picked.map(function (sw) { return sw.placed; }));
+            var others = cands.filter(function (c) { return c !== ace; });
+            var need = Math.max(0, Math.min(6, fixed.length + others.length) - fixed.length);
+            var bestAll = null, bestAllScore = -1e18;
+            (function choose(start, chosen) {
+              if (chosen.length === need) {
+                var ordered = recoBestOrder(fixed.concat(chosen), ace).members;
+                var sc = diagScore(ordered);
+                if (sc > bestAllScore) { bestAllScore = sc; bestAll = ordered; }
+                return;
+              }
+              for (var i = start; i < others.length; i++) {
+                if (others.length - i < need - chosen.length) break;
+                chosen.push(others[i]); choose(i + 1, chosen); chosen.pop();
+              }
+            })(0, []);
+            if (bestAll) {
+              var newCards = {};
+              picked.forEach(function (sw) { newCards[sw.cand.card] = 1; });
+              allTaken = {
+                members: bestAll, newCards: newCards, count: picked.length,
+                names: picked.map(function (sw) { return shortName(sw.cand.name); }),
+                out: others.filter(function (c) { return bestAll.indexOf(c) < 0; })
+                  .map(function (c) { return shortName(c.name); }),
+                deltaPct: Math.round((bestAllScore - baseScore) / Math.max(1, Math.abs(baseScore)) * 100)
+              };
+            }
+          }
+
+          return { cands: cands, ace: ace, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
         }
         /* 交換案カードの下に出す「取った場合の理想6人並び」（平井さん 2026-12-20）。
            新規キャラは金枠＋「新規」表示で分かるようにし、想定戦力（完凸・Lv200前提の
            評価用数字）は実戦力と誤解されないよう出さない。既存メンバーは実戦力を出す。 */
         function diagSwapLineupHtml(sw) {
           var members = (sw.ideal && sw.ideal.length) ? sw.ideal : sw.trial;
+          return diagLineupHtml(members, function (m) { return m === sw.placed; },
+            '取った場合の理想の並び順（<span class="diag-swap-new-note">金枠＝新規キャラ・完凸Lv200想定</span>／前衛1〜4・控え5〜6）');
+        }
+        function diagLineupHtml(members, isNewFn, headingHtml) {
           if (!members || !members.length) return "";
           var attrCls = { "闇": "attr-dark", "緑": "attr-green", "光": "attr-light" };
           var thumbs = members.map(function (m, idx) {
             var ch = m.ch || {};
-            var isNew = (m === sw.placed) || (m.card && sw.cand && m.card === sw.cand.card && m === sw.placed);
+            var isNew = isNewFn(m);
             var meta = isNew ? "★4 <span class=\"ace-thumb-lv\">Lv200</span>"
               : ((ch.stars == null ? "" : "★" + Math.max(0, Math.min(5, ch.stars)))
                 + (ch.lv ? (ch.stars == null ? "" : " ") + '<span class="ace-thumb-lv">Lv' + escHtml(String(ch.lv)) + '</span>' : ""));
@@ -7818,12 +7861,31 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '</div>';
           }).join("");
           var orderText = members.map(function (m, i) {
-            return (i + 1) + "番目 " + escHtml(shortName(m.name)) + (m === sw.placed ? "（新規）" : "");
+            return (i + 1) + "番目 " + escHtml(shortName(m.name)) + (isNewFn(m) ? "（新規）" : "");
           }).join(" → ");
           return '<div class="diag-swap-lineup">'
-            + '<div class="diag-swap-lineup-h">取った場合の理想の並び順（<span class="diag-swap-new-note">金枠＝新規キャラ・完凸Lv200想定</span>／前衛1〜4・控え5〜6）</div>'
+            + '<div class="diag-swap-lineup-h">' + headingHtml + '</div>'
             + '<div class="ace-thumbs">' + thumbs + '</div>'
             + '<p class="diag-swap-order">' + orderText + '</p></div>';
+        }
+        /* 交換候補を全部取った場合の理想部隊カード（平井さん 2026-12-20）。
+           各部隊診断と番外編最強4案の交換案の最後に置く。 */
+        function diagAllTakenHtml(diag) {
+          var all = diag && diag.allTaken;
+          if (!all) return "";
+          var deltaText = all.deltaPct > 0
+            ? '今の部隊からの評価アップ目安 <strong class="diag-key">+' + all.deltaPct + '%</strong>です。'
+            : '評価は今の部隊と同等か、役割の重なりで伸びにくい形です。候補は1人ずつ評価した上位なので、全部入れると役割が重なる場合があります。';
+          return '<div class="combo-rank-item diag-all-taken">'
+            + '<span class="combo-rank-head"><span class="diag-all-taken-h">🏆 全部取った場合の理想部隊</span>'
+            + '<span class="combo-rank-meta">上の候補' + all.count + '人（' + escHtml(all.names.join("・")) + '）を全員入れた場合</span></span>'
+            + '<p class="combo-rank-why">候補全員とエースを入れて、残りは今のメンバーから一番噛み合う組み合わせと並び順を選んでいます。'
+            + (all.out.length ? '外れるのは' + escHtml(all.out.join("・")) + 'です。' : '')
+            + deltaText
+            + '取る・育てる順は、上の<strong class="diag-key">1位→' + all.count + '位</strong>の順がおすすめです（新規キャラは完凸・専用メモリー完凸・装備最強まで育てる前提です）。</p>'
+            + diagLineupHtml(all.members, function (m) { return !!(m.card && all.newCards[m.card]); },
+                '理想の並び順（<span class="diag-swap-new-note">金枠＝新規キャラ・完凸Lv200想定</span>／前衛1〜4・控え5〜6）')
+            + '</div>';
         }
         /* ---------- 全部隊推奨（平井さん 2026-12-19） ----------
            自分が持っているカード（登録済み編成に出ているカード）だけで推奨部隊が
@@ -8230,7 +8292,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '／' + escHtml(shortName(sw.cur.name)) + 'と交換／評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong></span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason.replace(/^\d+番目の/, "")) + '</p>'
                 + diagSwapLineupHtml(sw) + '</div>';
-            }).join("");
+            }).join("") + diagAllTakenHtml(diag);
           } else {
             html += '<p class="ace-empty">この案は評価が高く、1人の交換で大きく良くなる候補は見当たりませんでした。</p>';
           }
@@ -8409,7 +8471,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '／' + (sw.pos + 1) + '番目の' + escHtml(shortName(sw.cur.name)) + 'と交換／評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong></span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
                 + diagSwapLineupHtml(sw) + '</div>';
-            }).join("");
+            }).join("") + diagAllTakenHtml(diag);
           } else {
             html += '<p class="ace-empty">今の編成は評価が高く、1人の交換で大きく良くなる候補は見当たりませんでした。</p>';
           }
