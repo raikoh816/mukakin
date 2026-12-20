@@ -3076,9 +3076,8 @@ function simulateBattle(infosA, infosB, attackSide, stats) {
 var units = [];
 infosA.forEach(function (inf, i) { units.push(simMakeUnit(inf, 0, i)); });
 infosB.forEach(function (inf, i) { units.push(simMakeUnit(inf, 1, i)); });
-// 先行: 攻撃側の左端だけ0TU
-var first = units.filter(function (u) { return u.side === attackSide; })[0];
-if (first) first.nextTU = 0;
+// 先行: 攻撃側前衛0/10/20/30TU、守り前衛は+50で50/60/70/80TU開始（2026-12-20動画確認・校正）
+units.forEach(function (u) { if (u.side !== attackSide && u.idx < 4) u.nextTU += 50; });
 function benchOf(side) {
 return units.filter(function (u) { return u.side === side && u.alive && !u.front; });
 }
@@ -3261,8 +3260,9 @@ var skill = null;
 if (acts.length) {
 var wts = acts.map(function (s) {
 var w = 1;
-if (/EX/.test(s.name)) w = 4;
-else if (/イーター|ドリーム|シリアルキラー/.test(s.name)) w = 4;
+if (/タイムフリップ|^(浄化|解毒)$|ヒール|回復|ファーストエイド/.test(s.name)) w = 12;
+else if (/EX/.test(s.name)) w = 12;
+else if (/イーター|ドリーム|シリアルキラー|逆境/.test(s.name)) w = 12;
 if (/全体|2体/.test(s.name) && !/ドリーム/.test(s.name) &&
 foes.some(function (t) { return t.sleepUntil > now; })) w *= 0.25;
 return w;
@@ -3402,7 +3402,7 @@ var m = mult;
 if (/ドリーム/.test(name) && t.sleepUntil <= now) m = 1;
 if (/イーター/.test(name) && !t.poison) m = 1;
 if (/タイムストライク/.test(name) && t.nextTU - now >= 200) m = mult + 1;
-var actual = dealDamage(u, t, u.power * m * attrMod(u.attr, t.attr), now, targets.length === 1);
+var actual = dealDamage(u, t, u.power * m * attrMod(u.attr, t.attr), now, targets.length <= 2);
 if (skind && actual && actual.alive && simRoll(skill.prob)) applyStatus(actual, skind, now, u, skill.desc);
 });
 if (/ドレイン/.test(name)) { var dm = (skill.desc || "").match(/HPを?(\d+)%回復/); var dpct = dm ? parseInt(dm[1], 10) : 30; u.hp = Math.min(u.maxHp, u.hp + healAmt(u, dpct)); }
