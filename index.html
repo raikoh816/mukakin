@@ -570,6 +570,15 @@
       .diag-squads .diag-best-tag { border-color: #a87b12; color: #a87b12; font-weight: 900; }
       .diag-squads .diag-best-tag.active { background: #a87b12; border-color: #a87b12; color: #fff; }
       .diag-best-same { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 1.5px solid #c8ab63; border-radius: 999px; font-size: .85rem; font-weight: 900; color: #a87b12; }
+      /* 育成順の2分割（平井さん 2026-12-21）: 今の部隊を強くする順と、
+         理想部隊に残るキャラ優先を分ける。バッジは対象の言葉だけ色を付ける */
+      .diag-grow-sub-h { margin: 16px 0 4px; font-size: 1rem; font-weight: 900; color: var(--ink); }
+      .diag-grow-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1.5px solid #c8ab63; border-radius: 999px; font-size: .74rem; font-weight: 900; color: #a87b12; vertical-align: 2px; white-space: nowrap; }
+      .diag-grow-badge.is-out { border-color: #c0392b; color: #c0392b; }
+      @media (prefers-color-scheme: dark) {
+        .diag-grow-badge { color: #e9c46a; }
+        .diag-grow-badge.is-out { border-color: #ff8a7a; color: #ff8a7a; }
+      }
       .diag-best-grow { margin: 6px 0 0; padding-left: 1.4em; font-size: .92rem; line-height: 1.75; }
       .diag-best-grow li { margin-top: 4px; }
       /* 診断結果アコーディオン（平井さん 2026-12-19）: 診断は長いので、
@@ -1478,7 +1487,7 @@
               <span class="record-acc-title">説明を見る</span><span class="acc-mark">▾ 開く</span>
             </button>
             <div class="sub-acc-body tips-card" style="margin-top:6px">
-              <p>自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。</p>
+              <p>自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。次に育てるキャラは「今の部隊を強くする順」と「理想部隊に残るキャラ優先」の2つに分けて表示します。</p>
               <p>「全部隊推奨」タブでは、登録済みの所持カードだけで第1〜第4部隊（第5部隊以降の登録があればそれも）の推奨編成をまとめて出します。</p>
               <p>各部隊診断で部隊ボタンの最後にある「番外編 最強部隊」を押すと開く番外編「最強の推奨部隊」では、部隊を分けず所持カードを1部隊に寄せた場合の最強案を、タイプ別に最大4つまで育て方順付きで出します。今ある部隊と同じ組み合わせなら「第○部隊と同じで良い」と表示します。</p>
               <p>診断結果は、名前・部隊を選んだ下の「診断結果を見る」から開いてください。</p>
@@ -7627,8 +7636,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (!strengths.length) strengths.push("大きな穴は見当たりません。あとは戦力と凸数で押し切る編成です。");
           if (!weaknesses.length) weaknesses.push("目立った弱点は見当たりません。属性相性と疲労管理で勝負できる編成です。");
 
-          /* 次に育てるキャラ（部隊内） */
-          var grow = cands.map(function (c) {
+          /* 次に育てるキャラ（部隊内）。growAll は全員分の順位で、
+             理想部隊に残るキャラだけを並べ直す時に使う（平井さん 2026-12-21） */
+          var growAll = cands.map(function (c) {
             var score = 0, reasons = [];
             if (aceShare >= 0.5 && c === ace && (c.ch.lv || 0) < 200) {
               score += 100;
@@ -7656,11 +7666,11 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             }
             if (c.rarity === "SSR" && c.stars < 4) score += (4 - c.stars) * 4;
             return { cand: c, score: score, reasons: reasons.slice(0, 2) };
-          }).filter(function (g) {
+          }).sort(function (a, b) { return b.score - a.score; });
+          var grow = growAll.filter(function (g) {
             if ((g.cand.ch.power || 0) / totalPow < 0.02 && (g.cand.ch.lv || 0) < 50) return false;
             return g.score > 0 && g.reasons.length;
-          })
-            .sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
+          }).slice(0, 3);
 
           /* 次に取るべき推奨キャラ（交換案） */
           var baseScore = diagScore(cands);
@@ -7857,7 +7867,34 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             }
           }
 
-          return { cands: cands, ace: ace, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
+          /* 理想部隊に残るキャラ優先（平井さん 2026-12-21）:
+             「今の部隊を強くする順」だけだと、理想部隊では外れる人を育てろと
+             言っているように見える。交換候補を全部取った理想部隊でも残る
+             今のメンバーだけを、育成順に並べ直して別枠で出す */
+          var idealGrow = [];
+          if (allTaken) {
+            var remainKeys = {};
+            allTaken.members.forEach(function (m) {
+              if (!(m.card && allTaken.newCards[m.card])) remainKeys[m.card || m.name] = 1;
+            });
+            idealGrow = growAll.filter(function (g) {
+              return remainKeys[g.cand.card || g.cand.name] && g.score > 0 && g.reasons.length;
+            }).slice(0, 3);
+            if (!idealGrow.length) {
+              idealGrow = growAll.filter(function (g) {
+                return remainKeys[g.cand.card || g.cand.name];
+              }).slice(0, 3);
+            }
+            if (grow.length && idealGrow.length
+              && !remainKeys[grow[0].cand.card || grow[0].cand.name]
+              && idealGrow[0].cand !== grow[0].cand) {
+              summary.next += "ただし、下の理想部隊を目指すなら、理想では外れる"
+                + shortName(grow[0].cand.name) + "より先に、残る"
+                + shortName(idealGrow[0].cand.name) + "を育てるのがおすすめです。";
+            }
+          }
+
+          return { cands: cands, ace: ace, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, growAll: growAll, idealGrow: idealGrow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
         }
         /* 交換案カードの下に出す「取った場合の理想6人並び」（平井さん 2026-12-20）。
            新規キャラは金枠＋「新規」表示で分かるようにし、想定戦力（完凸・Lv200前提の
@@ -7893,6 +7930,72 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<div class="diag-swap-lineup-h">' + headingHtml + '</div>'
             + '<div class="ace-thumbs">' + thumbs + '</div>'
             + '<p class="diag-swap-order">' + orderText + '</p></div>';
+        }
+        /* 育成順の2分割表示（平井さん 2026-12-21）:
+           ①今の部隊を強くする順（短期）と ②理想部隊に残るキャラ優先（長期）を分ける。
+           理想部隊＝下の交換候補を全部取った場合の最終形（新規は完凸前提）で、
+           ①の各カードには残る／外れるのバッジを付けて矛盾が見えるようにする。
+           allList は②の並べ直し元（各部隊診断は diag.growAll、番外編は育て方順全員分） */
+        function diagIdealRemainKeys(diag) {
+          if (!diag || !diag.allTaken) return null;
+          var keys = {};
+          diag.allTaken.members.forEach(function (m) {
+            if (!(m.card && diag.allTaken.newCards[m.card])) keys[m.card || m.name] = 1;
+          });
+          return keys;
+        }
+        function diagGrowCardsHtml(list, remainKeys, showPos) {
+          var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
+          return list.map(function (g, i) {
+            var c = g.cand;
+            var badge = "";
+            if (remainKeys) {
+              badge = remainKeys[c.card || c.name]
+                ? '<span class="diag-grow-badge">理想部隊に残る</span>'
+                : '<span class="diag-grow-badge is-out">理想では外れる</span>';
+            }
+            var reasons = (g.reasons && g.reasons.length)
+              ? g.reasons
+              : ["理想部隊に残る枠なので、Lvと戦力を底上げしてください"];
+            return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
+              + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '</span>'
+              + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>' + badge
+              + '<span class="combo-rank-meta">' + (showPos ? (c.pos + 1) + '番目・' : '')
+              + escHtml(c.rarity + "・" + c.role) + '・' + fmtNum(Math.round(c.ch.power || 0)) + '万・Lv' + (c.ch.lv || 0) + '・' + recoStarLabel(c.stars) + '</span></span>'
+              + '<p class="combo-rank-why">' + diagNumHtml(reasons.join("。") + "。") + '</p></div>';
+          }).join("");
+        }
+        function diagGrowSplitHtml(diag, currentList, allList, showPos, currentNote) {
+          var remainKeys = diagIdealRemainKeys(diag);
+          var html = '<h4 class="diag-sec-h">次に育てるキャラ（2つの順で表示）</h4>'
+            + '<p class="ace-empty" style="margin:0 0 4px">育成順は目的で変わるため、<strong class="diag-key">今の部隊を強くする順</strong>と<strong class="diag-key">理想部隊に残るキャラ優先</strong>に分けて表示します。</p>'
+            + '<h5 class="diag-grow-sub-h">① 今の部隊を強くする順</h5>'
+            + '<p class="ace-empty" style="margin:0 0 4px">' + currentNote + '</p>';
+          if (currentList.length) {
+            html += diagGrowCardsHtml(currentList, remainKeys, showPos);
+          } else {
+            html += '<p class="ace-empty">未解放スキルや発動率の伸びしろが大きいキャラは見当たりません。エースの戦力を伸ばすのが近道です。</p>';
+          }
+          html += '<h5 class="diag-grow-sub-h">② 理想部隊に残るキャラ優先（長期）</h5>';
+          if (diag.allTaken) {
+            var idealList = (allList || []).filter(function (g) {
+              return remainKeys[g.cand.card || g.cand.name] && g.score > 0 && g.reasons && g.reasons.length;
+            }).slice(0, 3);
+            if (!idealList.length) idealList = diag.idealGrow || [];
+            html += '<p class="ace-empty" style="margin:0 0 4px">下の「次に取るべき推奨キャラ」を全部取った場合の理想部隊でも残る、今のメンバーだけを並べ直しました。'
+              + (diag.allTaken.out.length
+                ? '理想では外れる<strong class="diag-ng">' + escHtml(diag.allTaken.out.join("・")) + '</strong>は、理想を目指すなら後回しで大丈夫です（今すぐ強くしたい場合だけ①で育ててください）。'
+                : '')
+              + '新規キャラは完凸・専用メモリー完凸・装備最強まで育てる前提の最終形なので、到達までは時間がかかります。</p>';
+            if (idealList.length) {
+              html += diagGrowCardsHtml(idealList, remainKeys, showPos);
+            } else {
+              html += '<p class="ace-empty">理想部隊に残る今のメンバーで、育成の伸びしろが大きいキャラは見当たりませんでした。</p>';
+            }
+          } else {
+            html += '<p class="ace-empty" style="margin:0 0 4px">大きな交換候補が少なく、理想部隊は今のメンバーが前提です。①の順のまま育てて大丈夫です。</p>';
+          }
+          return html;
         }
         /* 交換候補を全部取った場合の理想部隊カード（平井さん 2026-12-20）。
            各部隊診断と番外編最強4案の交換案の最後に置く。 */
@@ -8259,6 +8362,19 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var nextText = growOrder.length
             ? "まず" + shortName(growOrder[0].cand.name) + "を育てること（" + growOrder[0].reasons[0].split("。")[0] + "）。"
             : diag.summary.next;
+          /* 理想部隊を目指す場合の優先を一言にも添える（平井さん 2026-12-21） */
+          var bestRemainKeys = diagIdealRemainKeys(diag);
+          if (bestRemainKeys && growOrder.length
+            && !bestRemainKeys[growOrder[0].cand.card || growOrder[0].cand.name]) {
+            var bestIdealFirst = growOrder.filter(function (g) {
+              return bestRemainKeys[g.cand.card || g.cand.name];
+            })[0];
+            if (bestIdealFirst && bestIdealFirst.cand !== growOrder[0].cand) {
+              nextText += "ただし、下の理想部隊を目指すなら、理想では外れる"
+                + shortName(growOrder[0].cand.name) + "より先に、残る"
+                + shortName(bestIdealFirst.cand.name) + "を育てるのがおすすめです。";
+            }
+          }
           var html = '<p class="ace-empty" style="margin:8px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
             + '<div class="diag-summary"><h4 class="diag-summary-h">一言でいうと</h4>'
             + '<p><span class="diag-summary-label">この案：</span>' + diagTermHtml(rec.profile.intent + "です。") + '</p>'
@@ -8286,16 +8402,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + strengths.map(diagPointHtml).join("") + '</ul>'
             + '<h4 class="diag-sec-h">弱点・注意点</h4><ul class="diag-points">'
             + weaknesses.map(diagPointHtml).join("") + '</ul>';
-          html += '<h4 class="diag-sec-h">次に育てるキャラ（育て方順）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">この案を組むなら、この順でレベル・凸を上げてください（キャラ完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げる前提です）。</p>'
-            + growOrder.map(function (g, i) {
-                var c = g.cand;
-                return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
-                  + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '</span>'
-                  + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
-                  + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '・' + fmtNum(Math.round(c.ch.power || 0)) + '万・Lv' + (c.ch.lv || 0) + '・' + recoStarLabel(c.stars) + '</span></span>'
-                  + '<p class="combo-rank-why">' + diagNumHtml(g.reasons.join("。") + "。") + '</p></div>';
-              }).join("");
+          html += diagGrowSplitHtml(diag, growOrder, growOrder, false,
+            'この案の6人をそのまま強くする順です。この順でレベル・凸を上げてください（キャラ完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げる前提です）。');
           html += '<h4 class="diag-sec-h">秘石の推奨（役割別・攻撃種別）</h4>'
             + '<p class="ace-empty" style="margin:0 0 4px">結論は各カードの太字1行です。<strong class="diag-key">金色</strong>が上げるステータス、<strong class="diag-ng">赤色</strong>が上げても意味のないステータスです。種類だけでなく<strong class="diag-key">秘石レベル</strong>も上げ、まずはエースと要からどうぞ。</p>'
             + diag.hiseki.map(function (h) {
@@ -8461,19 +8569,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             html += aceSquadThumbsHtml(comp);
             html += '<p class="ace-empty" style="margin:10px 0 0">今の並び順は、6人の全通りの並び替えを評価してもほぼ最良です。このままの順番で大丈夫です。</p>';
           }
-          html += '<h4 class="diag-sec-h">次に育てるキャラ（この部隊の中で）</h4>';
-          if (diag.grow.length) {
-            html += diag.grow.map(function (g, i) {
-              var c = g.cand;
-              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
-                + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '</span>'
-                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
-                + '<span class="combo-rank-meta">' + (c.pos + 1) + '番目・' + escHtml(c.rarity + "・" + c.role) + '・' + fmtNum(Math.round(c.ch.power || 0)) + '万・Lv' + (c.ch.lv || 0) + '・' + recoStarLabel(c.stars) + '</span></span>'
-                + '<p class="combo-rank-why">' + diagNumHtml(g.reasons.join("。") + "。") + '</p></div>';
-            }).join("");
-          } else {
-            html += '<p class="ace-empty">未解放スキルや発動率の伸びしろが大きいキャラは見当たりません。エースの戦力を伸ばすのが近道です。</p>';
-          }
+          html += diagGrowSplitHtml(diag, diag.grow, diag.growAll, true,
+            '今の部隊の6人のまま、すぐ強くしたい場合の順です。');
           /* 秘石の役割別推奨（平井さん 2026-12-19） */
           html += '<h4 class="diag-sec-h">秘石の推奨（役割別・攻撃種別）</h4>'
             + '<p class="ace-empty" style="margin:0 0 4px">結論は各カードの太字1行です。<strong class="diag-key">金色</strong>が上げるステータス、<strong class="diag-ng">赤色</strong>が上げても意味のないステータスです。種類だけでなく<strong class="diag-key">秘石レベル</strong>も上げ、まずはエースと要からどうぞ。今の付け方は編成データだけでは分からないため、メモリー詳細などのスクショをもらえれば「これに変更した方が良い」まで具体的に見られます。</p>'
