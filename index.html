@@ -1458,7 +1458,11 @@
           <div class="rule"></div>
         </div>
         <div class="card rev-card">
-          <p class="pred-desc">自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「疲労度なしの勝率」と「勝率80%以上になる相手疲労度」を出します。<strong class="diag-key">自ギルドが攻める側（先行）で固定</strong>、<strong class="diag-key">敵が守る側（後攻）</strong>です。味方の疲労度は0%です。どこを攻めれば勝てるか、攻め先を探すための機能です。</p>
+          <p class="pred-desc" id="fwdDesc">自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「疲労度なしの勝率」と「勝率80%以上になる相手疲労度」を出します。<strong class="diag-key">攻め＝自ギルドが攻める側（先行）</strong>、<strong class="diag-key">敵が守る側（後攻）</strong>です。味方の疲労度は0%です。どこを攻めれば勝てるか、攻め先を探すための機能です。下の切替で守り版にもできます（逆引き・勝負予想とは連動しません）。</p>
+          <div class="pred-side" role="group" aria-label="順引き攻め守り">
+            <button type="button" class="pred-side-btn is-active" data-fwd-side="attack">⚔️ 攻め（先行）</button>
+            <button type="button" class="pred-side-btn" data-fwd-side="defense">🛡️ 守り（後攻）</button>
+          </div>
           <div class="pred-side" role="group" aria-label="野望統一切替">
             <button type="button" class="pred-side-btn is-active" data-fwd-event="野望">野望</button>
             <button type="button" class="pred-side-btn" data-fwd-event="統一">統一</button>
@@ -4035,6 +4039,14 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         if (fwdListEl) fwdListEl.addEventListener("click", guildCopyClick);
         var fwdCalcBtnEl = document.getElementById("fwdCalcBtn");
         var fwdEvent = "野望";
+        var fwdSide = "attack"; // 順引き専用の攻め/守り（逆引き・勝負予想とは連動しない。平井さん 2026-12-21）
+        var fwdDescEl = document.getElementById("fwdDesc");
+        function fwdUpdateDesc() {
+        if (!fwdDescEl) return;
+        fwdDescEl.innerHTML = fwdSide === "defense"
+        ? '自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「そのままの勝率」と「敵が何部隊分疲れていれば80%勝てるか」を出します。<strong class="diag-key">守り＝自ギルドが守る側（後攻）</strong>、<strong class="diag-key">敵が攻める側（先行）</strong>です。味方の疲労度は0%です。どの相手なら守り切れるか、防衛の置き先を探すための機能です。下の切替で攻め版にもできます（逆引き・勝負予想とは連動しません）。'
+        : '自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「疲労度なしの勝率」と「勝率80%以上になる相手疲労度」を出します。<strong class="diag-key">攻め＝自ギルドが攻める側（先行）</strong>、<strong class="diag-key">敵が守る側（後攻）</strong>です。味方の疲労度は0%です。どこを攻めれば勝てるか、攻め先を探すための機能です。下の切替で守り版にもできます（逆引き・勝負予想とは連動しません）。';
+        }
         var fwdEventInit = false;
         var fwdOwnMembers = [];
         var fwdComputed = false;
@@ -4121,8 +4133,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         return;
         }
         fwdJob = { own: own, infosA: compA.chars.map(charInfo), guilds: guilds, flat: flat,
-        i: 0, cur: null, results: [],
-        ownKey: own.guild + "|" + own.member + "|" + own.total };
+        i: 0, cur: null, results: [], side: fwdSide, event: fwdEvent,
+        ownKey: own.guild + "|" + own.member + "|" + own.total + "|" + fwdSide };
         fwdComputed = true;
         fwdStatusEl.textContent = "計算中…（0/" + flat.length + "部隊）";
         setTimeout(fwdStepLoop, 0);
@@ -4136,7 +4148,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         ch2.power = (inf.ch.power || 0) * scale; ch2.fatigueScale = scale;
         var c2 = {}; for (var k2 in inf) c2[k2] = inf[k2]; c2.ch = ch2; return c2;
         });
-        var wr = runSimulation(job.infosA, infosBf, 0, REV_TRIALS).winRate;
+        var wr = runSimulation(job.infosA, infosBf, job.side === "defense" ? 1 : 0, REV_TRIALS).winRate;
         fwdCache[key] = wr;
         return wr;
         }
@@ -4193,12 +4205,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         job.i++;
         }
         function fwdRender(job) {
-        fwdStatusEl.textContent = job.own.name + " " + fmtNum(job.own.total) + "万（" + job.own.attr + "）で" + fwdEvent + "を攻めた場合・疲労度なしの勝率（各" + REV_TRIALS + "回試行）";
+        fwdStatusEl.textContent = job.own.name + " " + fmtNum(job.own.total) + "万（" + job.own.attr + "）で" + job.event + (job.side === "defense" ? "を守った場合・敵疲労なしの勝率" : "を攻めた場合・疲労度なしの勝率") + "（各" + REV_TRIALS + "回試行）";
         var html = "", curGuild = null, curLines = [];
         function flushGuild() {
         if (curGuild === null) return;
         html += guildCopyBlockHtml(curGuild,
-        job.own.name + fmtNum(job.own.total) + "万",
+        job.own.name + fmtNum(job.own.total) + "万 " + (job.side === "defense" ? "守り" : "攻め"),
         curLines);
         curLines = [];
         }
@@ -4224,8 +4236,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         needHtml = "80%到達は困難";
         needTxt = " 80%困難";
         } else {
-        needHtml = "相手疲労<b>" + (r.need * 1.25) + "%</b>で80%<br>" + r.need + "部隊分";
-        needTxt = " " + r.need + "部隊→80%勝";
+        needHtml = (job.side === "defense" ? "敵疲労" : "相手疲労") + "<b>" + (r.need * 1.25) + "%</b>で80%<br>" + r.need + "部隊分";
+        needTxt = " " + (job.side === "defense" ? "敵" : "") + r.need + "部隊→80%勝";
         }
         html += "<div class=\"rev-row\">" + head
         + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
@@ -4243,6 +4255,17 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         for (var j = 0; j < fwdEventBtns.length; j++) {
         fwdEventBtns[j].classList.toggle("is-active", fwdEventBtns[j] === this);
         }
+        if (fwdComputed) fwdScheduleCalc(50);
+        });
+        }
+        var fwdSideBtns = document.querySelectorAll("[data-fwd-side]");
+        for (var fsi = 0; fsi < fwdSideBtns.length; fsi++) {
+        fwdSideBtns[fsi].addEventListener("click", function () {
+        fwdSide = this.getAttribute("data-fwd-side");
+        for (var j = 0; j < fwdSideBtns.length; j++) {
+        fwdSideBtns[j].classList.toggle("is-active", fwdSideBtns[j] === this);
+        }
+        fwdUpdateDesc();
         if (fwdComputed) fwdScheduleCalc(50);
         });
         }
@@ -9085,6 +9108,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         if(predSide) send('prediction_target_select',{feature_name:'prediction',target_type:'side',target_name:predSide.getAttribute('data-pred-side')});
         var revSide=t.closest('[data-rev-side]');
         if(revSide) send('prediction_target_select',{feature_name:'reverse',target_type:'side',target_name:revSide.getAttribute('data-rev-side')});
+        var fwdSideBtn=t.closest('[data-fwd-side]');
+        if(fwdSideBtn) send('prediction_target_select',{feature_name:'forward',target_type:'side',target_name:fwdSideBtn.getAttribute('data-fwd-side')});
         var fwdEv=t.closest('[data-fwd-event]');
         if(fwdEv) send('prediction_target_select',{feature_name:'forward',target_type:'event',target_name:fwdEv.getAttribute('data-fwd-event')});
         /* Guild-chat copy usage (content itself is never sent) */
@@ -9163,7 +9188,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
   var KEY = "shrineSelectStateV1";
   /* 最強キャラ・組合せ・AI推奨の属性／キャラは、デフォルト閉じ（平井さん 2026-12-20）のため
      更新時の選択復元から外す（開いたまま長くならないように）。軸星数だけ保持する */
-  var TOGGLES = ["data-pred-side", "data-rev-side", "data-fwd-event", "data-timer-star",
+  var TOGGLES = ["data-pred-side", "data-rev-side", "data-fwd-event", "data-fwd-side", "data-timer-star",
     "data-reco-star",
     "data-chie-tab", "data-chie-sub", "data-diag-mode", "data-diag-squad", "data-tier-char"];
   var state = { forms: {}, toggles: {} };
