@@ -3909,11 +3909,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               + "<div class=\"rev-need\">" + needHtml + "</div></div>";
           }).join("");
           var revLines = rows.filter(function (r) { return !r.noComp; }).map(function (r) {
-            var needTxt = r.need === 0 ? "" : (r.need >= 80 ? " 80%困難" : " " + (job.side === "defense" ? "敵疲" : "疲") + (r.need * 1.25) + "%→80%");
+            var needTxt = r.need === 0 ? "" : (r.need >= 80 ? " 80%困難" : " " + (job.side === "defense" ? "敵" : "") + r.need + "部隊→80%勝");
             return r.entry.name + fmtNum(r.entry.total) + "万 " + r.win.toFixed(0) + "%" + needTxt;
           });
           revListEl.innerHTML += guildCopyBlockHtml(job.enemy.guild,
-            job.enemy.name + fmtNum(job.enemy.total) + "万 " + (job.side === "defense" ? "味疲" : "敵疲") + fatiguePct + "%",
+            job.enemy.name + fmtNum(job.enemy.total) + "万 " + (job.side === "defense" ? "味方疲れ" : "敵疲れ") + job.sliderSquads + "部隊",
             revLines);
         }
         if (revGuildEl) {
@@ -4225,7 +4225,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         needTxt = " 80%困難";
         } else {
         needHtml = "相手疲労<b>" + (r.need * 1.25) + "%</b>で80%<br>" + r.need + "部隊分";
-        needTxt = " 疲" + (r.need * 1.25) + "%→80%";
+        needTxt = " " + r.need + "部隊→80%勝";
         }
         html += "<div class=\"rev-row\">" + head
         + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
