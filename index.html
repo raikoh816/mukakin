@@ -4880,8 +4880,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         }
         var scoutGroups = null, scoutOrder = [], scoutSelKey = null, scoutShowAllEv = {}, scoutTab = null;
         function renderScout(rows) {
-          var REMOVED = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1, "マル":1, "カジノ":1 }; // カジノは削除しアノリューへ上書き（2026-12-17平井さん確認）
-          rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length && !(r.event === "自ギルド" && REMOVED[r.member]); });
+          /* 自ギルド表示・予想対象は現名簿（members＋盟主湖柳）のみ。
+             脱退・引退・誤登録の旧データがGASに残っていても出さない（2026-12-21太鼓人脱退で恒久対策）。
+             マルは永久欠番のため自ギルド表示・予想には出さない（殿堂入り・おみくじのみ）。 */
+          var ROSTER = { "湖柳": 1 };
+          members.forEach(function (n) { ROSTER[n] = 1; });
+          rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length && !(r.event === "自ギルド" && !ROSTER[r.member]); });
           // 表示名の個別指定（平井さん指示 2026-12-12）: ひまわり「らくしゅみー」は「らく」ではなく「らくしゅみ」
           rows.forEach(function (r) {
             if (r.guild === "ひまわり" && (r.short === "らく" || r.member === "らく" || r.member === "らくしゅみー")) {
