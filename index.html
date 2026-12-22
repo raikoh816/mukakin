@@ -6921,7 +6921,7 @@ function recoCount(members, key) {
 return members.filter(function (m) { return m.flags[key];}).length;
 }
 /* 並び順スコア: 前衛4人（初期TU 0/10/20/30）・控え2人（入場+10）の前提で順番を評価 */
-function recoOrderScore(members) {
+function recoOrderScore(members, profile) {
 var s = 0;
 function posOf(pred) {
 var r = [];
@@ -6965,6 +6965,37 @@ var finisherPos = eaterPos.concat(dreamPos);
 if (finisherPos.length && flipPos[0] <= Math.min.apply(null, finisherPos)) s += 8;
 var enablerPos = poisonPos.concat(sleepPos);
 if (enablerPos.length && flipPos[0] > Math.min.apply(null, enablerPos)) s += 6;
+}
+/* タイプ別並び順（番外編診断用。profile未指定＝各部隊診断は従来どおり） */
+if (profile) {
+var frontM = members.slice(0, 4), benchM = members.slice(4);
+function cntM(list, key) { return list.filter(function (m) { return m.flags[key]; }).length; }
+if (profile.key === "attack") {
+frontM.forEach(function (m, i) {
+if (m.flags.poison || m.flags.sleep || m.flags.stun) s += (4 - i) * 6;
+if (m.flags.aoe || m.flags.serial) s += (4 - i) * 3;
+});
+if (frontM[0] && (frontM[0].flags.poison || frontM[0].flags.sleep || frontM[0].flags.stun)) s += 18;
+s += cntM(members, "serial") * 8 + cntM(frontM, "aoe") * 8;
+} else if (profile.key === "defense") {
+frontM.forEach(function (m, i) {
+if (m.flags.guard) s += 14 - Math.abs(i - 1) * 3;
+if (m.flags.cleanse) s += i >= 1 ? 10 : 2;
+if (m.flags.heal) s += i >= 2 ? 8 : 2;
+if (m.flags.konjo) s += 4;
+});
+s += cntM(benchM, "entry") * 14 + cntM(benchM, "survivor") * 8 + cntM(benchM, "lone") * 8;
+} else if (profile.key === "chain") {
+frontM.forEach(function (m, i) {
+if (m.flags.poison || m.flags.sleep || m.flags.stun) s += (4 - i) * 5;
+});
+if (poisonPos.length && eaterPos.length && Math.min.apply(null, poisonPos) < Math.min.apply(null, eaterPos)) s += 14;
+if (sleepPos.length && dreamPos.length && Math.min.apply(null, sleepPos) < Math.min.apply(null, dreamPos)) s += 14;
+s += Math.min(cntM(members, "stun"), 3) * 8;
+} else if (profile.key === "balanced") {
+if (cntM(frontM, "guard") || cntM(frontM, "cleanse")) s += 8;
+if (cntM(benchM, "entry")) s += 8;
+}
 }
 return s;
 }
@@ -7043,13 +7074,13 @@ var h = 2166136261;
 for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619);}
 return (h >>> 0) / 4294967295;
 }
-function recoBestOrder(members, target) {
+function recoBestOrder(members, target, profile) {
 var best = members.slice(), bestScore = -1e18;
 var idx = members.map(function (_, i) { return i;});
 function permute(arr, l) {
 if (l === arr.length) {
 var ordered = arr.map(function (i) { return members[i];});
-var sc = recoOrderScore(ordered) + (target && ordered.indexOf(target) >= 4 && !target.flags.entry ? -16 : 0);
+var sc = recoOrderScore(ordered, profile) + (target && ordered.indexOf(target) >= 4 && !target.flags.entry ? -16 : 0);
 if (sc > bestScore) { bestScore = sc; best = ordered;}
 return;
 }
@@ -7576,12 +7607,105 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           cand.starInfo = recoStarInfo(cand);
           return cand;
         }
-        function diagScore(list) {
+        /* 同キャラ別カードの区別表示（平井さん 2026-12-22）:
+           「那由多・那由多」のように短縮名だけだと同じキャラが2回出るバグに見えるため、
+           同じ部隊・候補一覧に同キャラ別カードがいる時だけ属性・役割を付ける */
+        function diagCardTag(c) {
+          var names = (c.info && c.info.live ? c.info.live : []).map(function (x) { return x.name; }).join("／");
+          var checks = [
+            [/入場スタン/, "入場スタン"], [/入場スリープ/, "入場スリープ"], [/入場ポイズン/, "入場ポイズン"],
+            [/入場解毒|入場.*浄化/, "入場浄化"], [/EXオートスリープ|オートスリープ/, "オートスリープ"],
+            [/オートスタン/, "オートスタン"], [/ポイズンイーター/, "イーター"], [/ドリームハンター|ドリームドレイン/, "ドリーム"],
+            [/ポイズンアタック|オートポイズン|ポイズンタッチ/, "毒撒き"], [/スリープタッチ|EXスリープ|ランダムスリープ/, "眠らせ"],
+            [/タイムフリップ|ギブターン/, "再行動付与"], [/オートガード/, "かばい"],
+            [/浄化|解毒|デトックス/, "浄化"], [/ファーストエイド|ヒール|回復/, "回復"],
+            [/シリアルキラー/, "シリアル"], [/スタン/, "スタン"], [/サバイバー|孤軍奮闘/, "後半切り札"]
+          ];
+          for (var i = 0; i < checks.length; i++) if (checks[i][0].test(names)) return checks[i][1];
+          return (c.role || "戦力枠").split("・")[0];
+        }
+        function diagDispName(c, list) {
+          var base = shortName(c.name);
+          if (!list) return base;
+          var dups = list.filter(function (m) {
+            return m !== c && m.card !== c.card && recoBaseName(m.name) === recoBaseName(c.name);
+          });
+          if (!dups.length) return base;
+          var tag = diagCardTag(c);
+          var disp = base + "（" + c.attr + "・" + tag + "）";
+          var sameTag = dups.some(function (m) { return m.attr === c.attr && diagCardTag(m) === tag; });
+          if (sameTag) {
+            var title = (c.name.match(/「([^」]*)」/) || [])[1];
+            if (title) disp += "「" + title + "」";
+          }
+          return disp;
+        }
+        /* タイプ固有成分（番外編診断用）: プロファイルの重みだけでは共通成分が大きく
+           候補・理想部隊がタイプ間で収束するため、タイプらしさを明示的に足す。
+           profile未指定（各部隊診断）では使わず、従来評価のままにする */
+        function diagTypeBonus(list, profile) {
+          if (!profile || !list.length) return 0;
+          var front = list.slice(0, 4), bench = list.slice(4), s = 0;
+          function cnt(list2, key) { return list2.filter(function (m) { return m.flags[key]; }).length; }
+          if (profile.key === "attack") {
+            var frontStatus = front.filter(function (m) { return m.flags.poison || m.flags.sleep || m.flags.stun; }).length;
+            s += Math.min(frontStatus, 3) * 16;
+            if (front[0] && (front[0].flags.poison || front[0].flags.sleep || front[0].flags.stun)) s += 16;
+            if (!frontStatus) s -= 28;
+            s += Math.min(cnt(list, "aoe"), 2) * 14 + cnt(list, "serial") * 18;
+            s += cnt(list, "eater") * 10 + cnt(list, "dream") * 10 + cnt(list, "flip") * 8;
+            s += Math.min(cnt(front, "stun"), 2) * 8;
+            s -= Math.max(0, cnt(list, "cleanse") - 1) * 14 + Math.max(0, cnt(list, "heal") - 1) * 10 + cnt(list, "guard") * 8;
+          } else if (profile.key === "defense") {
+            s += cnt(list, "guard") * 30 + cnt(list, "cleanse") * 30 + cnt(list, "heal") * 18;
+            if (!cnt(list, "guard")) s -= 24;
+            if (!cnt(list, "cleanse")) s -= 24;
+            s += Math.min(cnt(list, "konjo"), 3) * 11;
+            s += Math.min(cnt(bench, "entry"), 2) * 20;
+            s += cnt(bench, "survivor") * 10 + cnt(bench, "lone") * 10 + cnt(list, "reverse") * 10;
+            s -= cnt(list, "serial") * 12 + Math.max(0, cnt(list, "aoe") - 1) * 10;
+          } else if (profile.key === "chain") {
+            if (cnt(list, "poison") && cnt(list, "eater")) s += 38;
+            if (cnt(list, "sleep") && cnt(list, "dream")) s += 38;
+            s += Math.min(cnt(list, "stun"), 3) * 15;
+            var statusKinds = (cnt(list, "poison") ? 1 : 0) + (cnt(list, "sleep") ? 1 : 0) + (cnt(list, "stun") ? 1 : 0);
+            s += statusKinds * 13;
+            if (cnt(list, "flip") && (cnt(list, "eater") || cnt(list, "dream"))) s += 24;
+            s += cnt(list, "eater") * 12 + cnt(list, "dream") * 12;
+            s += Math.min(cnt(list, "poison"), 2) * 8 + Math.min(cnt(list, "sleep"), 2) * 8;
+            s -= cnt(list, "guard") * 10 + Math.max(0, cnt(list, "cleanse") - 1) * 12 + Math.max(0, cnt(list, "heal") - 1) * 10 + cnt(list, "serial") * 8;
+          } else if (profile.key === "balanced") {
+            var roles = ["guard", "cleanse", "heal", "flip", "poison", "eater", "sleep", "dream", "stun", "entry"];
+            s += roles.filter(function (k) { return cnt(list, k) > 0; }).length * 9;
+            var attrCount = {};
+            list.forEach(function (m) { attrCount[m.attr] = (attrCount[m.attr] || 0) + 1; });
+            s += Object.keys(attrCount).length * 15;
+            var maxAttr = Math.max.apply(null, Object.keys(attrCount).map(function (k) { return attrCount[k]; }));
+            if (maxAttr >= 5) s -= 34; else if (maxAttr === 4) s -= 14;
+            if ((cnt(list, "guard") || cnt(list, "cleanse")) && (cnt(list, "poison") || cnt(list, "sleep") || cnt(list, "aoe"))) s += 16;
+          } else if (profile.key === "late") {
+            s += Math.min(cnt(bench, "entry"), 2) * 22 + cnt(bench, "survivor") * 14 + cnt(bench, "lone") * 14;
+          } else if (profile.key === "attr") {
+            var attrCount2 = {};
+            list.forEach(function (m) { attrCount2[m.attr] = (attrCount2[m.attr] || 0) + 1; });
+            s += Object.keys(attrCount2).length * 22;
+          }
+          return s;
+        }
+        function diagScore(list, profile) {
           var ace = list.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
           var dummy = { attr: ace ? ace.attr : "闇", flags: {}, starInfo: { factor: 1 } };
-          return recoSquadScore(list, dummy, RECO_PROFILES[0]) + recoOrderScore(list) * 1.4;
+          /* タイプ成分は1.5倍で効かせ、定数を引いて評価アップ%の分母が
+             従来と大きく変わらないようにする（候補が消えないため） */
+          var center = { attack: 120, defense: 150, chain: 210, balanced: 165, late: 90, attr: 90 };
+          return recoSquadScore(list, dummy, profile || RECO_PROFILES[0])
+            + recoOrderScore(list, profile) * 1.4
+            + (profile ? diagTypeBonus(list, profile) * 1.5 - (center[profile.key] || 0) : 0);
         }
-        function diagAnalyze(comp) {
+        function diagAnalyze(comp, profile, seenCards) {
+          var prof = profile || RECO_PROFILES[0];
+          var typed = !!profile;
+          function dScore(list) { return diagScore(list, typed ? prof : undefined); }
           var pool = recoPool();
           var poolByCard = {};
           pool.forEach(function (c) { poolByCard[c.card] = c; });
@@ -7702,7 +7826,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }).slice(0, 3);
 
           /* 次に取るべき推奨キャラ（交換案） */
-          var baseScore = diagScore(cands);
+          var baseScore = dScore(cands);
           var inSquad = {};
           cands.forEach(function (c) { if (c.card) inSquad[c.card] = 1; });
           var missing = [];
@@ -7719,7 +7843,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               var placed = Object.assign({}, cand, { pos: pos });
               trial[pos] = placed;
               /* 育て込んだキャラを外すコスト分を差し引く */
-              var delta = diagScore(trial) - baseScore - ((cur.ch.power || 0) / totalPow) * 250;
+              var delta = dScore(trial) - baseScore - ((cur.ch.power || 0) / totalPow) * 250;
+              /* 他タイプで既出の候補は僅差の時だけ小さく減点し、多様性を確保する */
+              if (seenCards && seenCards[cand.card]) delta -= 18;
               if (delta > 5) swaps.push({ cand: cand, placed: placed, cur: cur, pos: pos, delta: delta, trial: trial });
             });
           });
@@ -7762,7 +7888,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             reason += fight + "ができるかもしれません。";
             sw.reason = reason;
             /* 取った場合の理想の並び順: 交換後の6人を全順列評価（前衛4・控え2） */
-            sw.ideal = recoBestOrder(sw.trial, ace).members;
+            sw.ideal = recoBestOrder(sw.trial, ace, typed ? prof : undefined).members;
             sw.deltaPct = Math.max(1, Math.round(sw.delta / Math.max(1, Math.abs(baseScore)) * 100));
             picked.push(sw);
           });
@@ -7770,12 +7896,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           /* 並び順の推奨（第5部隊以降も含む全順列評価。平井さん 2026-12-19） */
           var orderAdvice = null;
           if (cands.length >= 2) {
-            var curOrderScore = diagScore(cands);
+            var curOrderScore = dScore(cands);
             var bestPerm = cands.slice(), bestPermScore = curOrderScore;
             (function permute(arr, l) {
               if (l === arr.length) {
                 var placed = arr.map(function (c, i) { return Object.assign({}, c, { pos: i }); });
-                var sc = diagScore(placed);
+                var sc = dScore(placed);
                 if (sc > bestPermScore) { bestPermScore = sc; bestPerm = placed; }
                 return;
               }
@@ -7788,7 +7914,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var changed = bestPerm.some(function (c, i) { return c !== cands[i] && c.card !== cands[i].card; });
             orderAdvice = {
               changed: changed && bestPermScore > curOrderScore + 1,
-              names: bestPerm.map(function (c) { return shortName(c.name); }),
+              names: bestPerm.map(function (c) { return diagDispName(c, bestPerm); }),
               chars: bestPerm.map(function (c) { return c.ch; }),
               gainPct: Math.max(0, Math.round((bestPermScore - curOrderScore) / Math.max(1, Math.abs(curOrderScore)) * 100))
             };
@@ -7856,7 +7982,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var summaryNext;
           if (grow.length) summaryNext = "まず" + nm(grow[0].cand) + "を育てること（" + grow[0].reasons[0].split("。")[0] + "）。";
           else if (orderAdvice && orderAdvice.changed) summaryNext = "並び順を下の推奨順に変えること（評価アップ目安 +" + orderAdvice.gainPct + "%）。";
-          else if (picked.length) summaryNext = shortName(picked[0].cand.name) + "を取って" + (picked[0].pos + 1) + "番目と交換を検討すること。";
+          else if (picked.length) summaryNext = diagDispName(picked[0].cand, picked.map(function (x) { return x.cand; })) + "を取って" + (picked[0].pos + 1) + "番目と交換を検討すること。";
           else if (weaknesses.length) summaryNext = weaknesses[0].split("。")[0] + "。";
           else summaryNext = "今の形を維持して、エースの戦力を伸ばすことです。";
           var summary = { win: summaryWin, next: summaryNext };
@@ -7873,8 +7999,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var bestAll = null, bestAllScore = -1e18;
             (function choose(start, chosen) {
               if (chosen.length === need) {
-                var ordered = recoBestOrder(fixed.concat(chosen), ace).members;
-                var sc = diagScore(ordered);
+                var ordered = recoBestOrder(fixed.concat(chosen), ace, typed ? prof : undefined).members;
+                var sc = dScore(ordered);
                 if (sc > bestAllScore) { bestAllScore = sc; bestAll = ordered; }
                 return;
               }
@@ -7888,9 +8014,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               picked.forEach(function (sw) { newCards[sw.cand.card] = 1; });
               allTaken = {
                 members: bestAll, newCards: newCards, count: picked.length,
-                names: picked.map(function (sw) { return shortName(sw.cand.name); }),
+                names: picked.map(function (sw) { return diagDispName(sw.cand, picked.map(function (x) { return x.cand; }).concat(bestAll)); }),
                 out: others.filter(function (c) { return bestAll.indexOf(c) < 0; })
-                  .map(function (c) { return shortName(c.name); }),
+                  .map(function (c) { return diagDispName(c, cands); }),
                 deltaPct: Math.round((bestAllScore - baseScore) / Math.max(1, Math.abs(baseScore)) * 100)
               };
             }
@@ -7918,12 +8044,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               && !remainKeys[grow[0].cand.card || grow[0].cand.name]
               && idealGrow[0].cand !== grow[0].cand) {
               summary.next += "ただし、下の理想部隊を目指すなら、理想では外れる"
-                + shortName(grow[0].cand.name) + "より先に、残る"
-                + shortName(idealGrow[0].cand.name) + "を育てるのがおすすめです。";
+                + diagDispName(grow[0].cand, cands) + "より先に、残る"
+                + diagDispName(idealGrow[0].cand, cands) + "を育てるのがおすすめです。";
             }
           }
 
-          return { cands: cands, ace: ace, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, growAll: growAll, idealGrow: idealGrow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
+          return { cands: cands, ace: ace, profile: prof, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, growAll: growAll, idealGrow: idealGrow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
         }
         /* 交換案カードの下に出す「取った場合の理想6人並び」（平井さん 2026-12-20）。
            新規キャラは金枠＋「新規」表示で分かるようにし、想定戦力（完凸・Lv200前提の
@@ -7948,12 +8074,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + (meta ? '<span class="ace-thumb-stars">' + meta + '</span>' : "")
               + '</div>'
               + '<div class="ace-thumb-power">' + (isNew ? "新規" : fmtNum(Math.round(ch.power || 0)) + "万") + '</div>'
-              + '<div class="ace-thumb-name">' + escHtml(shortName(m.name)) + '</div>'
+              + '<div class="ace-thumb-name">' + escHtml(diagDispName(m, members)) + '</div>'
               + '<div class="ace-thumb-pos">' + (idx + 1) + (idx >= 4 ? "・控え" : "") + '</div>'
               + '</div>';
           }).join("");
           var orderText = members.map(function (m, i) {
-            return (i + 1) + "番目 " + escHtml(shortName(m.name)) + (isNewFn(m) ? "（新規）" : "");
+            return (i + 1) + "番目 " + escHtml(diagDispName(m, members)) + (isNewFn(m) ? "（新規）" : "");
           }).join(" → ");
           return '<div class="diag-swap-lineup">'
             + '<div class="diag-swap-lineup-h">' + headingHtml + '</div>'
@@ -8236,7 +8362,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (!list.length) return 0;
           var ace = list.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
           var pow = list.reduce(function (a, c) { return a + Math.sqrt(Math.max(0, c.ch.power || 0)) * 5; }, 0);
-          return recoSquadScore(list, ace, profile) + pow + Math.sqrt(Math.max(0, ace.ch.power || 0)) * 2;
+          return recoSquadScore(list, ace, profile) + pow + Math.sqrt(Math.max(0, ace.ch.power || 0)) * 2 + diagTypeBonus(list, profile) * 0.35;
         }
         function diagBestRecommend(squads) {
           var cacheKey = diagMemberSel + "|" + squads.map(function (sq) {
@@ -8302,7 +8428,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               if (pickedKeys[setKey]) continue;
               pickedKeys[setKey] = 1;
               var ace = cands[i].slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
-              var ordered = recoBestOrder(cands[i], ace).members
+              var ordered = recoBestOrder(cands[i], ace, profile).members
                 .map(function (c, pos) { return Object.assign({}, c, { pos: pos }); });
               ace = ordered.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
               /* 既にある部隊と同じメンバーか */
@@ -8373,10 +8499,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
            一言でいうと（勝ち筋＋次の一手）→強み→弱点・注意点→
            次に育てるキャラ（育て方順・アイコンカード）→秘石→次に取るべき推奨キャラ。
            推奨案そのものが推奨の並びなので、並び順の説明・推奨は出さない。 */
-        function diagBestDiagHtml(rec, squads) {
+        function diagBestDiagHtml(rec, squads, seenCards) {
           var comp = { chars: rec.members.map(function (c) { return c.ch; }), total: rec.total };
-          if (!rec._diag) rec._diag = diagAnalyze(comp);
+          if (!rec._diag || rec._diagKey !== rec.profile.key) {
+            rec._diag = diagAnalyze(comp, rec.profile, seenCards);
+            rec._diagKey = rec.profile.key;
+          }
           var diag = rec._diag;
+          if (seenCards) diag.swaps.forEach(function (sw) { seenCards[sw.cand.card] = 1; });
           var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
           var growOrder = diagBestGrowOrder(rec);
           function noOrder(list) {
@@ -8400,8 +8530,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             })[0];
             if (bestIdealFirst && bestIdealFirst.cand !== growOrder[0].cand) {
               nextText += "ただし、下の理想部隊を目指すなら、理想では外れる"
-                + shortName(growOrder[0].cand.name) + "より先に、残る"
-                + shortName(bestIdealFirst.cand.name) + "を育てるのがおすすめです。";
+                + diagDispName(growOrder[0].cand, rec.members) + "より先に、残る"
+                + diagDispName(bestIdealFirst.cand, rec.members) + "を育てるのがおすすめです。";
             }
           }
           var html = '<p class="ace-empty" style="margin:8px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
@@ -8452,7 +8582,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
                 + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '位</span>'
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
-                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '／' + escHtml(shortName(sw.cur.name)) + 'と交換／評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong></span></span>'
+                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong></span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason.replace(/^\d+番目の/, "")) + '</p>'
                 + diagSwapLineupHtml(sw) + '</div>';
             }).join("") + diagAllTakenHtml(diag);
@@ -8473,6 +8603,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             return '案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万（エース' + escHtml(shortName(r.ace.name))
               + (r.sameSquad >= 0 ? '・第' + (r.sameSquad + 1) + '部隊と同じ' : '') + '）';
           }).join('／') + '</p>';
+          var seenSwapCards = {};
           html += rec.proposals.map(function (r, i) {
             var comp = { chars: r.members.map(function (c) { return c.ch; }) };
             return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万</h4>'
@@ -8482,7 +8613,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<button type="button" class="sub-acc-head" aria-expanded="false">'
               + '<span class="record-acc-title">診断・育て方順を見る</span><span class="acc-mark">▾ 開く</span></button>'
               + '<div class="sub-acc-body">'
-              + diagBestDiagHtml(r, squads)
+              + diagBestDiagHtml(r, squads, seenSwapCards)
               + '</div></div></div>';
           }).join("");
           return html;
@@ -8620,7 +8751,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
                 + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '位</span>'
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>'
-                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.role) + '／' + (sw.pos + 1) + '番目の' + escHtml(shortName(sw.cur.name)) + 'と交換／評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong></span></span>'
+                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + (sw.pos + 1) + '番目の' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong></span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
                 + diagSwapLineupHtml(sw) + '</div>';
             }).join("") + diagAllTakenHtml(diag);
