@@ -485,6 +485,9 @@
       .diag-ideal-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4d9b5f, #d9a441); }
       .diag-ideal-bar-fill.is-new { background: #d9a441; }
       .diag-ideal-gap { font-size: .54rem; font-weight: 700; line-height: 1.35; color: var(--ink-soft); overflow-wrap: anywhere; }
+      .diag-ideal-stars { letter-spacing: 1px; font-size: .6rem; }
+      .diag-ideal-stars .on { color: #d9a441; }
+      .diag-ideal-stars .off { color: rgba(120, 84, 50, .35); }
       .diag-swap-order { margin: 8px 0 0; font-size: .84rem; line-height: 1.7; color: var(--ink-soft); }
       /* 交換候補を全部取った場合の理想部隊（平井さん 2026-12-20） */
       .diag-all-taken { border: 2px solid #d9a441; background: rgba(217,164,65,.07); }
@@ -8144,20 +8147,26 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var isNew = isNewFn(m);
             var meta = "★4 <span class=\"ace-thumb-lv\">Lv200</span>";
             var gapHtml = "";
+            function starPips(cur) {
+              var pips = "";
+              for (var si = 0; si < 4; si++) pips += '<span class="' + (si < cur ? "on" : "off") + '">★</span>';
+              return '<span class="diag-ideal-stars">' + pips + '</span>';
+            }
             if (isNew) {
               gapHtml = '<div class="diag-ideal-bar"><div class="diag-ideal-bar-fill is-new" style="width:100%"></div></div>'
-                + '<div class="diag-ideal-gap">完凸前提</div>';
+                + '<div class="diag-ideal-gap">完凸前提<br>' + starPips(4) + '</div>';
             } else if (ch.lv || ch.stars != null) {
               var curLv = Math.max(0, Math.min(200, ch.lv || 0));
               var curStars = ch.stars == null ? null : Math.max(0, Math.min(4, ch.stars));
               var pct = Math.round(curLv / 200 * 100);
               var gapLines = [];
-              if (ch.lv && curLv < 200) gapLines.push("Lv" + curLv + "→200");
+              if (ch.lv && curLv < 200) gapLines.push("Lv" + curLv + "→200<br>あと" + (200 - curLv));
               else if (ch.lv) gapLines.push("Lv200到達");
-              var rest = [];
-              if (ch.lv && curLv < 200) rest.push("あと" + (200 - curLv));
-              if (curStars != null && curStars < 4) rest.push("★" + curStars + "→4");
-              if (rest.length) gapLines.push(rest.join("・"));
+              if (curStars != null) {
+                gapLines.push(starPips(curStars) + (curStars < 4
+                  ? "<br>★" + curStars + "→4<br>あと" + (4 - curStars) + "凸"
+                  : "<br>完凸到達"));
+              }
               if (!gapLines.length) gapLines.push("到達済み");
               gapHtml = '<div class="diag-ideal-bar"><div class="diag-ideal-bar-fill" style="width:' + pct + '%"></div></div>'
                 + '<div class="diag-ideal-gap">' + gapLines.join("<br>") + '</div>';
