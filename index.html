@@ -7538,8 +7538,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
            種類だけでなく秘石レベルを上げる必要がある旨も添える（平井さん 2026-12-19）。
            交換案はカードDB全カードを1人ずつ入れ替えて、りふぁ(AI)推奨部隊と同じ
            スコア（キースキルの噛み合い・役割カバー・属性・並び順）で評価した上位。
-           エースも含め全員が交換対象で、完凸前提の評価と現在の戦力（育っている分）の両方で競争させる。編成データ更新で自動追随する。 */
+           番外編は軸（初期値は今のエース、所持SSRから選択可）を固定枠として
+           4案・交換案・理想部隊を組む。軸以外は交換対象で、完凸前提の評価と
+           現在の戦力（育っている分）の両方で競争する（平井さん確定 2026-12-22）。
+           各部隊診断ではその部隊のエースが軸になる。編成データ更新で自動追随する。 */
         var diagMemberSel = "", diagSquadIdx = -1, diagMode = "squad", diagBestSel = false;
+        var diagBestAxisCard = "", diagBestAxisMember = ""; /* 番外編の軸（所持SSR、初期値は今のエース） */
         try { diagMemberSel = localStorage.getItem("shrineDiagMember") || ""; } catch (e) {}
         try { if (localStorage.getItem("shrineDiagMode") === "all") diagMode = "all"; } catch (e) {}
         /* 診断結果アコーディオン: デフォルト閉じ・開状態は保存しない。
@@ -7702,7 +7706,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + recoOrderScore(list, profile) * 1.4
             + (profile ? diagTypeBonus(list, profile) * 1.8 - (center[profile.key] || 0) * 1.2 : 0);
         }
-        function diagAnalyze(comp, profile, seenCards) {
+        function diagAnalyze(comp, profile, seenCards, axisCard) {
           var prof = profile || RECO_PROFILES[0];
           var typed = !!profile;
           /* 理想部隊・交換案は最終形の評価なので、今のメンバーも新規キャラと同じく
@@ -7720,11 +7724,6 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }
           function fullList(list) { return list.map(fullCand); }
           function dScore(list) { return diagScore(fullList(list), typed ? prof : undefined); }
-          function strongestExisting(list, exclude) {
-            var ex = list.filter(function (m) { return m !== exclude; })
-              .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
-            return ex ? fullCand(ex) : null;
-          }
           var pool = recoPool();
           var poolByCard = {};
           pool.forEach(function (c) { poolByCard[c.card] = c; });
@@ -7735,6 +7734,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           function nm(c) { return (c.pos + 1) + "番目の" + shortName(c.name); }
           var ace = cands.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
           var aceShare = ace ? (ace.ch.power || 0) / totalPow : 0;
+          /* 軸: 番外編では選択された所持SSR、各部隊診断ではその部隊のエース。
+             軸は交換案・理想部隊で固定して残し、軸以外は競争で決まる */
+          var axis = (axisCard && cands.filter(function (c) { return c.card === axisCard; })[0]) || ace;
           var strengths = [], weaknesses = [];
 
           /* 属性の偏り */
@@ -7854,8 +7856,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           });
           var swaps = [];
           cands.forEach(function (cur, pos) {
-            /* エース・準エースも含め全員が交換対象（固定で残さない）。
-               育て込んだ分は下の交換コストで評価に入る */
+            if (axis && cur === axis) return; /* 軸は固定で残す。軸以外は全員が交換対象 */
             pool.forEach(function (cand) {
               if (inSquad[cand.card]) return;
               var trial = cands.slice();
@@ -7907,7 +7908,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             reason += fight + "ができるかもしれません。";
             sw.reason = reason;
             /* 取った場合の理想の並び順: 交換後の6人を全順列評価（前衛4・控え2） */
-            sw.ideal = recoBestOrder(fullList(sw.trial), strongestExisting(sw.trial, sw.placed), typed ? prof : undefined).members;
+            sw.ideal = recoBestOrder(fullList(sw.trial), axis ? fullCand(axis) : null, typed ? prof : undefined).members;
             sw.deltaPct = Math.max(1, Math.round(sw.delta / Math.max(1, Math.abs(baseScore)) * 100));
             picked.push(sw);
           });
@@ -8011,18 +8012,18 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
              並び順は全順列評価。候補は1人ずつ評価した上位なので、全部入れると役割が重なる
              場合もあるが、その前提で一番良い形を出す。 */
           var allTaken = null;
-          if (picked.length >= 2 && cands.length) {
-            /* エース固定にしない: 候補全員を入れた上で、残り枠はエース含む
-               今の全メンバーから、完凸前提の評価＋現在の戦力で競争して選ぶ */
-            var fixed = picked.map(function (sw) { return sw.placed; });
-            var others = cands.slice();
+          if (picked.length >= 2 && axis) {
+            /* 軸＋候補全員を固定で入れ、残り枠は軸以外の今のメンバーから
+               完凸前提の評価＋現在の戦力で競争して選ぶ */
+            var fixed = [axis].concat(picked.map(function (sw) { return sw.placed; }));
+            var others = cands.filter(function (c) { return c !== axis; });
             var need = Math.max(0, Math.min(6, fixed.length + others.length) - fixed.length);
             var bestAll = null, bestAllScore = -1e18;
             (function choose(start, chosen) {
               if (chosen.length === need) {
-                var ordered = recoBestOrder(fullList(fixed.concat(chosen)), strongestExisting(chosen, null), typed ? prof : undefined).members;
+                var ordered = recoBestOrder(fullList(fixed.concat(chosen)), fullCand(axis), typed ? prof : undefined).members;
                 /* 現在の戦力（育っている分）も反映する。平方根で効かせ、
-                   エース集中の強さも少し見るが、固定で残るほどにはしない */
+                   戦力集中の強さも少し見る */
                 var powTerm = chosen.reduce(function (a, c) { return a + Math.sqrt(Math.max(0, c.ch.power || 0)) * 3; }, 0)
                   + (chosen.length ? Math.sqrt(Math.max.apply(null, chosen.map(function (c) { return c.ch.power || 0; }))) : 0);
                 var sc = dScore(ordered) + powTerm;
@@ -8078,7 +8079,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             }
           }
 
-          return { cands: cands, ace: ace, profile: prof, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, growAll: growAll, idealGrow: idealGrow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
+          return { cands: cands, ace: ace, axis: axis, profile: prof, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, growAll: growAll, idealGrow: idealGrow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
         }
         /* 交換案カードの下に出す「取った場合の理想6人並び」（平井さん 2026-12-20）。
            新規キャラは金枠＋「新規」表示で分かるようにし、想定戦力（完凸・Lv200前提の
@@ -8192,7 +8193,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           return '<div class="combo-rank-item diag-all-taken">'
             + '<span class="combo-rank-head"><span class="diag-all-taken-h">🏆 全部取った場合の理想部隊</span>'
             + '<span class="combo-rank-meta">上の候補' + all.count + '人（' + escHtml(all.names.join("・")) + '）を全員入れた場合</span></span>'
-            + '<p class="combo-rank-why">候補全員を入れて、残りはエースも含む今の全メンバーから、完凸前提の評価と現在の戦力の両方で一番良い組み合わせと並び順を選んでいます（エースも固定ではなく、外れる場合があります）。'
+            + '<p class="combo-rank-why">候補全員と軸を入れて、残りは軸以外の今のメンバーから、完凸前提の評価と現在の戦力の両方で一番良い組み合わせと並び順を選んでいます（軸は固定で残り、軸以外は外れる場合があります）。'
             + (all.out.length ? '外れるのは' + escHtml(all.out.join("・")) + 'です。' : '')
             + deltaText
             + '取る・育てる順は、上の<strong class="diag-key">1位→' + all.count + '位</strong>の順がおすすめです（新規キャラは完凸・専用メモリー完凸・装備最強まで育てる前提です）。</p>'
@@ -8394,7 +8395,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           return recoSquadScore(list, ace, profile) + pow + Math.sqrt(Math.max(0, ace.ch.power || 0)) * 2 + diagTypeBonus(list, profile) * 0.35;
         }
         function diagBestRecommend(squads) {
-          var cacheKey = diagMemberSel + "|" + squads.map(function (sq) {
+          var cacheKey = diagMemberSel + "|" + (diagBestAxisMember === diagMemberSel ? diagBestAxisCard : "") + "|" + squads.map(function (sq) {
             return (sq.chars || []).map(function (c) { return (c.card || c.name) + ":" + (c.power || 0); }).join(",");
           }).join(";");
           if (diagBestCache.key === cacheKey && diagBestCache.data) return diagBestCache.data;
@@ -8416,6 +8417,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               owned.push(cand);
             });
           });
+          /* 軸: 所持SSRから選択（初期値は今のエース＝戦力最大）。4案とも軸を入れて組む */
+          var axisOptions = owned.filter(function (c) { return c.rarity === "SSR"; })
+            .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); });
+          if (!axisOptions.length) axisOptions = owned.slice()
+            .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); }).slice(0, 1);
+          var axis = (diagBestAxisMember === diagMemberSel
+            && axisOptions.filter(function (c) { return c.card === diagBestAxisCard; })[0]) || axisOptions[0] || null;
+          if (axis) { diagBestAxisCard = axis.card; diagBestAxisMember = diagMemberSel; }
           var size = Math.min(6, owned.length);
           var profiles = [RECO_PROFILES[0], RECO_PROFILES[1], RECO_PROFILES[3], RECO_PROFILES[2]];
           var picked = [], pickedKeys = {};
@@ -8423,7 +8432,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             if (picked.length >= 4 || !size) return;
             var cands = [];
             for (var seed = 0; seed < 10; seed++) {
-              var members = [];
+              var members = axis ? [axis] : [];
               while (members.length < size) {
                 var best = null, bestScore = -1e18;
                 owned.forEach(function (c) {
@@ -8439,6 +8448,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               for (var round = 0; round < (seed < 2 ? 3 : 0); round++) {
                 var cur = diagBestScore(members, profile), improved = false;
                 for (var mi = 0; mi < members.length; mi++) {
+                  if (axis && members[mi] === axis) continue; /* 軸は入れ替えない */
                   for (var ci2 = 0; ci2 < owned.length; ci2++) {
                     var c2 = owned[ci2];
                     if (members.indexOf(c2) >= 0) continue;
@@ -8456,10 +8466,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               var setKey = cands[i].map(function (m) { return m.card || m.name; }).sort().join("|");
               if (pickedKeys[setKey]) continue;
               pickedKeys[setKey] = 1;
-              var ace = cands[i].slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
-              var ordered = recoBestOrder(cands[i], ace, profile).members
+              var ordered = recoBestOrder(cands[i], axis, profile).members
                 .map(function (c, pos) { return Object.assign({}, c, { pos: pos }); });
-              ace = ordered.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+              var ace = ordered.filter(function (c) { return axis && c.card === axis.card; })[0]
+                || ordered.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
               /* 既にある部隊と同じメンバーか */
               var sameSquad = -1;
               squads.forEach(function (sq, si3) {
@@ -8469,7 +8479,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 if (ordered.every(function (c) { return keys[c.card || c.name]; })) sameSquad = si3;
               });
               picked.push({
-                profile: profile, members: ordered, ace: ace, sameSquad: sameSquad,
+                profile: profile, members: ordered, ace: ace, axis: ace, sameSquad: sameSquad,
                 total: ordered.reduce(function (a, c) { return a + (c.ch.power || 0); }, 0),
                 score: diagBestScore(cands[i], RECO_PROFILES[0]) + recoOrderScore(ordered) * 1.4
               });
@@ -8477,7 +8487,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             }
           });
           picked.sort(function (a, b) { return b.score - a.score; });
-          var data = { proposals: picked.slice(0, 4), ownedCount: owned.length };
+          var data = { proposals: picked.slice(0, 4), ownedCount: owned.length, axis: axis, axisOptions: axisOptions };
           diagBestCache = { key: cacheKey, data: data };
           return data;
         }
@@ -8492,9 +8502,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               score += 80;
               if ((c.ch.lv || 0) < 200) {
                 score += 60;
-                reasons.push("エースなので、まずLv200まで上げるのが最優先です（今Lv" + (c.ch.lv || 0) + "）。完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げ切ってください");
+                reasons.push("軸なので、まずLv200まで上げるのが最優先です（今Lv" + (c.ch.lv || 0) + "）。完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げ切ってください");
               } else {
-                reasons.push("エースはLv200到達済みなので、完凸・キャラ専用メモリー完凸・装備最強を仕上げて戦力を伸ばしてください");
+                reasons.push("軸はLv200到達済みなので、完凸・キャラ専用メモリー完凸・装備最強を仕上げて戦力を伸ばしてください");
               }
             }
             c.info.locked.forEach(function (s) {
@@ -8517,7 +8527,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             if (aceShare >= 0.5 && c !== rec.ace && rec.ace && (rec.ace.ch.lv || 0) >= 200
               && (c.ch.power || 0) === Math.max.apply(null, members.filter(function (x) { return x !== rec.ace; }).map(function (x) { return x.ch.power || 0; }))) {
               score += 20;
-              reasons.push("エースの次に戦力が高いので、第2の柱として育てるのがおすすめです");
+              reasons.push("軸の次に戦力が高いので、第2の柱として育てるのがおすすめです");
             }
             if (c.rarity === "SSR" && c.stars < 4) score += (4 - c.stars) * 4;
             if (!reasons.length) reasons.push("役割（" + c.role + "）を安定させるため、Lvと戦力を底上げしてください");
@@ -8530,9 +8540,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
            推奨案そのものが推奨の並びなので、並び順の説明・推奨は出さない。 */
         function diagBestDiagHtml(rec, squads, seenCards) {
           var comp = { chars: rec.members.map(function (c) { return c.ch; }), total: rec.total };
-          if (!rec._diag || rec._diagKey !== rec.profile.key) {
-            rec._diag = diagAnalyze(comp, rec.profile, seenCards);
-            rec._diagKey = rec.profile.key;
+          var diagKey = rec.profile.key + "|" + (rec.axis ? rec.axis.card : "");
+          if (!rec._diag || rec._diagKey !== diagKey) {
+            rec._diag = diagAnalyze(comp, rec.profile, seenCards, rec.axis ? rec.axis.card : null);
+            rec._diagKey = diagKey;
           }
           var diag = rec._diag;
           if (seenCards) diag.swaps.forEach(function (sw) { seenCards[sw.cand.card] = 1; });
@@ -8604,7 +8615,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                   + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
               }).join("");
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">この案を組んだ後、新しく取るならこの順です。カードDBの全キャラを1人ずつ入れ替えて評価し、評価アップ目安<strong class="diag-key">+8%以上</strong>で1位と比べても見劣りしない候補だけを出します（無理に5つは出しません）。エースも含め全員が交換対象で、新規キャラも今のメンバーも完凸前提で評価し、現在の戦力（育っている分）も反映しています。</p>';
+            + '<p class="ace-empty" style="margin:0 0 4px">この案を組んだ後、新しく取るならこの順です。カードDBの全キャラを1人ずつ入れ替えて評価し、評価アップ目安<strong class="diag-key">+8%以上</strong>で1位と比べても見劣りしない候補だけを出します（無理に5つは出しません）。軸は固定で残し、軸以外は全員が交換対象です。新規キャラも今のメンバーも完凸前提で評価し、現在の戦力（育っている分）も反映しています。</p>';
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
@@ -8624,12 +8635,21 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var rec = diagBestRecommend(squads);
           var html = '<h4 class="diag-sec-h">番外編：最強の推奨部隊</h4>'
             + '<p class="ace-empty" style="margin:0">部隊を分けず、登録済みの所持カード' + rec.ownedCount + '枚を1部隊に寄せた場合の最強案です。タイプ別に最大4つまで出します。各案を開くと、各部隊診断と同じ形で一言・強み・弱点・育て方順・次に取る候補まで見られます。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
+          if (rec.axis && rec.axisOptions && rec.axisOptions.length) {
+            html += '<p style="margin:10px 0 0"><label><b>軸：</b><select id="diagBestAxisSel">'
+              + rec.axisOptions.map(function (c) {
+                  return '<option value="' + escHtml(c.card) + '"' + (c.card === rec.axis.card ? " selected" : "") + '>'
+                    + escHtml(diagDispName(c, rec.axisOptions)) + '（' + fmtNum(Math.round(c.ch.power || 0)) + '万）</option>';
+                }).join("")
+              + '</select>（所持SSRから選択）</label></p>'
+              + '<p class="ace-empty" style="margin:4px 0 0">軸は「この人を中心に編成を考える」という固定枠です。4案とも軸を入れて組み、交換候補・理想部隊でも軸は残ります（軸以外は外れる場合があります）。初期値は今のエース（戦力最大）で、軸を変えると4案・交換候補・理想部隊を計算し直します。</p>';
+          }
           if (!rec.proposals.length) {
             return html + '<p class="ace-empty">登録済みカードが足りないため、最強案は作れませんでした。「自分の部隊アップ」でチーム画面を送ると出せるようになります。</p>';
           }
           /* 4案の比較1行（平井さん 2026-12-20）: 開く前に違いが分かるよう冒頭に置く */
           html += '<p class="ace-empty" style="margin:8px 0 0"><b>4案の比較：</b>' + rec.proposals.map(function (r, i) {
-            return '案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万（エース' + escHtml(shortName(r.ace.name))
+            return '案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万（軸' + escHtml(shortName(r.ace.name))
               + (r.sameSquad >= 0 ? '・第' + (r.sameSquad + 1) + '部隊と同じ' : '') + '）';
           }).join('／') + '</p>';
           var seenSwapCards = {};
@@ -8733,6 +8753,13 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             diagResultSync("番外編 最強部隊を見る");
             detailEl.innerHTML = diagBestHtml(squads);
             diagBindAccordions(detailEl, ".diag-best-acc");
+            var axisSel = detailEl.querySelector("#diagBestAxisSel");
+            if (axisSel) axisSel.addEventListener("change", function () {
+              diagBestAxisCard = axisSel.value;
+              diagBestAxisMember = diagMemberSel;
+              diagBestCache = { key: "", data: null };
+              renderDiagSquads();
+            });
             return;
           }
           diagResultSync("第" + (diagSquadIdx + 1) + "部隊の診断結果を見る");
@@ -8773,7 +8800,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                   + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
               }).join("");
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">カードDBの全キャラを1人ずつ入れ替えて評価し、評価アップ目安<strong class="diag-key">+8%以上</strong>で1位と比べても見劣りしない候補だけを出します（無理に5つは出しません）。エースも含め全員が交換対象で、新規キャラも今のメンバーも完凸前提で評価し、現在の戦力（育っている分）も反映しています。</p>';
+            + '<p class="ace-empty" style="margin:0 0 4px">カードDBの全キャラを1人ずつ入れ替えて評価し、評価アップ目安<strong class="diag-key">+8%以上</strong>で1位と比べても見劣りしない候補だけを出します（無理に5つは出しません）。軸は固定で残し、軸以外は全員が交換対象です。新規キャラも今のメンバーも完凸前提で評価し、現在の戦力（育っている分）も反映しています。</p>';
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
