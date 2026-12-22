@@ -703,6 +703,7 @@
       .whale-entry { font-size: var(--whale-past, 3cqw); font-weight: 700; letter-spacing: .05em; white-space: nowrap; line-height: var(--whale-lh, 1.55); color: #4a2a12; text-shadow: 0 1px 0 rgba(255, 226, 178, .65), 0 -1px 1px rgba(43, 20, 4, .5); }
       .whale-entry-past { text-align: left; padding-left: 5cqw; }
       .whale-entry-latest { font-size: var(--whale-latest, 4.3cqw); font-weight: 800; text-align: center; margin-bottom: .18em; }
+      .whale-entry-note { font-size: .55em; font-weight: 700; opacity: .85; }
       .whale-note { font-size: .8rem; color: var(--ink-soft); margin: 12px 0 0; text-align: center; line-height: 1.7; }
       .hall-card { padding: 22px 18px 20px; text-align: center; border: 2px solid var(--gold-bright); }
       .hall-name { font-size: 1.9rem; font-weight: 800; letter-spacing: .12em; margin: 2px 0 4px; }
@@ -5422,7 +5423,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
            「2026年12月以降」のすぐ下に直近に釣った人（配列の最後）を中央に大きく、
            その下に新しい順でそれ以前の人を小さめで左寄せ表示。
            全員を盾の中に表示し、人数が増えたら文字と行間を自動で縮めて収める。 */
-        var WHALE_ENTRIES = [{ date: "2026-12-06", name: "ちあ" }, { date: "2026-12-08", name: "あきら" }, { date: "2026-12-12", name: "こき" }, { date: "2026-12-14", name: "ここあ" }];
+        var WHALE_ENTRIES = [{ date: "2026-12-06", name: "ちあ" }, { date: "2026-12-08", name: "あきら" }, { date: "2026-12-12", name: "こき" }, { date: "2026-12-14", name: "ここあ" }, { date: "2026-12-23", name: "738", note: "れんじで釣れた" }];
         (function renderWhale() {
           var box = document.getElementById("whaleEntries");
           if (!box) return;
@@ -5436,7 +5437,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
           box.innerHTML = ordered.map(function (e, i) {
             var d = String(e.date).split("-");
             var cls = (i === 0) ? "whale-entry whale-entry-latest" : "whale-entry whale-entry-past";
-            return '<div class="' + cls + '">' + Number(d[0]) + "年" + Number(d[1]) + "月" + Number(d[2]) + "日　" + escHtml(e.name) + "</div>";
+            return '<div class="' + cls + '">' + Number(d[0]) + "年" + Number(d[1]) + "月" + Number(d[2]) + "日　" + escHtml(e.name) + (e.note ? ' <span class="whale-entry-note">（' + escHtml(e.note) + "）</span>" : "") + "</div>";
           }).join("");
         })();
 
