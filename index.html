@@ -478,6 +478,13 @@
       .diag-swap-lineup .ace-thumb-name { margin-top: 2px; font-size: .62rem; font-weight: 800; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
       .diag-swap-lineup .ace-thumb.is-new .ace-thumb-frame { outline: 2.5px solid #d9a441; outline-offset: 1px; box-shadow: 0 0 0 4px rgba(217,164,65,.22); }
       .diag-swap-lineup .ace-thumb.is-new .ace-thumb-power { color: #a87b12; }
+      .diag-swap-lineup .ace-thumb.is-owned .ace-thumb-power { color: var(--ink-soft); }
+      /* 理想部隊は全員完凸★4 Lv200想定の姿で出し、所持キャラは現在Lv・★から
+         200・完凸までの差分をバーと数字で見せる（平井さん 2026-12-22） */
+      .diag-ideal-bar { height: 5px; margin: 3px 2px 2px; border-radius: 999px; background: rgba(120, 84, 50, .18); overflow: hidden; }
+      .diag-ideal-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4d9b5f, #d9a441); }
+      .diag-ideal-bar-fill.is-new { background: #d9a441; }
+      .diag-ideal-gap { font-size: .54rem; font-weight: 700; line-height: 1.35; color: var(--ink-soft); overflow-wrap: anywhere; }
       .diag-swap-order { margin: 8px 0 0; font-size: .84rem; line-height: 1.7; color: var(--ink-soft); }
       /* 交換候補を全部取った場合の理想部隊（平井さん 2026-12-20） */
       .diag-all-taken { border: 2px solid #d9a441; background: rgba(217,164,65,.07); }
@@ -8120,12 +8127,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           return { cands: cands, ace: ace, axis: axis, profile: prof, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, growAll: growAll, idealGrow: idealGrow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
         }
         /* 交換案カードの下に出す「取った場合の理想6人並び」（平井さん 2026-12-20）。
-           新規キャラは金枠＋「新規」表示で分かるようにし、想定戦力（完凸・Lv200前提の
-           評価用数字）は実戦力と誤解されないよう出さない。既存メンバーは実戦力を出す。 */
+           理想部隊は最終形なので、既存キャラも新規と同じく完凸★4 Lv200の姿で出す
+           （平井さん 2026-12-22）。新規は金枠＋「新規」、既存は属性色枠＋「所持」で
+           区別し、所持キャラは現在Lv・★からLv200・完凸までの差分をバーと数字で出す。
+           想定戦力（完凸・Lv200前提の評価用数字）は実戦力と誤解されないよう出さない。 */
         function diagSwapLineupHtml(sw) {
           var members = (sw.ideal && sw.ideal.length) ? sw.ideal : sw.trial;
           return diagLineupHtml(members, function (m) { return m === sw.placed; },
-            '取った場合の理想の並び順（<span class="diag-swap-new-note">金枠＝新規キャラ・完凸Lv200想定</span>／前衛1〜4・控え5〜6）');
+            '取った場合の理想の並び順（全員完凸★4 Lv200想定・<span class="diag-swap-new-note">金枠＝新規</span>／属性色枠＝所持／前衛1〜4・控え5〜6）');
         }
         function diagLineupHtml(members, isNewFn, headingHtml) {
           if (!members || !members.length) return "";
@@ -8133,21 +8142,39 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var thumbs = members.map(function (m, idx) {
             var ch = m.ch || {};
             var isNew = isNewFn(m);
-            var meta = isNew ? "★4 <span class=\"ace-thumb-lv\">Lv200</span>"
-              : ((ch.stars == null ? "" : "★" + Math.max(0, Math.min(5, ch.stars)))
-                + (ch.lv ? (ch.stars == null ? "" : " ") + '<span class="ace-thumb-lv">Lv' + escHtml(String(ch.lv)) + '</span>' : ""));
-            return '<div class="ace-thumb' + (isNew ? " is-new" : "") + '" title="' + escHtml(m.name || "") + '">'
+            var meta = "★4 <span class=\"ace-thumb-lv\">Lv200</span>";
+            var gapHtml = "";
+            if (isNew) {
+              gapHtml = '<div class="diag-ideal-bar"><div class="diag-ideal-bar-fill is-new" style="width:100%"></div></div>'
+                + '<div class="diag-ideal-gap">完凸前提</div>';
+            } else if (ch.lv || ch.stars != null) {
+              var curLv = Math.max(0, Math.min(200, ch.lv || 0));
+              var curStars = ch.stars == null ? null : Math.max(0, Math.min(4, ch.stars));
+              var pct = Math.round(curLv / 200 * 100);
+              var gapLines = [];
+              if (ch.lv && curLv < 200) gapLines.push("Lv" + curLv + "→200");
+              else if (ch.lv) gapLines.push("Lv200到達");
+              var rest = [];
+              if (ch.lv && curLv < 200) rest.push("あと" + (200 - curLv));
+              if (curStars != null && curStars < 4) rest.push("★" + curStars + "→4");
+              if (rest.length) gapLines.push(rest.join("・"));
+              if (!gapLines.length) gapLines.push("到達済み");
+              gapHtml = '<div class="diag-ideal-bar"><div class="diag-ideal-bar-fill" style="width:' + pct + '%"></div></div>'
+                + '<div class="diag-ideal-gap">' + gapLines.join("<br>") + '</div>';
+            }
+            return '<div class="ace-thumb' + (isNew ? " is-new" : " is-owned") + '" title="' + escHtml(m.name || "") + '">'
               + '<div class="ace-thumb-frame ' + (attrCls[m.attr] || "") + '">'
               + (m.card ? charIconHtml(m.card, "ace-thumb-icon") : '<span class="ace-thumb-empty">?</span>')
-              + (meta ? '<span class="ace-thumb-stars">' + meta + '</span>' : "")
+              + '<span class="ace-thumb-stars">' + meta + '</span>'
               + '</div>'
-              + '<div class="ace-thumb-power">' + (isNew ? "新規" : fmtNum(Math.round(ch.power || 0)) + "万") + '</div>'
+              + '<div class="ace-thumb-power">' + (isNew ? "新規" : "所持") + '</div>'
               + '<div class="ace-thumb-name">' + escHtml(diagDispName(m, members)) + '</div>'
+              + gapHtml
               + '<div class="ace-thumb-pos">' + (idx + 1) + (idx >= 4 ? "・控え" : "") + '</div>'
               + '</div>';
           }).join("");
           var orderText = members.map(function (m, i) {
-            return (i + 1) + "番目 " + escHtml(diagDispName(m, members)) + (isNewFn(m) ? "（新規）" : "");
+            return (i + 1) + "番目 " + escHtml(diagDispName(m, members)) + (isNewFn(m) ? "（新規）" : "（所持）");
           }).join(" → ");
           return '<div class="diag-swap-lineup">'
             + '<div class="diag-swap-lineup-h">' + headingHtml + '</div>'
@@ -8236,7 +8263,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + deltaText
             + '取る・育てる順は、上の<strong class="diag-key">1位→' + all.count + '位</strong>の順がおすすめです（新規キャラは完凸・専用メモリー完凸・装備最強まで育てる前提です）。</p>'
             + diagLineupHtml(all.members, function (m) { return !!(m.card && all.newCards[m.card]); },
-                '理想の並び順（<span class="diag-swap-new-note">金枠＝新規キャラ・完凸Lv200想定</span>／前衛1〜4・控え5〜6）')
+                '理想の並び順（全員完凸★4 Lv200想定・<span class="diag-swap-new-note">金枠＝新規</span>／属性色枠＝所持／前衛1〜4・控え5〜6）')
             + '</div>';
         }
         /* ---------- 全部隊推奨（平井さん 2026-12-19） ----------
