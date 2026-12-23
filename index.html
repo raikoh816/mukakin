@@ -8223,7 +8223,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             if (grow.length && idealGrow.length
               && !remainKeys[grow[0].cand.card || grow[0].cand.name]
               && idealGrow[0].cand !== grow[0].cand) {
-              summary.next += "ただし、下の理想部隊を目指すなら、理想では外れる"
+              summary.next += "ただし、理想部隊を目指すなら、理想では外れる"
                 + diagDispName(grow[0].cand, cands) + "より先に、残る"
                 + diagDispName(idealGrow[0].cand, cands) + "を育てるのがおすすめです。";
             }
@@ -8343,7 +8343,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               return remainKeys[g.cand.card || g.cand.name] && g.score > 0 && g.reasons && g.reasons.length;
             }).slice(0, 3);
             if (!idealList.length) idealList = diag.idealGrow || [];
-            html += '<p class="ace-empty" style="margin:0 0 4px">下の「次に取るべき推奨キャラ」を順に取った最終形（理想部隊）でも残る、今のメンバーだけを並べ直しました。'
+            html += '<p class="ace-empty" style="margin:0 0 4px">上の「次に取るべき推奨キャラ」を順に取った最終形（理想部隊）でも残る、今のメンバーだけを並べ直しました。'
               + (diag.allTaken.out.length
                 ? '理想では外れる<strong class="diag-ng">' + escHtml(diag.allTaken.out.join("・")) + '</strong>は、理想を目指すなら後回しで大丈夫です（今すぐ強くしたい場合だけ①で育ててください）。'
                 : '')
@@ -8747,7 +8747,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               return bestRemainKeys[g.cand.card || g.cand.name];
             })[0];
             if (bestIdealFirst && bestIdealFirst.cand !== growOrder[0].cand) {
-              nextText += "ただし、下の理想部隊を目指すなら、理想では外れる"
+              nextText += "ただし、理想部隊を目指すなら、理想では外れる"
                 + diagDispName(growOrder[0].cand, rec.members) + "より先に、残る"
                 + diagDispName(bestIdealFirst.cand, rec.members) + "を育てるのがおすすめです。";
             }
@@ -8781,6 +8781,23 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + strengths.map(diagPointHtml).join("") + '</ul>'
             + '<h4 class="diag-sec-h">弱点・注意点</h4><ul class="diag-points">'
             + weaknesses.map(diagPointHtml).join("") + '</ul>';
+          /* 順番（平井さん 2026-12-23）: 交換案を先に出し、その後に既存キャラの
+             育てる順を説明する。最終形態の説明は最後に置く */
+          html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
+            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。</p>';
+          if (diag.swaps.length) {
+            html += diag.swaps.map(function (sw, i) {
+              var c = sw.cand;
+              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
+                + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
+                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
+                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
+                + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
+                + diagSwapLineupHtml(sw) + '</div>';
+            }).join("");
+          } else {
+            html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>';
+          }
           html += diagGrowSplitHtml(diag, growOrder, growOrder, false,
             'この案の6人をそのまま強くする順です。この順でレベル・凸を上げてください（キャラ完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げる前提です）。');
           html += '<h4 class="diag-sec-h">秘石の推奨（役割別・攻撃種別）</h4>'
@@ -8794,21 +8811,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                   + '<p class="hiseki-why">' + diagKeyHtml(h.text) + '</p>'
                   + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
               }).join("");
-          html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。</p>';
-          if (diag.swaps.length) {
-            html += diag.swaps.map(function (sw, i) {
-              var c = sw.cand;
-              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
-                + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
-                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
-                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
-                + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
-                + diagSwapLineupHtml(sw) + '</div>';
-            }).join("") + diagAllTakenHtml(diag);
-          } else {
-            html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>' + diagAllTakenHtml(diag);
-          }
+          html += diagAllTakenHtml(diag);
           return html;
         }
         function diagBestHtml(squads) {
@@ -9016,6 +9019,23 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             html += aceSquadThumbsHtml(comp);
             html += '<p class="ace-empty" style="margin:10px 0 0">今の並び順は、6人の全通りの並び替えを評価してもほぼ最良です。このままの順番で大丈夫です。</p>';
           }
+          /* 順番（平井さん 2026-12-23）: 交換案を先に出し、その後に既存キャラの
+             育てる順を説明する。最終形態の説明は最後に置く */
+          html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
+            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸（エース）以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。</p>';
+          if (diag.swaps.length) {
+            html += diag.swaps.map(function (sw, i) {
+              var c = sw.cand;
+              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
+                + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
+                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
+                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
+                + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
+                + diagSwapLineupHtml(sw) + '</div>';
+            }).join("");
+          } else {
+            html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>';
+          }
           html += diagGrowSplitHtml(diag, diag.grow, diag.growAll, true,
             '今の部隊の6人のまま、すぐ強くしたい場合の順です。');
           /* 秘石の役割別推奨（平井さん 2026-12-19） */
@@ -9030,21 +9050,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                   + '<p class="hiseki-why">' + diagKeyHtml(h.text) + '</p>'
                   + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
               }).join("");
-          html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸（エース）以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。</p>';
-          if (diag.swaps.length) {
-            html += diag.swaps.map(function (sw, i) {
-              var c = sw.cand;
-              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
-                + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
-                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
-                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
-                + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
-                + diagSwapLineupHtml(sw) + '</div>';
-            }).join("") + diagAllTakenHtml(diag);
-          } else {
-            html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>' + diagAllTakenHtml(diag);
-          }
+          html += diagAllTakenHtml(diag);
           /* 番外編は部隊ボタン末尾のタグから開く（平井さん 2026-12-20）。
              診断結果の末尾に重ねて出さない */
           /* キャラ詳細3枚の任意案内（平井さん 2026-12-19）: 全キャラ分は負担が大きいので
