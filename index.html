@@ -7765,7 +7765,90 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + recoOrderScore(list, profile) * 1.4
             + (profile ? diagTypeBonus(list, profile) * 1.8 - (center[profile.key] || 0) * 1.2 : 0);
         }
-        function diagAnalyze(comp, profile, seenCards, axisCard) {
+
+        /* 最終形態（理想部隊）は完凸・Lv200前提の評価で全カードから組む
+           （平井さん 2026-12-23）。現在の戦力（育っている分）は評価に入れないため、
+           軸以外は今のエースでもタイプ次第で外れる。軸だけ固定で入る。
+           交換案は、既存の並びからこの最終形態へ向かう取る順・交代キャラとして出す。 */
+        var diagFinalCache = {};
+        function diagFinalForm(axis, profile, seenCards) {
+          if (!axis || !axis.card) return [];
+          var prof = profile || RECO_PROFILES[0];
+          var seenKey = seenCards ? Object.keys(seenCards).sort().join(",") : "";
+          var cacheKey = axis.card + "|" + prof.key + "|" + seenKey;
+          if (diagFinalCache[cacheKey]) return diagFinalCache[cacheKey];
+          var pool = recoPool();
+          var poolByCard = {};
+          pool.forEach(function (c) { poolByCard[c.card] = c; });
+          function fullVariant(m) {
+            var chFull = Object.assign({}, m.ch, { stars: 4, lv: 200 });
+            var f = diagCand(chFull, 0, poolByCard);
+            f.ch = m.ch;
+            return f;
+          }
+          var axisFull = fullVariant(axis);
+          function finalScore(list) {
+            var sc = recoSquadScore(list, axisFull, prof) + diagTypeBonus(list, prof) * 1.8;
+            if (seenCards) list.forEach(function (m) {
+              if (m.card !== axis.card && seenCards[m.card]) sc -= 25;
+            });
+            return sc;
+          }
+          var candPool = pool.filter(function (c) { return c.card !== axis.card; })
+            .sort(function (a, b) {
+              function pre(c) {
+                return c.quality + recoPairScore(axisFull, c) * 0.9
+                  + diagTypeBonus([axisFull, c], prof) * 0.45
+                  - (seenCards && seenCards[c.card] ? 25 : 0);
+              }
+              return pre(b) - pre(a);
+            }).slice(0, 80);
+          var bestOverall = null, bestOverallScore = -1e18;
+          for (var seed = 0; seed < 6; seed++) {
+            var members = [axisFull];
+            while (members.length < 6) {
+              var best = null, bestScore = -1e18;
+              candPool.forEach(function (c) {
+                if (members.some(function (m) { return m.card === c.card; })) return;
+                var sc = finalScore(members.concat([c]))
+                  + (seed ? recoHash(prof.key + seed + c.card) * seed * 30 : 0);
+                if (sc > bestScore) { bestScore = sc; best = c; }
+              });
+              if (!best) break;
+              members.push(best);
+            }
+            for (var round = 0; round < (seed < 2 ? 3 : 0); round++) {
+              var cur = finalScore(members), improved = false;
+              for (var mi = 1; mi < members.length; mi++) {
+                for (var ci = 0; ci < candPool.length; ci++) {
+                  var c2 = candPool[ci];
+                  if (members.some(function (m) { return m.card === c2.card; })) continue;
+                  var trial = members.slice(); trial[mi] = c2;
+                  var sc2 = finalScore(trial);
+                  if (sc2 > cur + 0.01) { members = trial; cur = sc2; improved = true; }
+                }
+              }
+              if (!improved) break;
+            }
+            var total = finalScore(members);
+            if (total > bestOverallScore) { bestOverallScore = total; bestOverall = members; }
+          }
+          var ordered = recoBestOrder(bestOverall || [axisFull], null, prof).members;
+          diagFinalCache[cacheKey] = ordered;
+          return ordered;
+        }
+        /* 最終形態はまずアイコンだけ見せる（余分な情報なし。平井さん 2026-12-23） */
+        function diagFinalIconsHtml(members) {
+          if (!members || !members.length) return "";
+          var attrCls = { "闇": "attr-dark", "緑": "attr-green", "光": "attr-light" };
+          return '<div class="ace-thumbs diag-final-icons">' + members.map(function (m) {
+            return '<div class="ace-thumb" title="' + escHtml(m.name || "") + '">'
+              + '<div class="ace-thumb-frame ' + (attrCls[m.attr] || "") + '">'
+              + (m.card ? charIconHtml(m.card, "ace-thumb-icon") : '<span class="ace-thumb-empty">?</span>')
+              + '</div></div>';
+          }).join("") + '</div>';
+        }
+        function diagAnalyze(comp, profile, seenCards, axisCard, ownedByCard) {
           var prof = profile || RECO_PROFILES[0];
           var typed = !!profile;
           /* 理想部隊・交換案は最終形の評価なので、今のメンバーも新規キャラと同じく
@@ -7906,48 +7989,50 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }).slice(0, 3);
 
           /* 次に取るべき推奨キャラ（交換案・逐次方式。平井さん 2026-12-23）:
-             軸を固定し、残り枠について「取る順と交代するキャラ」を段階で決める。
-             1人目は今の部隊から一番良くなる交換、2人目は1人目が入った状態で
-             一番良くなる交換、という逐次最適化で、最終形が理想部隊になる。
-             既に取った新規キャラと軸は外れない。評価が十分に上がらない段階で
-             止める（無理に5人出さない。平井さん 2026-12-20の厳選の考え方を維持:
-             1人目は評価アップ目安+8%以上、その後は+4%以上かつ1人目の
-             アップ幅の1/4以上だけ続ける）。各部隊診断も同じ方式にそろえる。 */
+             最終形態を完凸前提で先に決め、既存の並びからそこへ向かう
+             「取る順と交代するキャラ」を段階で決める。1人目は今の部隊から
+             一番良くなる交換、2人目は1人目が入った状態で一番良くなる交換。
+             軸と最終形態に残る人は外れない。各部隊診断も同じ方式にそろえる。 */
           var baseScore = dScore(cands);
+          /* 最終形態を先に決め、交換案は既存の並びから最終形態へ向かう
+             取る順・交代キャラとして段階で出す（平井さん 2026-12-23）。
+             最終形態は完凸前提で組むため、育て込んだキャラを外すコストは引かない。 */
+          var finalForm = diagFinalForm(axis, prof, typed ? seenCards : null);
+          var finalByCard = {};
+          finalForm.forEach(function (m) { finalByCard[m.card] = m; });
+          function ownedCand(card) {
+            if (ownedByCard && ownedByCard[card]) return ownedByCard[card];
+            return cands.filter(function (c) { return c.card === card; })[0] || null;
+          }
           var picked = [], current = cands.slice(), currentScore = baseScore;
-          var takenCards = {}, firstDelta = null;
-          var maxSteps = cands.filter(function (c) { return c !== axis; }).length;
-          for (var step = 0; step < maxSteps; step++) {
+          var takenCards = {}; /* 真に新規（未所持）のカードだけ。新規表示に使う */
+          for (var step = 0; step < 6; step++) {
             var inCurrent = {};
             current.forEach(function (c) { if (c.card) inCurrent[c.card] = 1; });
+            var incoming = finalForm.filter(function (m) { return !inCurrent[m.card]; });
+            if (!incoming.length) break;
             var best = null;
             current.forEach(function (cur, pos) {
               if (axis && cur === axis) return; /* 軸は固定で残す */
-              if (cur.card && takenCards[cur.card]) return; /* 取った新規は外れない */
-              pool.forEach(function (cand) {
-                if (inCurrent[cand.card]) return;
+              if (cur.card && finalByCard[cur.card]) return; /* 最終形態に残る人は外れない */
+              incoming.forEach(function (cand) {
                 var trial = current.slice();
                 var placed = Object.assign({}, cand, { pos: pos });
+                var owned = ownedCand(cand.card);
+                if (owned) placed.ch = owned.ch;
                 trial[pos] = placed;
                 var trialScore = dScore(trial);
-                /* 育て込んだキャラを外すコスト分を差し引く */
-                var delta = trialScore - currentScore - ((cur.ch.power || 0) / totalPow) * 250;
-                /* 他タイプで既出の候補は僅差の時だけ小さく減点し、多様性を確保する */
-                if (seenCards && seenCards[cand.card]) delta -= 30;
+                var delta = trialScore - currentScore;
                 if (!best || delta > best.delta) {
                   best = { cand: cand, placed: placed, cur: cur, pos: pos, delta: delta, trial: trial, score: trialScore };
                 }
               });
             });
-            if (!best || best.delta <= 5) break;
+            if (!best) break;
             var stepPct = best.delta / Math.max(1, Math.abs(currentScore)) * 100;
-            if (step === 0) {
-              if (stepPct < 8) break;
-              firstDelta = best.delta;
-            } else if (stepPct < 4 || best.delta < firstDelta * 0.25) break;
             var sw = best;
             sw.step = step + 1;
-            sw.deltaPct = Math.max(1, Math.round(stepPct));
+            sw.deltaPct = Math.round(stepPct);
             sw.cumDeltaPct = Math.round((sw.score - baseScore) / Math.max(1, Math.abs(baseScore)) * 100);
             /* 理由文: その段階の部隊で足りない役割の補完＋残るメンバーとの噛み合い＋戦い方 */
             var missing = [];
@@ -7982,13 +8067,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             reason += fight + "ができるかもしれません。";
             sw.reason = reason;
             /* この段階の部隊6人: 交換後の6人を全順列評価した理想の並び順で出す。
-               最終段階の並びがそのまま理想部隊になる */
-            sw.ideal = recoBestOrder(fullList(sw.trial), null, typed ? prof : undefined).members; /* 軸の位置は固定しない */
-            /* この段階までに取った新規キャラ全員を「新規」表示にするため記録する */
+               最終段階の並びがそのまま最終形態になる */
+            sw.ideal = recoBestOrder(fullList(sw.trial), null, prof).members; /* 軸の位置は固定しない */
+            /* この段階までに取った真に新規のキャラを「新規」表示にするため記録する。
+               別部隊で所持しているカードは所持表示のままにする */
             sw.takenCards = Object.assign({}, takenCards);
-            sw.takenCards[sw.cand.card] = 1;
+            if (!ownedCand(sw.cand.card)) sw.takenCards[sw.cand.card] = 1;
             picked.push(sw);
-            takenCards[sw.cand.card] = 1;
+            takenCards = sw.takenCards;
             current = sw.trial;
             currentScore = sw.score;
           }
@@ -8094,10 +8180,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
              段階表示の最後の部隊がそのまま理想部隊になる。候補が1人でも
              最終形として出し、次に育てる②もこの最終形から導出する。 */
           var allTaken = null;
-          if (picked.length >= 1 && axis) {
-            var finalMembers = recoBestOrder(fullList(current), null, typed ? prof : undefined).members; /* 軸の位置は固定しない */
-            var newCards = {};
-            picked.forEach(function (sw) { newCards[sw.cand.card] = 1; });
+          if (axis && finalForm.length) {
+            var finalMembers = finalForm.map(function (m) {
+              var owned = ownedCand(m.card);
+              var fm = fullCand(owned || m);
+              if (owned) fm.ch = owned.ch;
+              return fm;
+            }); /* 軸の位置は固定しない。並びは最終形態の評価で決めた順 */
+            var newCards = Object.assign({}, takenCards);
             var remainOwned = {};
             finalMembers.forEach(function (m) {
               if (!(m.card && newCards[m.card])) remainOwned[m.card || m.name] = 1;
@@ -8277,11 +8367,11 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             : '評価は今の部隊と同等程度です。';
           return '<div class="combo-rank-item diag-all-taken">'
             + '<span class="combo-rank-head"><span class="diag-all-taken-h">🏆 最終形の理想部隊</span>'
-            + '<span class="combo-rank-meta">上の' + all.count + '人（' + escHtml(all.names.join("・")) + '）を順に取った最終形</span></span>'
-            + '<p class="combo-rank-why">軸は固定で残し、1人目から順に交代を重ねた最終形です（軸以外は外れる場合があります）。'
+            + '<span class="combo-rank-meta">' + (all.count ? '上の' + all.count + '人（' + escHtml(all.names.join("・")) + '）を順に取った最終形' : '今の部隊がそのまま最終形です') + '</span></span>'
+            + '<p class="combo-rank-why">最終形態は完凸・Lv200前提で、現在の戦力に引っ張られずに組んでいます。軸は固定で残し、軸以外はタイプ次第で外れる場合があります。'
             + (all.out.length ? '外れるのは' + escHtml(all.out.join("・")) + 'です。' : '')
             + deltaText
-            + '取る順は上の<strong class="diag-key">1人目→' + all.count + '人目</strong>の順です（新規キャラは完凸・専用メモリー完凸・装備最強まで育てる前提です）。</p>'
+            + (all.count ? '取る順は上の<strong class="diag-key">1人目→' + all.count + '人目</strong>の順です（新規キャラは完凸・専用メモリー完凸・装備最強まで育てる前提です）。' : 'このまま完凸・専用メモリー完凸・装備最強まで育てる前提です。') + '</p>'
             + diagLineupHtml(all.members, function (m) { return !!(m.card && all.newCards[m.card]); },
                 '理想の並び順（全員完凸★4 Lv200想定・<span class="diag-swap-new-note">金枠＝新規</span>／属性色枠＝所持／前衛1〜4・控え5〜6）')
             + '</div>';
@@ -8564,7 +8654,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 if (ordered.every(function (c) { return keys[c.card || c.name]; })) sameSquad = si3;
               });
               picked.push({
-                profile: profile, members: ordered, ace: ace, axis: ace, sameSquad: sameSquad,
+                profile: profile, members: ordered, ace: ace, axis: ace, sameSquad: sameSquad, ownedByCard: ownedMap,
                 total: ordered.reduce(function (a, c) { return a + (c.ch.power || 0); }, 0),
                 score: diagBestScore(cands[i], RECO_PROFILES[0]) + recoOrderScore(ordered) * 1.4
               });
@@ -8623,15 +8713,18 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
            一言でいうと（勝ち筋＋次の一手）→強み→弱点・注意点→
            次に育てるキャラ（育て方順・アイコンカード）→秘石→次に取るべき推奨キャラ。
            推奨案そのものが推奨の並びなので、並び順の説明・推奨は出さない。 */
-        function diagBestDiagHtml(rec, squads, seenCards) {
+        function diagBestGetDiag(rec, seenCards) {
           var comp = { chars: rec.members.map(function (c) { return c.ch; }), total: rec.total };
           var diagKey = rec.profile.key + "|" + (rec.axis ? rec.axis.card : "");
           if (!rec._diag || rec._diagKey !== diagKey) {
-            rec._diag = diagAnalyze(comp, rec.profile, seenCards, rec.axis ? rec.axis.card : null);
+            rec._diag = diagAnalyze(comp, rec.profile, seenCards, rec.axis ? rec.axis.card : null, rec.ownedByCard);
             rec._diagKey = diagKey;
+            if (seenCards) rec._diag.swaps.forEach(function (sw) { seenCards[sw.cand.card] = 1; });
           }
-          var diag = rec._diag;
-          if (seenCards) diag.swaps.forEach(function (sw) { seenCards[sw.cand.card] = 1; });
+          return rec._diag;
+        }
+        function diagBestDiagHtml(rec, squads, diag) {
+          var comp = { chars: rec.members.map(function (c) { return c.ch; }), total: rec.total };
           var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
           var growOrder = diagBestGrowOrder(rec);
           function noOrder(list) {
@@ -8659,7 +8752,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + diagDispName(bestIdealFirst.cand, rec.members) + "を育てるのがおすすめです。";
             }
           }
-          var html = '<p class="ace-empty" style="margin:8px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
+          var html = '<h4 class="diag-sec-h">既存カードでの並び</h4>'
+            + aceSquadThumbsHtml(comp)
+            + '<p class="ace-empty" style="margin:10px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
             + '<div class="diag-summary"><h4 class="diag-summary-h">一言でいうと</h4>'
             + '<p><span class="diag-summary-label">この案：</span>' + diagTermHtml(rec.profile.intent + "です。") + '</p>'
             + '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
@@ -8700,19 +8795,19 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                   + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
               }).join("");
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">この案を組んだ後、新しく取るならこの順です。<strong class="diag-key">1人目</strong>は今の案から一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。評価が十分に上がらない段階で止めるので、無理に5人は出しません。軸は固定で残り、取った新規キャラも外れません。新規キャラも今のメンバーも完凸前提で評価し、現在の戦力（育っている分）も反映しています。最後の段階の部隊が理想部隊です。</p>';
+            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。</p>';
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
               return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
                 + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
-                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong>（累計 +' + sw.cumDeltaPct + '%）</span></span>'
+                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
                 + diagSwapLineupHtml(sw) + '</div>';
             }).join("") + diagAllTakenHtml(diag);
           } else {
-            html += '<p class="ace-empty">この案は評価が高く、大きく良くなる交換候補は見当たりませんでした。</p>';
+            html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>' + diagAllTakenHtml(diag);
           }
           return html;
         }
@@ -8725,7 +8820,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<span class="ace-empty" style="text-align:left">部隊を分けず、登録済みの所持カード' + rec.ownedCount + '枚を1部隊に寄せた場合の最強案です。</span>'
             + '<span class="acc-mark acc-mark-info">ⓘ</span></button>'
             + '<div class="sub-acc-body diag-best-info-body">'
-            + '<p class="ace-empty">タイプ別に最大4つまで出します。各案を開くと、各部隊診断と同じ形で一言・強み・弱点・育て方順・次に取る候補まで見られます。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>'
+            + '<p class="ace-empty">タイプ別に最大4つまで出します。各案の最初は完凸・Lv200前提の最終形態のアイコンだけです。開くと既存カードでの並びと説明、最後にもう一度最終形態の説明が見られます。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>'
             + '</div></div>';
           if (rec.axis && rec.axisOptions && rec.axisOptions.length) {
             html += '<div class="diag-best-axis">'
@@ -8743,7 +8838,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<button type="button" class="sub-acc-head" aria-expanded="false" aria-label="軸の説明を開く" style="justify-content:flex-end">'
               + '<span class="acc-mark acc-mark-info">ⓘ</span></button>'
               + '<div class="sub-acc-body diag-best-info-body">'
-              + '<p class="ace-empty">軸は「この人を中心に編成を考える」という固定枠です。4案とも軸を入れて組み、交換候補・理想部隊でも軸は残ります（軸以外は外れる場合があります）。初期値は今のエース（戦力最大）で、軸を変えると4案・交換候補・理想部隊を計算し直します。</p>'
+              + '<p class="ace-empty">軸は「この人を中心に編成を考える」という固定枠です。4案とも軸を入れて組み、最終形態でも軸は残ります（軸以外は、現在の戦力に引っ張られない完凸前提の評価で決まるため、今育っているキャラでも外れる場合があります）。初期値は今のエース（戦力最大）で、軸を変えると4案・交換候補・理想部隊を計算し直します。</p>'
               + '</div></div>';
           }
           if (!rec.proposals.length) {
@@ -8756,15 +8851,15 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }).join('／') + '</p>';
           var seenSwapCards = {};
           html += rec.proposals.map(function (r, i) {
-            var comp = { chars: r.members.map(function (c) { return c.ch; }) };
+            var diag = diagBestGetDiag(r, seenSwapCards);
             return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万</h4>'
-              + aceSquadThumbsHtml(comp)
+              + diagFinalIconsHtml(diag.allTaken ? diag.allTaken.members : r.members)
               + (r.sameSquad >= 0 ? '<span class="diag-best-same">第' + (r.sameSquad + 1) + '部隊と同じで良い</span>' : "")
               + '<div class="diag-all-acc diag-best-acc sub-acc closed">'
               + '<button type="button" class="sub-acc-head" aria-expanded="false">'
               + '<span class="record-acc-title">診断・育て方順を見る</span><span class="acc-mark">▾ 開く</span></button>'
               + '<div class="sub-acc-body">'
-              + diagBestDiagHtml(r, squads, seenSwapCards)
+              + diagBestDiagHtml(r, squads, diag)
               + '</div></div></div>';
           }).join("");
           return html;
@@ -8866,9 +8961,19 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }
           diagResultSync("第" + (diagSquadIdx + 1) + "部隊の診断結果を見る");
           var comp = squads[diagSquadIdx];
-          var diag = diagAnalyze(comp);
+          var ownedByCard = {};
+          squads.forEach(function (sq) {
+            (sq.chars || []).forEach(function (ch) {
+              if (ch.card && (!ownedByCard[ch.card] || (ch.power || 0) > (ownedByCard[ch.card].ch.power || 0))) {
+                ownedByCard[ch.card] = { ch: ch };
+              }
+            });
+          });
+          var diag = diagAnalyze(comp, null, null, null, ownedByCard);
           var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
           var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの第' + (diagSquadIdx + 1) + '部隊（' + fmtNum(comp.total || 0) + '万）診断</h3>'
+            + diagFinalIconsHtml(diag.allTaken ? diag.allTaken.members : diag.cands)
+            + '<h4 class="diag-sec-h">既存カードでの並び</h4>'
             + aceSquadThumbsHtml(comp)
             + '<p class="ace-empty" style="margin:10px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
             + '<div class="diag-summary"><h4 class="diag-summary-h">一言でいうと</h4>'
@@ -8902,19 +9007,19 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                   + '<p class="hiseki-caution">' + h.cautionHtml + '</p></div>';
               }).join("");
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">新しく取るならこの順です。<strong class="diag-key">1人目</strong>は今の部隊から一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。評価が十分に上がらない段階で止めるので、無理に5人は出しません。軸（エース）は固定で残り、取った新規キャラも外れません。新規キャラも今のメンバーも完凸前提で評価し、現在の戦力（育っている分）も反映しています。最後の段階の部隊が理想部隊です。</p>';
+            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸（エース）以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。</p>';
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
               return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
                 + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
-                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">+' + sw.deltaPct + '%</strong>（累計 +' + sw.cumDeltaPct + '%）</span></span>'
+                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
                 + diagSwapLineupHtml(sw) + '</div>';
             }).join("") + diagAllTakenHtml(diag);
           } else {
-            html += '<p class="ace-empty">今の編成は評価が高く、大きく良くなる交換候補は見当たりませんでした。</p>';
+            html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>' + diagAllTakenHtml(diag);
           }
           /* 番外編は部隊ボタン末尾のタグから開く（平井さん 2026-12-20）。
              診断結果の末尾に重ねて出さない */
