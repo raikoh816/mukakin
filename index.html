@@ -9235,6 +9235,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var el = document.getElementById("tierTable");
           if (!el) return;
           var openCard = null;
+          var TIER_GROW_LATER = {"知念あずき「くいしんぼうマスコット」":1,"火神禅「酔えない夜に」":1,"ヨーコ「フライトの前に」":1,"天草仁「剣は語らず」":1,"美影メイサ「花園への誘い」":1,"橘智弥「散りゆく前に」":1,"蒼木祥子「今夜のデザートは…」":1,"黒澤アンナ「心を惑わす嘘」":1,"橘結衣「ピュアな駆け引き」":1,"本田美波「真夏の姉妹ゲンカ」":1,"天草仁「それぞれの航路」":1,"美影メイサ「純白に纏われて」":1,"榊原大地「決戦前日」":1,"橘結衣「時間よ、とまれ」":1};
+          var TIER_GROW_LATER_NOTE = "完凸前提の最強部隊には入りにくいタイプです。積極的に育てるより、まず新しいSSRを引いて育てる方が優先で、このキャラはSSRが7人目になって2部隊目に入る時に育てるのがおすすめです。";
           function detailHtml(group, item) {
             return '<div class="tier-detail" role="region" aria-label="' + escHtml(item.name) + 'の評価理由">'
               + charIconHtml(item.card, "tier-detail-icon")
@@ -9244,6 +9246,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<p class="tier-detail-why">' + escHtml(item.why) + '</p>'
               + '<p class="tier-detail-skills"><strong class="diag-key">主なスキル</strong>：' + escHtml(item.skills.join("／")) + '</p>'
               + (item.caution ? '<p class="tier-detail-caution">⚠️ ' + escHtml(item.caution) + '</p>' : "")
+              + (TIER_GROW_LATER[item.name] ? '<p class="tier-detail-caution">🌱 ' + escHtml(TIER_GROW_LATER_NOTE) + '</p>' : "")
               + '</div>';
           }
           function draw() {
