@@ -7123,6 +7123,15 @@ for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 
 return (h >>> 0) / 4294967295;
 }
 function recoBestOrder(members, target, profile) {
+/* 同点の並びが入力順に引っ張られないよう、まずカード名順にそろえてから
+   全順列を評価する。同じ6人・同じタイプなら、軸が誰でも・入力順が
+   どうでも同じ並びになる（軸は固定枠であって1番目ではない。
+   平井さん 2026-12-23） */
+members = members.slice().sort(function (a, b) {
+var ka = a.card || a.name || "", kb = b.card || b.name || "";
+if (ka !== kb) return ka < kb ? -1 : 1;
+return (b.ch && b.ch.power || 0) - (a.ch && a.ch.power || 0);
+});
 var best = members.slice(), bestScore = -1e18;
 var idx = members.map(function (_, i) { return i;});
 function permute(arr, l) {
@@ -7974,7 +7983,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             sw.reason = reason;
             /* この段階の部隊6人: 交換後の6人を全順列評価した理想の並び順で出す。
                最終段階の並びがそのまま理想部隊になる */
-            sw.ideal = recoBestOrder(fullList(sw.trial), axis ? fullCand(axis) : null, typed ? prof : undefined).members;
+            sw.ideal = recoBestOrder(fullList(sw.trial), null, typed ? prof : undefined).members; /* 軸の位置は固定しない */
             /* この段階までに取った新規キャラ全員を「新規」表示にするため記録する */
             sw.takenCards = Object.assign({}, takenCards);
             sw.takenCards[sw.cand.card] = 1;
@@ -8001,7 +8010,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 permute(arr, l + 1);
                 t = arr[l]; arr[l] = arr[i]; arr[i] = t;
               }
-            })(cands.slice(), 0);
+            })(cands.slice().sort(function (a, b) {
+              var ka = a.card || a.name || "", kb = b.card || b.name || "";
+              return ka < kb ? -1 : ka > kb ? 1 : 0;
+            }), 0); /* 同点時はカード名順から探し、入力順（軸の位置）に引っ張られない */
             var changed = bestPerm.some(function (c, i) { return c !== cands[i] && c.card !== cands[i].card; });
             orderAdvice = {
               changed: changed && bestPermScore > curOrderScore + 1,
@@ -8083,7 +8095,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
              最終形として出し、次に育てる②もこの最終形から導出する。 */
           var allTaken = null;
           if (picked.length >= 1 && axis) {
-            var finalMembers = recoBestOrder(fullList(current), fullCand(axis), typed ? prof : undefined).members;
+            var finalMembers = recoBestOrder(fullList(current), null, typed ? prof : undefined).members; /* 軸の位置は固定しない */
             var newCards = {};
             picked.forEach(function (sw) { newCards[sw.cand.card] = 1; });
             var remainOwned = {};
@@ -8364,7 +8376,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var unused = owned.filter(function (c) { return !used[c.card || c.name] && !reserved[c.card || c.name]; });
           var result = groups.map(function (members, idx) {
             var ace = members.slice().sort(function (x, y) { return (y.ch.power || 0) - (x.ch.power || 0); })[0];
-            var ordered = members.length ? recoBestOrder(members, ace).members : [];
+            var ordered = members.length ? recoBestOrder(members, null).members : [];
             ordered = ordered.map(function (c, pos) { return Object.assign({}, c, { pos: pos }); });
             return { idx: idx, members: ordered, ace: ace,
               total: ordered.reduce(function (a2, c) { return a2 + (c.ch.power || 0); }, 0) };
@@ -8539,7 +8551,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               var setKey = cands[i].map(function (m) { return m.card || m.name; }).sort().join("|");
               if (pickedKeys[setKey]) continue;
               pickedKeys[setKey] = 1;
-              var ordered = recoBestOrder(cands[i], axis, profile).members
+              var ordered = recoBestOrder(cands[i], null, profile).members /* 軸は固定枠で、位置は評価次第 */
                 .map(function (c, pos) { return Object.assign({}, c, { pos: pos }); });
               var ace = ordered.filter(function (c) { return axis && c.card === axis.card; })[0]
                 || ordered.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
