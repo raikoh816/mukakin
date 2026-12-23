@@ -8573,7 +8573,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         function diagAllHtml(squads) {
           var rec = diagAllRecommend(squads);
           var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
-            + '<p class="ace-empty" style="margin:0">登録済みの所持カード' + rec.ownedCount + '枚を、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。闘技場・謎の遺跡は第1部隊から全部隊で臨む前提です。'
+            + '<p class="ace-empty" style="margin:0">登録済みの所持カード' + rec.ownedCount + '枚を、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。<strong class="diag-key">闘技場・謎の遺跡</strong>は第1部隊から全部隊で臨む前提です。'
             + (squads.length >= 5 ? "第5部隊以降の登録があるため、それも含めて推奨しています。" : "")
             + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて全部隊分を推奨できるようになります。" : "")
             + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
