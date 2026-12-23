@@ -8846,13 +8846,13 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }
           /* 4案の比較1行（平井さん 2026-12-20）: 開く前に違いが分かるよう冒頭に置く */
           html += '<p class="ace-empty" style="margin:8px 0 0"><b>4案の比較：</b>' + rec.proposals.map(function (r, i) {
-            return '案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万（軸' + escHtml(shortName(r.ace.name))
+            return '案' + (i + 1) + ' ' + escHtml(r.profile.label) + '（軸' + escHtml(shortName(r.ace.name))
               + (r.sameSquad >= 0 ? '・第' + (r.sameSquad + 1) + '部隊と同じ' : '') + '）';
           }).join('／') + '</p>';
           var seenSwapCards = {};
           html += rec.proposals.map(function (r, i) {
             var diag = diagBestGetDiag(r, seenSwapCards);
-            return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label) + ' ' + fmtNum(Math.round(r.total)) + '万</h4>'
+            return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label) + '</h4>'
               + diagFinalIconsHtml(diag.allTaken ? diag.allTaken.members : r.members)
               + (r.sameSquad >= 0 ? '<span class="diag-best-same">第' + (r.sameSquad + 1) + '部隊と同じで良い</span>' : "")
               + '<div class="diag-all-acc diag-best-acc sub-acc closed">'
