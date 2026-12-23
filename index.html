@@ -1258,9 +1258,9 @@
           <div class="menu-tree">
             <button type="button" data-goto="scout-h">🔭 野望・統一対戦相手データ</button>
             <button type="button" data-goto="timer-h">⏱ 残り時間計算機</button>
-            <button type="button" data-goto="pred-h">🎯 勝負予想</button>
             <button type="button" data-goto="rev-h">🔍 逆引き勝敗予想</button>
             <button type="button" data-goto="fwd-h">🧭 順引き勝敗予想</button>
+            <button type="button" data-goto="pred-h">🎯 勝負予想</button>
           </div>
         </div>
         <div class="menu-group">
@@ -1443,48 +1443,6 @@
         </div>
       </section>
 
-      <!-- 勝負予想 -->
-      <section aria-labelledby="pred-title" id="pred-h" data-tab-group="battle">
-        <div class="sec-head">
-          <h2 id="pred-title">勝負予想</h2>
-          <div class="rule"></div>
-        </div>
-        <div class="card pred-card">
-          <p class="pred-desc">自ギルドの部隊と対戦相手の部隊を選ぶと、属性相性込みで勝敗を予想します。分析の文章付きで1対1を深く見る用です。<strong class="diag-key">攻め＝自ギルドが攻める（先行）</strong>、<strong class="diag-key">守り＝自ギルドが守る（後攻）</strong>です。攻め先・守り手を一覧で探す時は、下の逆引き・順引き勝敗予想を使ってください。</p>
-          <details style="margin:0 0 10px;font-size:.82rem;color:var(--muted,#8a7a5f)"><summary style="cursor:pointer">属性相性Tips</summary><p style="margin:6px 0 0">光＜緑＜闇＜光。有利属性のダメージ1.25倍、不利0.8倍。単騎実効とシミュレーションに反映済みです。</p></details>
-          <div class="pred-side" role="group" aria-label="攻め守り">
-            <button type="button" class="pred-side-btn is-active" data-pred-side="attack">⚔️ 攻め（先行）</button>
-            <button type="button" class="pred-side-btn" data-pred-side="defense">🛡️ 守り（後攻）</button>
-          </div>
-          <div class="pred-row"><label for="predOwnName">自ギルド 名前</label><select id="predOwnName"></select></div>
-          <div class="pred-row"><label for="predOwnPower">自ギルド 戦力</label><select id="predOwnPower"></select></div>
-          <div class="pred-vs">VS</div>
-          <div class="pred-row"><label for="predEnemyGuild">敵ギルド</label><select id="predEnemyGuild"></select></div>
-          <div class="pred-row"><label for="predEnemyName">敵 名前</label><select id="predEnemyName"></select></div>
-          <div class="pred-row"><label for="predEnemyPower">敵 戦力</label><select id="predEnemyPower"></select></div>
-          <p class="pred-result" id="predResult">データ読み込み中…</p>
-          <p class="safe-note pred-safe" id="predSafe"></p>
-          <p class="pred-note" id="predNote"></p>
-          <div style="margin:8px 0 4px">
-            <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="predOwnFatigue" style="font-weight:700">味方の疲労度</label><span id="predOwnFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
-            <div class="fatigue-slider"><button type="button" class="fatigue-step" data-fatigue-step="predOwnFatigue" data-dir="-1" aria-label="疲労度を1部隊分下げる">−</button><input type="range" class="fatigue-range" id="predOwnFatigue" min="0" max="100" step="1.25" value="0"><button type="button" class="fatigue-step" data-fatigue-step="predOwnFatigue" data-dir="1" aria-label="疲労度を1部隊分上げる">＋</button></div>
-            <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="predFatigue" style="font-weight:700">敵の疲労度</label><span id="predFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
-            <div class="fatigue-slider"><button type="button" class="fatigue-step" data-fatigue-step="predFatigue" data-dir="-1" aria-label="疲労度を1部隊分下げる">−</button><input type="range" class="fatigue-range" id="predFatigue" min="0" max="100" step="1.25" value="0"><button type="button" class="fatigue-step" data-fatigue-step="predFatigue" data-dir="1" aria-label="疲労度を1部隊分上げる">＋</button></div>
-          </div>
-          <p id="predReverse" style="margin:2px 0 8px;text-align:center;font-weight:700"></p>
-          <div class="sub-acc closed" id="predLogicAcc" data-acc-key="pred-logic" style="display:none;margin-top:10px">
-            <button type="button" class="sub-acc-head" aria-expanded="false">
-              <span class="record-acc-title">分析の詳細</span>
-              <span class="acc-mark">▾ 開く</span>
-            </button>
-            <div class="sub-acc-body" style="margin-top:10px">
-              <div class="pred-logic" id="predLogic" style="margin-top:0"></div>
-            </div>
-          </div>
-          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため</p>
-        </div>
-      </section>
-
       <!-- 逆引き勝敗予想 -->
       <section aria-labelledby="rev-title" id="rev-h" data-tab-group="battle">
         <div class="sec-head">
@@ -1533,6 +1491,48 @@
           <p class="rev-status" id="fwdStatus">自ギルドの2,000万以上部隊を選ぶと計算します</p>
           <div id="fwdList"></div>
           <p class="rev-note">※1 疲労した壁は回復・根性で粘るため<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は相手疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。結果はできるだけ分割せず、短くまとめてギルチャ用にコピーできます。試合中に攻め先や対応をすぐ報告するためのものです。</p>
+        </div>
+      </section>
+
+      <!-- 勝負予想 -->
+      <section aria-labelledby="pred-title" id="pred-h" data-tab-group="battle">
+        <div class="sec-head">
+          <h2 id="pred-title">勝負予想</h2>
+          <div class="rule"></div>
+        </div>
+        <div class="card pred-card">
+          <p class="pred-desc">自ギルドの部隊と対戦相手の部隊を選ぶと、属性相性込みで勝敗を予想します。分析の文章付きで1対1を深く見る用です。<strong class="diag-key">攻め＝自ギルドが攻める（先行）</strong>、<strong class="diag-key">守り＝自ギルドが守る（後攻）</strong>です。攻め先・守り手を一覧で探す時は、上の逆引き・順引き勝敗予想を使ってください。</p>
+          <details style="margin:0 0 10px;font-size:.82rem;color:var(--muted,#8a7a5f)"><summary style="cursor:pointer">属性相性Tips</summary><p style="margin:6px 0 0">光＜緑＜闇＜光。有利属性のダメージ1.25倍、不利0.8倍。単騎実効とシミュレーションに反映済みです。</p></details>
+          <div class="pred-side" role="group" aria-label="攻め守り">
+            <button type="button" class="pred-side-btn is-active" data-pred-side="attack">⚔️ 攻め（先行）</button>
+            <button type="button" class="pred-side-btn" data-pred-side="defense">🛡️ 守り（後攻）</button>
+          </div>
+          <div class="pred-row"><label for="predOwnName">自ギルド 名前</label><select id="predOwnName"></select></div>
+          <div class="pred-row"><label for="predOwnPower">自ギルド 戦力</label><select id="predOwnPower"></select></div>
+          <div class="pred-vs">VS</div>
+          <div class="pred-row"><label for="predEnemyGuild">敵ギルド</label><select id="predEnemyGuild"></select></div>
+          <div class="pred-row"><label for="predEnemyName">敵 名前</label><select id="predEnemyName"></select></div>
+          <div class="pred-row"><label for="predEnemyPower">敵 戦力</label><select id="predEnemyPower"></select></div>
+          <p class="pred-result" id="predResult">データ読み込み中…</p>
+          <p class="safe-note pred-safe" id="predSafe"></p>
+          <p class="pred-note" id="predNote"></p>
+          <div style="margin:8px 0 4px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="predOwnFatigue" style="font-weight:700">味方の疲労度</label><span id="predOwnFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
+            <div class="fatigue-slider"><button type="button" class="fatigue-step" data-fatigue-step="predOwnFatigue" data-dir="-1" aria-label="疲労度を1部隊分下げる">−</button><input type="range" class="fatigue-range" id="predOwnFatigue" min="0" max="100" step="1.25" value="0"><button type="button" class="fatigue-step" data-fatigue-step="predOwnFatigue" data-dir="1" aria-label="疲労度を1部隊分上げる">＋</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="predFatigue" style="font-weight:700">敵の疲労度</label><span id="predFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
+            <div class="fatigue-slider"><button type="button" class="fatigue-step" data-fatigue-step="predFatigue" data-dir="-1" aria-label="疲労度を1部隊分下げる">−</button><input type="range" class="fatigue-range" id="predFatigue" min="0" max="100" step="1.25" value="0"><button type="button" class="fatigue-step" data-fatigue-step="predFatigue" data-dir="1" aria-label="疲労度を1部隊分上げる">＋</button></div>
+          </div>
+          <p id="predReverse" style="margin:2px 0 8px;text-align:center;font-weight:700"></p>
+          <div class="sub-acc closed" id="predLogicAcc" data-acc-key="pred-logic" style="display:none;margin-top:10px">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="record-acc-title">分析の詳細</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body" style="margin-top:10px">
+              <div class="pred-logic" id="predLogic" style="margin-top:0"></div>
+            </div>
+          </div>
+          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため</p>
         </div>
       </section>
 
