@@ -580,6 +580,7 @@
       .diag-squads .diag-best-tag { border-color: #a87b12; color: #a87b12; font-weight: 900; }
       .diag-squads .diag-best-tag.active { background: #a87b12; border-color: #a87b12; color: #fff; }
       .diag-best-same { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 1.5px solid #c8ab63; border-radius: 999px; font-size: .85rem; font-weight: 900; color: #a87b12; }
+      .diag-reco-badge { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: linear-gradient(180deg, #e9c46a, #c8a13a); color: #fff; font-size: .78rem; font-weight: 900; vertical-align: 2px; }
       /* 番外編の説明はⓘでデフォルト非表示（平井さん 2026-12-22）:
          リード文だけ常時表示し、続きは小さな金枠ピルのⓘを押すとにょーんと開く。
          がっちりした四角ボタンにはせず、既存の開くピルと同じ金・朱で馴染ませる */
@@ -8592,7 +8593,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               owned.push(cand);
             });
           });
-          /* 軸: 所持SSRから選択（初期値は今のエース＝戦力最大）。4案とも軸を入れて組む */
+          /* 軸: 所持SSRから選択（初期値は今のエース＝戦力最大）。各タイプとも軸を入れて組む */
           var axisOptions = owned.filter(function (c) { return c.rarity === "SSR"; })
             .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); });
           if (!axisOptions.length) axisOptions = owned.slice()
@@ -8601,10 +8602,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             && axisOptions.filter(function (c) { return c.card === diagBestAxisCard; })[0]) || axisOptions[0] || null;
           if (axis) { diagBestAxisCard = axis.card; diagBestAxisMember = diagMemberSel; }
           var size = Math.min(6, owned.length);
-          var profiles = [RECO_PROFILES[0], RECO_PROFILES[1], RECO_PROFILES[3], RECO_PROFILES[2]];
-          var picked = [], pickedKeys = {};
+          /* 後半切り札型・属性カバー型も追加候補にする（平井さん 2026-12-23）。
+             最終形態がほぼ同じタイプは表示側で落とすため、ここでは全タイプ組む */
+          var profiles = [RECO_PROFILES[0], RECO_PROFILES[1], RECO_PROFILES[3], RECO_PROFILES[2], RECO_PROFILES[4], RECO_PROFILES[5]];
+          var picked = [];
           profiles.forEach(function (profile) {
-            if (picked.length >= 4 || !size) return;
+            if (!size) return;
             var cands = [];
             for (var seed = 0; seed < 10; seed++) {
               var members = axis ? [axis] : [];
@@ -8638,9 +8641,6 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             }
             cands.sort(function (a, b) { return diagBestScore(b, profile) - diagBestScore(a, profile); });
             for (var i = 0; i < cands.length; i++) {
-              var setKey = cands[i].map(function (m) { return m.card || m.name; }).sort().join("|");
-              if (pickedKeys[setKey]) continue;
-              pickedKeys[setKey] = 1;
               var ordered = recoBestOrder(cands[i], null, profile).members /* 軸は固定枠で、位置は評価次第 */
                 .map(function (c, pos) { return Object.assign({}, c, { pos: pos }); });
               var ace = ordered.filter(function (c) { return axis && c.card === axis.card; })[0]
@@ -8661,8 +8661,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               break;
             }
           });
-          picked.sort(function (a, b) { return b.score - a.score; });
-          var data = { proposals: picked.slice(0, 4), ownedCount: owned.length, axis: axis, axisOptions: axisOptions };
+          /* 表示順は最終形態の完凸前提評価で決めるため、ここではタイプ順のまま返す */
+          var data = { proposals: picked, ownedCount: owned.length, axis: axis, axisOptions: axisOptions };
           diagBestCache = { key: cacheKey, data: data };
           return data;
         }
@@ -8820,7 +8820,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<span class="ace-empty" style="text-align:left">部隊を分けず、登録済みの所持カード' + rec.ownedCount + '枚を1部隊に寄せた場合の最強案です。</span>'
             + '<span class="acc-mark acc-mark-info">ⓘ</span></button>'
             + '<div class="sub-acc-body diag-best-info-body">'
-            + '<p class="ace-empty">タイプ別に最大4つまで出します。各案の最初は完凸・Lv200前提の最終形態のアイコンだけです。開くと既存カードでの並びと説明、最後にもう一度最終形態の説明が見られます。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>'
+            + '<p class="ace-empty">タイプ別に出します（後半切り札型・属性カバー型も候補です）。最終形態がほぼ同じタイプは出さず、推奨順に並べます。各案の最初は完凸・Lv200前提の最終形態のアイコンだけです。開くと既存カードでの並びと説明、最後にもう一度最終形態の説明が見られます。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>'
             + '</div></div>';
           if (rec.axis && rec.axisOptions && rec.axisOptions.length) {
             html += '<div class="diag-best-axis">'
@@ -8838,22 +8838,46 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<button type="button" class="sub-acc-head" aria-expanded="false" aria-label="軸の説明を開く" style="justify-content:flex-end">'
               + '<span class="acc-mark acc-mark-info">ⓘ</span></button>'
               + '<div class="sub-acc-body diag-best-info-body">'
-              + '<p class="ace-empty">軸は「この人を中心に編成を考える」という固定枠です。4案とも軸を入れて組み、最終形態でも軸は残ります（軸以外は、現在の戦力に引っ張られない完凸前提の評価で決まるため、今育っているキャラでも外れる場合があります）。初期値は今のエース（戦力最大）で、軸を変えると4案・交換候補・理想部隊を計算し直します。</p>'
+              + '<p class="ace-empty">軸は「この人を中心に編成を考える」という固定枠です。各タイプとも軸を入れて組み、最終形態でも軸は残ります（軸以外は、現在の戦力に引っ張られない完凸前提の評価で決まるため、今育っているキャラでも外れる場合があります）。初期値は今のエース（戦力最大）で、軸を変えると各タイプ・交換候補・理想部隊を計算し直します。</p>'
               + '</div></div>';
           }
           if (!rec.proposals.length) {
             return html + '<p class="ace-empty">登録済みカードが足りないため、最強案は作れませんでした。「自分の部隊アップ」でチーム画面を送ると出せるようになります。</p>';
           }
-          /* 4案の比較1行（平井さん 2026-12-20）: 開く前に違いが分かるよう冒頭に置く */
-          html += '<p class="ace-empty" style="margin:8px 0 0"><b>4案の比較：</b>' + rec.proposals.map(function (r, i) {
+          /* 型は推奨順に並べる（平井さん 2026-12-23）: 最終形態を全タイプの
+             完凸前提評価の平均で採点し、高い順に表示する。1位に「推奨」バッジ。
+             最終形態が既存案とほぼ同じ（6人中5人以上同じ）タイプは出さない。
+             1位が2位を大きく上回る場合は、その1つだけ表示する（無理に複数出さない）。 */
+          var seenSwapCards = {};
+          var ranked = rec.proposals.map(function (r) {
+            var diag = diagBestGetDiag(r, seenSwapCards);
+            var members = diag.allTaken ? diag.allTaken.members : r.members;
+            var score = RECO_PROFILES.reduce(function (a, pr) {
+              return a + diagScore(members, pr);
+            }, 0) / RECO_PROFILES.length;
+            return { rec: r, diag: diag, members: members, score: score };
+          }).sort(function (a, b) { return b.score - a.score; });
+          var shown = [];
+          ranked.forEach(function (item) {
+            var similar = shown.some(function (k) {
+              var shared = item.members.filter(function (m) {
+                return k.members.some(function (x) { return x.card === m.card; });
+              }).length;
+              return shared >= 5;
+            });
+            if (!similar) shown.push(item);
+          });
+          if (shown.length > 1 && shown[0].score >= shown[1].score * 1.10) shown = shown.slice(0, 1);
+          html += '<p class="ace-empty" style="margin:8px 0 0"><b>型の比較（推奨順）：</b>' + shown.map(function (item, i) {
+            var r = item.rec;
             return '案' + (i + 1) + ' ' + escHtml(r.profile.label) + '（軸' + escHtml(shortName(r.ace.name))
               + (r.sameSquad >= 0 ? '・第' + (r.sameSquad + 1) + '部隊と同じ' : '') + '）';
           }).join('／') + '</p>';
-          var seenSwapCards = {};
-          html += rec.proposals.map(function (r, i) {
-            var diag = diagBestGetDiag(r, seenSwapCards);
-            return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label) + '</h4>'
-              + diagFinalIconsHtml(diag.allTaken ? diag.allTaken.members : r.members)
+          html += shown.map(function (item, i) {
+            var r = item.rec, diag = item.diag;
+            return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label)
+              + (i === 0 ? '<span class="diag-reco-badge">推奨</span>' : "") + '</h4>'
+              + diagFinalIconsHtml(item.members)
               + (r.sameSquad >= 0 ? '<span class="diag-best-same">第' + (r.sameSquad + 1) + '部隊と同じで良い</span>' : "")
               + '<div class="diag-all-acc diag-best-acc sub-acc closed">'
               + '<button type="button" class="sub-acc-head" aria-expanded="false">'
