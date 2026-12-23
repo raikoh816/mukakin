@@ -8814,6 +8814,28 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           html += diagAllTakenHtml(diag);
           return html;
         }
+        /* 軸の向き不向き（平井さん 2026-12-23）: 軸Aの推奨最終形態に
+           所持SSRのBが入るのに、B軸の推奨最終形態にAが入らない場合、
+           Aを中心にするよりB軸で進める方がよいと注記する。 */
+        function diagBestTopFinal(squads, axisCard) {
+          var savedCard = diagBestAxisCard, savedMember = diagBestAxisMember;
+          var savedCache = diagBestCache;
+          diagBestAxisMember = diagMemberSel; diagBestAxisCard = axisCard;
+          diagBestCache = { key: "", data: null };
+          var rec = diagBestRecommend(squads);
+          var seen = {};
+          var ranked = rec.proposals.map(function (r) {
+            var diag = diagBestGetDiag(r, seen);
+            var members = diag.allTaken ? diag.allTaken.members : r.members;
+            var score = RECO_PROFILES.reduce(function (a, pr) {
+              return a + diagScore(members, pr);
+            }, 0) / RECO_PROFILES.length;
+            return { rec: r, members: members, score: score };
+          }).sort(function (a, b) { return b.score - a.score; });
+          diagBestAxisCard = savedCard; diagBestAxisMember = savedMember;
+          diagBestCache = savedCache;
+          return ranked[0] || null;
+        }
         function diagBestHtml(squads) {
           var rec = diagBestRecommend(squads);
           /* リード文だけ常時表示し、続きの説明はⓘでデフォルト非表示（平井さん 2026-12-22） */
@@ -8876,6 +8898,27 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             return '案' + (i + 1) + ' ' + escHtml(r.profile.label) + '（軸' + escHtml(shortName(r.ace.name))
               + (r.sameSquad >= 0 ? '・第' + (r.sameSquad + 1) + '部隊と同じ' : '') + '）';
           }).join('／') + '</p>';
+          if (rec.axis && shown.length) {
+            var axisName = shortName(rec.axis.name);
+            var topMembers = shown[0].members;
+            var stronger = (rec.axisOptions || []).filter(function (c) {
+              return c.card !== rec.axis.card && (c.ch.power || 0) > (rec.axis.ch.power || 0)
+                && topMembers.some(function (m) { return shortName(m.name) === shortName(c.name); });
+            }).slice(0, 3);
+            for (var si = 0; si < stronger.length; si++) {
+              var other = stronger[si];
+              var otherTop = diagBestTopFinal(squads, other.card);
+              if (otherTop && !otherTop.members.some(function (m) { return shortName(m.name) === axisName; })) {
+                html += '<p class="ace-empty" style="margin:8px 0 0"><strong class="diag-key">'
+                  + escHtml(axisName) + '軸</strong>の推奨最終形態には' + escHtml(shortName(other.name))
+                  + 'が入りますが、<strong class="diag-key">' + escHtml(shortName(other.name)) + '軸</strong>の推奨最終形態に'
+                  + escHtml(axisName) + 'は入りません。' + escHtml(axisName)
+                  + 'を中心にするより、' + escHtml(shortName(other.name)) + '軸の'
+                  + escHtml(otherTop.rec.profile.label) + 'で進める方がおすすめです。</p>';
+                break;
+              }
+            }
+          }
           html += shown.map(function (item, i) {
             var r = item.rec, diag = item.diag;
             return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label)
