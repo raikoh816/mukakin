@@ -3121,13 +3121,14 @@ function simMult(s) {
 var m = (s.desc || "").match(/(\d+(?:\.\d+)?)倍/);
 return m ? parseFloat(m[1]) : 1;
 }
+// 初期MP6・最大MP6（2026-12-22動画確認・全記録検証で改善、2026-12-23反映。控えも入場時に6）
 function simMakeUnit(info, side, idx) {
 var _p = info.ch.power || 1;
 var _mh = 10 * Math.pow(500, 0.30000000000000004) * Math.pow(_p, 0.7);
 return { info: info, side: side, idx: idx, name: shortName(info.ch.name),
 attr: info.ch.attr, power: _p, maxHp: _mh, hp: _mh,
 alive: true, front: idx < 4, enteredAt: idx < 4 ? 0 : null, nextTU: idx * 10,
-mp: 0, fatigueScale: info.ch.fatigueScale || 1, exCounterUsed: false, exAutoUsed: {}, exSkinUsed: {}, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
+mp: 6, fatigueScale: info.ch.fatigueScale || 1, exCounterUsed: false, exAutoUsed: {}, exSkinUsed: {}, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
 exUsed: {}, entered: idx < 4 };
 }
 function simFront(units, side) {
@@ -5293,16 +5294,6 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
             if (!scoutImgCache[n.img] && !prefetched[n.img]) { prefetched[n.img] = 1; fetchScoutImg(n.img, function () {}); }
           });
           showScoutImg(0);
-        }
-        var hallSquadsEl = document.getElementById("hallSquads");
-        if (hallSquadsEl) {
-          function openHallImg() {
-            openScoutImg(hallSquadsEl.getAttribute("data-scout-img"), hallSquadsEl.getAttribute("data-scout-member"), { parts: 4, part: 0, list: true, labels: ["第1部隊", "第2部隊", "第3部隊", "第4部隊"] });
-          }
-          hallSquadsEl.addEventListener("click", openHallImg);
-          hallSquadsEl.addEventListener("keydown", function (ev) {
-            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openHallImg(); }
-          });
         }
         document.getElementById("btnScoutImgPrev").addEventListener("click", function () {
           if (!scoutImgList.length) return;
