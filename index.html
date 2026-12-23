@@ -1073,10 +1073,12 @@
       .scout-img-count { font-size: .85rem; opacity: .75; }
       .scout-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
       .scout-intro { padding: 16px 18px; }
-      /* アップボタンは縦3段・全幅・左揃え（平井さん 2026-12-19）。Tipsだけ右寄せの小ボタン */
-      .scout-btn-row { display: flex; flex-direction: column; gap: 8px; align-items: stretch; margin: 0 0 6px; }
-      .scout-btn-row .btn-sub { width: 100%; box-sizing: border-box; text-align: left; padding-left: 20px; }
-      .scout-btn-row .btn-tips { width: auto; align-self: flex-end; text-align: center; padding: 6px 14px; min-height: 2.2rem; font-size: .85rem; }
+      /* データアップは別ブロックで仕切り、横一列3ボタン1行（平井さん 2026-12-23）。Tipsは見出し行の右に小ボタン */
+      .scout-upload-block { border: 1px solid rgba(200, 171, 99, .55); border-radius: 12px; padding: 10px; margin: 0 0 14px; background: rgba(200, 171, 99, .08); }
+      .scout-upload-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 8px; font-weight: 800; font-size: .9rem; }
+      .scout-upload-head .btn-tips { text-align: center; padding: 4px 12px; min-height: 2rem; font-size: .82rem; }
+      .scout-btn-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+      .scout-btn-row .btn-sub { width: 100%; box-sizing: border-box; text-align: center; padding: 9px 2px; font-size: .8rem; white-space: nowrap; }
       .btn-tips { padding: 8px 14px; }
       .tips-card h4 { margin: 16px 0 6px; font-size: .95rem; }
       .tips-card h4:first-of-type { margin-top: 10px; }
@@ -1385,7 +1387,10 @@
           <span class="note">偵察</span>
         </div>
         <div class="card scout-intro">
-          <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadEnemyBtn" data-up-mode="enemy" type="button">🔭 敵データアップ</button><button class="btn-sub" id="scoutUploadGuildBtn" data-up-mode="guild" type="button">🏠 自ギルド一括アップ</button><button class="btn-sub" id="scoutUploadSelfBtn" data-up-mode="self" type="button">🙋 自分の部隊アップ</button><button class="btn-sub btn-tips" id="scoutTipsBtn" type="button" aria-label="説明（Tips）を開く">ⓘ Tips</button></p>
+          <div class="scout-upload-block">
+            <div class="scout-upload-head"><span>データアップ</span><button class="btn-sub btn-tips" id="scoutTipsBtn" type="button" aria-label="説明（Tips）を開く">ⓘ Tips</button></div>
+            <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadEnemyBtn" data-up-mode="enemy" type="button">🔭 敵データ</button><button class="btn-sub" id="scoutUploadGuildBtn" data-up-mode="guild" type="button">🏠 自ギルド一括</button><button class="btn-sub" id="scoutUploadSelfBtn" data-up-mode="self" type="button">🙋 自データ</button></p>
+          </div>
           <div id="scoutGuilds" style="min-height:180px"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
           <div id="scoutList" style="min-height:420px"></div>
         </div>
@@ -1978,18 +1983,18 @@
           <h4>このデータについて</h4>
           <p>野望・統一の対戦相手のうち、部隊総力2,000万以上の部隊をまとめています。数字は「部隊総力（最強キャラの属性と総力）」、単位は万です。各ギルドのボタンから、ギルチャ用に150字以内へ分けた文章をコピーできます。</p>
           <h4>対戦相手のスクショを送る</h4>
-          <p>対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、「敵データアップ」から送ってください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
+          <p>対戦相手の「第1 - 第4部隊」画面のスクショを持っている人は、「敵データ」から送ってください。確認後に反映されます。登録されるのは20時時点の部隊なので、スクショを撮る時は20時ギリギリがベストです。</p>
           <h4>自ギルドをまとめて更新する</h4>
           <ol>
             <li>ギルド員一覧から各メンバーの「第1 - 第4部隊」画面を開いてスクショを撮る</li>
-            <li>「自ギルド一括アップ」を押す</li>
+            <li>「自ギルド一括」を押す</li>
             <li>スクショを選んで「送信する」（複数枚まとめて送れます。ギルド名の入力は不要です）</li>
           </ol>
           <p>名前はスクショから読み取って、確認後に自ギルドデータへ反映されます。第1〜第4部隊の合計は成長記録にも記録されます。ただし、個別にアップロードしただけでは伸び率ランキングには反映されません。メンバーの9割以上の分が同じ日に揃った時だけ、皆同じ期間で伸び率を算出してランキングに反映します。自ギルドは2,000万以上の部隊が全部、なければ一番強い部隊が登録されます。</p>
           <h4>自分の部隊を送る（第5部隊以降もOK）</h4>
           <ol>
             <li>ゲームで「キャラ」→「チーム」を開き、第1部隊から下までスクロールしながらスクショを撮る（第5・第6部隊も写してください）</li>
-            <li>「自分の部隊アップ」を押す</li>
+            <li>「自データ」を押す</li>
             <li>チーム画面には名前が出ないので、自分の名前を選ぶ</li>
             <li>スクショを選んで「送信する」（複数枚まとめて送れます）</li>
           </ol>
