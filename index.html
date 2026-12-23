@@ -952,6 +952,10 @@
       .rev-need { text-align: right; font-size: .82rem; line-height: 1.4; color: var(--ink-soft); white-space: nowrap; }
       .rev-need b { color: var(--vermillion); }
       .rev-note { font-size: .78rem; line-height: 1.6; color: var(--ink-soft); margin-top: 8px; }
+      /* ※1 石橋（平井さん 2026-12-23）: 勝率の下に小さく1文。理由は共通注釈へ */
+      .safe-note { display: block; font-size: .72rem; line-height: 1.35; color: var(--ink-soft); white-space: normal; }
+      .pred-safe { text-align: center; margin: 2px 0 0; min-height: 1em; }
+      .pred-safe:empty { display: none; }
       .fwd-guild-head { margin: 16px 0 2px; padding: 6px 10px; border-radius: 8px; background: var(--bg-deep); font-weight: 800; font-size: .95rem; }
       .fwd-guild-head .guild-upd { margin-left: 8px; font-weight: 400; font-size: .78rem; color: var(--ink-soft); }
       .fwd-guild-head:first-child { margin-top: 8px; }
@@ -1454,6 +1458,7 @@
           <div class="pred-row"><label for="predEnemyName">敵 名前</label><select id="predEnemyName"></select></div>
           <div class="pred-row"><label for="predEnemyPower">敵 戦力</label><select id="predEnemyPower"></select></div>
           <p class="pred-result" id="predResult">データ読み込み中…</p>
+          <p class="safe-note pred-safe" id="predSafe"></p>
           <p class="pred-note" id="predNote"></p>
           <div style="margin:8px 0 4px">
             <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="predOwnFatigue" style="font-weight:700">味方の疲労度</label><span id="predOwnFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
@@ -1471,6 +1476,7 @@
               <div class="pred-logic" id="predLogic" style="margin-top:0"></div>
             </div>
           </div>
+          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため</p>
         </div>
       </section>
 
@@ -1496,7 +1502,7 @@
           <button type="button" class="rev-btn" id="revCalcBtn">この敵で逆引き計算する</button>
           <p class="rev-status" id="revStatus">敵の部隊を選ぶと計算します</p>
           <div id="revList"></div>
-          <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。<strong class="diag-key">自ギルドが守る時</strong>は味方疲労度バーの値を固定したまま、必要な敵疲労度を出します。結果は短くまとめてギルチャ用にコピーできます。試合中に攻めて来られたり守りに入られた時に、どうするかをすぐ報告するためのものです。</p>
+          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。<strong class="diag-key">自ギルドが守る時</strong>は味方疲労度バーの値を固定したまま、必要な敵疲労度を出します。結果は短くまとめてギルチャ用にコピーできます。試合中に攻めて来られたり守りに入られた時に、どうするかをすぐ報告するためのものです。</p>
         </div>
       </section>
 
@@ -1521,7 +1527,7 @@
           <button type="button" class="rev-btn" id="fwdCalcBtn">この部隊で順引き計算する</button>
           <p class="rev-status" id="fwdStatus">自ギルドの2,000万以上部隊を選ぶと計算します</p>
           <div id="fwdList"></div>
-          <p class="rev-note">※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は相手疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。結果はできるだけ分割せず、短くまとめてギルチャ用にコピーできます。試合中に攻め先や対応をすぐ報告するためのものです。</p>
+          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は相手疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。結果はできるだけ分割せず、短くまとめてギルチャ用にコピーできます。試合中に攻め先や対応をすぐ報告するためのものです。</p>
         </div>
       </section>
 
@@ -2727,6 +2733,38 @@
         var predEnemyPowerEl = document.getElementById("predEnemyPower");
         var predResultEl = document.getElementById("predResult");
         var predNoteEl = document.getElementById("predNote");
+        var predSafeEl = document.getElementById("predSafe");
+        var predNeedCache = {}; // matchup|side|ownFatigue|enemySquads -> winRate（※1の80%到達探索用）
+        function predNeed80(a, b, an) {
+          // ※1 石橋叩くなら○部隊分: 勝率80%以上になる敵疲労（部隊分）をsim二分探索。
+          // 逆引き・順引きと同じ80%到達の考え方。探索は400回試行の目安で、結果はキャッシュする。
+          var baseKey = a.guild + "|" + a.member + "|" + a.total + "|" + b.guild + "|" + b.member + "|" + b.total + "|" + predSide + "|own" + predOwnFatigue;
+          var curSquads = Math.round(predFatigue / 1.25);
+          function winAt(squads) {
+            if (squads === curSquads) return an.winRate;
+            var key = baseKey + "|enemy" + squads;
+            if (predNeedCache[key] !== undefined) return predNeedCache[key];
+            var scale = 1 - squads * 1.25 / 100;
+            var infosBf = an.infosB.map(function (inf) {
+              var ch2 = {}; for (var k in inf.ch) ch2[k] = inf.ch[k];
+              ch2.power = (inf.ch.power || 0) * scale; ch2.fatigueScale = scale;
+              var c2 = {}; for (var k2 in inf) c2[k2] = inf[k2]; c2.ch = ch2; return c2;
+            });
+            var wr = runSimulation(an.infosAf, infosBf, predSide === "defense" ? 1 : 0, 400).winRate;
+            predNeedCache[key] = wr;
+            return wr;
+          }
+          if (an.winRate >= 80 && curSquads === 0) return 0;
+          if (winAt(0) >= 80) return 0;
+          if (an.winRate < 80 && winAt(80) < 80) return null;
+          var lo = an.winRate >= 80 ? 0 : curSquads;
+          var hi = an.winRate >= 80 ? curSquads : 80;
+          while (hi - lo > 1) {
+            var mid = Math.floor((lo + hi) / 2);
+            if (winAt(mid) >= 80) hi = mid; else lo = mid;
+          }
+          return hi;
+        }
         var predLogicEl = document.getElementById("predLogic");
         var predLogicAccEl = document.getElementById("predLogicAcc");
         var predData = { own: [], enemyGuilds: [] };
@@ -2849,6 +2887,7 @@
           var a = predSelected(predOwnNameEl, predOwnPowerEl, predData.own);
           var b = predSelected(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers());
           if (!a || !b) {
+            if (predSafeEl) predSafeEl.textContent = "";
             predResultEl.textContent = a ? "対戦相手を選んでください" : "自ギルドの部隊を登録すると予想できます";
             predLogicAccEl.style.display = "none";
             return;
@@ -2881,6 +2920,10 @@
                 + b.name + "単騎 " + an.aceNameB + " " + fmtNum(Math.round(an.acePowB)) + "万(" + an.aceAttrB + ") → " + fmtNum(Math.round(an.aceB)) + "万\n"
                 + "※単騎＝一番強いキャラの戦力×属性相性（有利×1.25／不利×0.8）。部隊全体の属性加重は下の分析に表示";
               document.getElementById("predReverse").textContent = "";
+              if (predSafeEl) {
+                var need80 = predNeed80(a, b, an);
+                predSafeEl.textContent = need80 === null ? "" : "※1 石橋叩くなら" + need80 + "部隊分";
+              }
               if (an.aceA >= an.aceB) {
                 predResultEl.textContent = "予想: " + (an.winRate >= 70 ? "勝ち濃厚" : an.winRate >= 55 ? "勝ち寄り" : an.winRate > 45 ? "五分" : an.winRate > 30 ? "負け寄り" : "負け濃厚") + "\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
                 logic += "\n\n" + an.text;
@@ -2891,11 +2934,13 @@
                 logic += "\n\n" + an.text;
               }
             } else {
+              if (predSafeEl) predSafeEl.textContent = "";
               predNoteEl.textContent = "";
               logic += baseNeedLine;
               logic += "\n※編成データが未登録の部隊があるため、キャラ単位分析は省略しています。";
             }
           } else {
+            if (predSafeEl) predSafeEl.textContent = "";
             predNoteEl.textContent = "";
             logic += baseNeedLine;
           }
@@ -3687,7 +3732,7 @@ aceB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr) * (1 - predFatigue / 1
 aceRawB: topB.ch.power * attrMod(topB.ch.attr, topA.ch.attr),
 aceNameA: shortName(topA.ch.name), aceNameB: shortName(topB.ch.name),
 acePowA: topA.ch.power, acePowB: topB.ch.power,
-aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
+aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB};
 }
 
         if (predOwnNameEl) {
@@ -3958,9 +4003,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
               needHtml = "敵疲労<b>" + (r.need * 1.25) + "%</b>で80%"
                 + (rest > 0 ? "<br>あと" + rest + "部隊分" : "<br>到達済み");
             }
+            var safeHtml = (r.need !== null && r.need < 80)
+              ? "<span class=\"safe-note\">※1 石橋叩くなら" + r.need + "部隊分</span>" : "";
             return "<div class=\"rev-row\">" + head
               + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
-              + "<div class=\"rev-need\">" + needHtml + "</div></div>";
+              + "<div class=\"rev-need\">" + needHtml + safeHtml + "</div></div>";
           }).join("");
           var revLines = rows.filter(function (r) { return !r.noComp; }).map(function (r) {
             var needTxt = r.need === 0 ? "" : (r.need >= 80 ? " 80%困難" : " " + (job.side === "defense" ? "敵" : "") + r.need + "部隊→80%勝");
@@ -4289,9 +4336,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr};
         needHtml = (job.side === "defense" ? "敵疲労" : "相手疲労") + "<b>" + (r.need * 1.25) + "%</b>で80%<br>" + r.need + "部隊分";
         needTxt = " " + (job.side === "defense" ? "敵" : "") + r.need + "部隊→80%勝";
         }
+        var safeHtml = (r.need !== null && r.need < 80)
+        ? "<span class=\"safe-note\">※1 石橋叩くなら" + r.need + "部隊分</span>" : "";
         html += "<div class=\"rev-row\">" + head
         + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
-        + "<div class=\"rev-need\">" + needHtml + "</div></div>";
+        + "<div class=\"rev-need\">" + needHtml + safeHtml + "</div></div>";
         curLines.push(r.entry.name + fmtNum(r.entry.total) + "万 " + r.win.toFixed(0) + "%" + needTxt);
         });
         flushGuild();
