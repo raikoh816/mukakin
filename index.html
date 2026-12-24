@@ -3176,7 +3176,7 @@ function simMakeUnit(info, side, idx) {
 var _p = info.ch.power || 1;
 var _mh = 10 * Math.pow(500, 0.30000000000000004) * Math.pow(_p, 0.7);
 return { info: info, side: side, idx: idx, name: shortName(info.ch.name),
-attr: info.ch.attr, power: _p, maxHp: _mh, hp: _mh,
+attr: info.ch.attr, power: _p * Math.pow(info.ch.fatigueScale || 1, 0.25), maxHp: _mh, hp: _mh, // fatDmg25: 疲労時の火力を追加で割り引く（全記録検証で改善、2026-12-25反映）
 alive: true, front: idx < 4, enteredAt: idx < 4 ? 0 : null, nextTU: idx * 10,
 mp: 6, fatigueScale: info.ch.fatigueScale || 1, exCounterUsed: false, exAutoUsed: {}, exSkinUsed: {}, kills: 0, sleepUntil: -1, poison: false, konjoUsed: false,
 exUsed: {}, entered: idx < 4 };
