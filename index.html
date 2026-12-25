@@ -528,7 +528,7 @@
          番外編ボタンも常時表示（平井さん 2026-12-26） */
       .diag-squad-extra { flex: 1 1 40%; font: inherit; font-weight: 700; font-size: .88rem;
         padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63;
-        background: #fffdf6; color: #7a5c14; cursor: pointer; }
+        background: #fffdf6; color: #7a5c14; cursor: pointer; text-align: center; text-align-last: center; }
       .diag-squad-extra.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       /* 各タイトルも見やすく（平井さん 2026-12-19）: ハイライト（背景・マーカー）は使わず、
          見出しは左バー＋大きめ太字・色、キャラ名は太字・色だけにする（同日修正: やりすぎ） */
@@ -8348,6 +8348,70 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
 
           return { cands: cands, ace: ace, axis: axis, profile: prof, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, growAll: growAll, idealGrow: idealGrow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
         }
+
+        /* 交換案の前提条件・育成スケジュール（平井さん 2026-12-26）:
+           完凸前提の順番だけでは「いつ取っていいか」「どこまで育てたら次へ進んでいいか」が
+           読めないため、各段階に取るタイミングと次へ進む条件を付ける。
+           根拠は現在のLv・★、スキル解放Lv76/101、入場・オート系の★別発動率、
+           かばい役（要を守る側）の育成状況。断定できない所は目安表記にする。 */
+        function diagSwapScheduleHtml(sw, diag, isLast) {
+          var c = sw.cand;
+          var owned = !(sw.takenCards && sw.takenCards[c.card]);
+          var curLv = owned && sw.placed && sw.placed.ch ? (sw.placed.ch.lv || 0) : 0;
+          var curStars = owned && sw.placed && sw.placed.ch && sw.placed.ch.stars != null ? sw.placed.ch.stars : 0;
+          var name = diagDispName(c, diag.cands.concat([c]));
+          /* 解放Lv（76/101）と★別発動率ラダーをスキル説明から読む */
+          var unlocks = [], ladders = [];
+          (c.info && c.info.skills ? c.info.skills : []).forEach(function (sk) {
+            if (sk.unlock === 76 || sk.unlock === 101) unlocks.push(sk);
+            var m = (sk.desc || "").match(/0凸(\d+)%／1凸(\d+)%／2凸(\d+)%／3凸(\d+)%／完凸(\d+)%/);
+            if (m) ladders.push({ name: sk.name, p0: +m[1], p2: +m[3], p4: +m[5] });
+          });
+          var entryLadder = ladders.filter(function (l) { return /^入場/.test(l.name); })[0] || null;
+          var mainLadder = entryLadder || ladders[0] || null;
+          var targetLv = unlocks.some(function (sk) { return sk.unlock === 101; }) ? 101
+            : unlocks.length ? 76 : 101;
+          var unlockText = unlocks.length
+            ? unlocks.map(function (sk) { return "Lv" + sk.unlock + "で「" + sk.name + "」解放"; }).join("、")
+            : "解放スキルの節目はLv101目安";
+          /* かばい役が要（浄化・回復・再行動）を守る形なら、その育成が前提になる */
+          var guard = null;
+          if (c.flags.cleanse || c.flags.heal || c.flags.flip) {
+            guard = (sw.trial || []).filter(function (m) { return m !== sw.placed && m.flags.guard; })[0] || null;
+          }
+          var take = [];
+          if (guard) {
+            var gLv = guard.ch && guard.ch.lv ? guard.ch.lv : 0;
+            var gName = diagDispName(guard, diag.cands.concat(sw.trial || []));
+            if (gLv >= 101) take.push("かばい役の" + gName + "はLv" + gLv + "で前提クリア。今取って入れて大丈夫です");
+            else if (gLv > 0) take.push("先にかばい役の" + gName + "をLv101まで育ててから取るのが目安です（今Lv" + gLv + "）。守る側が弱いと要が先に落ちます");
+            else take.push("かばい役の" + gName + "と並行して育てる前提です。どちらか片方だけ先行させないでください");
+          }
+          if (owned) {
+            take.push(name + "は所持済み（Lv" + curLv + "・" + recoStarLabel(curStars) + "）なので、取るタイミングの待ちは不要です");
+          } else if (mainLadder && mainLadder.p0 < 50) {
+            take.push("「" + mainLadder.name + "」は★0で発動率" + mainLadder.p0 + "%と低めです。★2（" + mainLadder.p2 + "%）目安まで引いてから本採用がおすすめで、それまでは控えで試用程度にしてください");
+          } else if (mainLadder) {
+            take.push("★0でも「" + mainLadder.name + "」発動率" + mainLadder.p0 + "%あるので、引けたらそのまま入れて大丈夫です（完凸" + mainLadder.p4 + "%まで待つ必要はありません）");
+          } else {
+            take.push("★0で引けたらそのまま入れて大丈夫です。完凸まで待つ必要はありません");
+          }
+          if (sw.step > 1) take.push("ただし前段階のキャラが下の「次へ進む条件」を満たしてからにしてください");
+          var next = [];
+          if (isLast) {
+            next.push("これが最後の段階です。次は" + name + "含め全員の完凸・キャラ専用メモリー完凸・装備最強へ進んでください");
+          } else {
+            if (owned && curLv >= targetLv) next.push(name + "はLv" + curLv + "で節目到達済み。次の段階へ進んで大丈夫です");
+            else next.push(name + "をLv" + targetLv + "まで育てるまでは、次の段階へ進まないでください（" + unlockText + "）");
+            if (mainLadder && mainLadder.p2 < mainLadder.p4) {
+              next.push("「" + mainLadder.name + "」は★2で発動率" + mainLadder.p2 + "%が目安です。完凸（" + mainLadder.p4 + "%）まで待たずに次へ進んで大丈夫です");
+            }
+          }
+          return '<p class="combo-rank-why"><strong class="diag-key">取るタイミング：</strong>'
+            + diagNumHtml(take.join("。") + "。")
+            + '<br><strong class="diag-key">次へ進む条件：</strong>'
+            + diagNumHtml(next.join("。") + "。") + '</p>';
+        }
         /* 交換案カードの下に出す「取った場合の理想6人並び」（平井さん 2026-12-20）。
            理想部隊は最終形なので、既存キャラも新規と同じく完凸★4 Lv200の姿で出す
            （平井さん 2026-12-22）。新規は金枠＋「新規」、既存は属性色枠＋「所持」で
@@ -8898,7 +8962,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           /* 順番（平井さん 2026-12-23）: 交換案を先に出し、その後に既存キャラの
              育てる順を説明する。最終形態の説明は最後に置く */
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。</p>';
+            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。各段階に<strong class="diag-key">取るタイミング</strong>と<strong class="diag-key">次へ進む条件</strong>（Lv・★の目安）を付けました。</p>';
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
@@ -8907,6 +8971,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
                 + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
+                + diagSwapScheduleHtml(sw, diag, i === diag.swaps.length - 1)
                 + diagSwapLineupHtml(sw) + '</div>';
             }).join("");
           } else {
@@ -9191,7 +9256,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           /* 順番（平井さん 2026-12-23）: 交換案を先に出し、その後に既存キャラの
              育てる順を説明する。最終形態の説明は最後に置く */
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸（エース）以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。</p>';
+            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸（エース）以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。各段階に<strong class="diag-key">取るタイミング</strong>と<strong class="diag-key">次へ進む条件</strong>（Lv・★の目安）を付けました。</p>';
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
@@ -9200,6 +9265,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
                 + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
+                + diagSwapScheduleHtml(sw, diag, i === diag.swaps.length - 1)
                 + diagSwapLineupHtml(sw) + '</div>';
             }).join("");
           } else {
