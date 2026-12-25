@@ -538,6 +538,16 @@
       .diag-summary-h { margin: 0 0 6px; font-size: 1rem; font-weight: 900; color: #b3543f; }
       .diag-summary p { margin: 4px 0 0; font-size: .95rem; line-height: 1.65; }
       .diag-summary-label { font-weight: 900; color: #b3543f; white-space: nowrap; }
+      /* 一言概要は常時表示せず見出し横のボタンからポップアップ（平井さん 2026-12-26）。
+         編成が変わらない限り同じ内容で、縦長の原因になるため */
+      .diag-lineup-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 20px 0 8px; }
+      .diag-lineup-head .diag-sec-h { margin: 0; }
+      .diag-summary-btn { cursor: pointer; font: inherit; }
+      .diag-summary-btn:hover, .diag-summary-btn:active {
+        background: linear-gradient(180deg, rgba(240, 223, 174, .55), rgba(240, 223, 174, .25));
+        box-shadow: 0 3px 12px rgba(74, 52, 20, .28); transform: translateY(-1px);
+      }
+      .diag-summary-modal-body p { margin: 8px 0 0; font-size: .95rem; line-height: 1.7; }
       @media (prefers-color-scheme: dark) {
         .diag-summary-h, .diag-summary-label { color: #e08a6d; }
       }
@@ -1577,9 +1587,9 @@
           <div class="diag-squads" id="diagSquads"></div>
           <!-- 結果以下はアコーディオンでデフォルト閉じ（平井さん 2026-12-19）。
                開状態は保存しないため data-acc-key は付けず、汎用sub-acc処理からも外す -->
-          <div class="diag-result-acc sub-acc closed" id="diagResultAcc">
-            <button type="button" class="sub-acc-head" id="diagResultHead" aria-expanded="false">
-              <span class="record-acc-title" id="diagResultTitle">診断結果を見る</span><span class="acc-mark">▾ 開く</span>
+          <div class="diag-result-acc sub-acc" id="diagResultAcc">
+            <button type="button" class="sub-acc-head" id="diagResultHead" aria-expanded="true">
+              <span class="record-acc-title" id="diagResultTitle">診断結果を見る</span><span class="acc-mark">▴ 閉じる</span>
             </button>
             <div class="sub-acc-body">
               <div id="diagDetail" class="ace-detail"><p class="ace-empty">名前を選んでください。</p></div>
@@ -2032,6 +2042,16 @@
           </div>
           <div class="modal-actions">
             <button class="btn-sub" id="btnScoutImgClose" type="button">閉じる</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="diagSummaryModal" aria-hidden="true">
+        <div class="modal-card">
+          <h3>一言概要</h3>
+          <div class="diag-summary-modal-body" id="diagSummaryBody"></div>
+          <div class="modal-actions">
+            <button class="btn-sub" id="btnDiagSummaryClose" type="button">閉じる</button>
           </div>
         </div>
       </div>
@@ -4807,6 +4827,29 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             + '<div class="sub-acc-body"><ul class="diag-points">'
             + list.map(diagPointHtml).join("") + '</ul></div></div>';
         }
+        /* 一言概要ポップアップ: 内容は描画時に預けて、ボタン押下でタブ外モーダルへ出す */
+        var diagSummaryStore = {}, diagSummarySeq = 0;
+        function diagLineupHeadHtml(summaryInnerHtml) {
+          var id = "ds" + (++diagSummarySeq);
+          diagSummaryStore[id] = summaryInnerHtml;
+          return '<div class="diag-lineup-head"><h4 class="diag-sec-h">既存カードでの並び</h4>'
+            + '<button type="button" class="acc-mark diag-summary-btn" data-diag-summary="' + id + '">一言概要</button></div>';
+        }
+        (function () {
+          var modal = document.getElementById("diagSummaryModal");
+          var body = document.getElementById("diagSummaryBody");
+          if (!modal || !body) return;
+          function close() { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); }
+          document.addEventListener("click", function (ev) {
+            var btn = ev.target.closest ? ev.target.closest("[data-diag-summary]") : null;
+            if (!btn) return;
+            body.innerHTML = diagSummaryStore[btn.getAttribute("data-diag-summary")] || "";
+            modal.classList.add("open");
+            modal.setAttribute("aria-hidden", "false");
+          });
+          document.getElementById("btnDiagSummaryClose").addEventListener("click", close);
+          modal.addEventListener("click", function (ev) { if (ev.target === modal) close(); });
+        })();
         function renderRanking(rows) {
           if (!rows || !rows.length) {
             finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>ワニナシ金融 ランキング</h3><p class=\"finance-desc\">まだ投稿がありません。一番乗りをどうぞ。</p></div>";
@@ -5728,7 +5771,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
 
         /* ---------- サブアコーディオン（参拝記録／運勢コレクション） ---------- */
         document.querySelectorAll(".sub-acc").forEach(function (box) {
-          if (box.id === "diagResultAcc") return; /* 診断結果は開状態を保存せずデフォルト閉じ（専用処理） */
+          if (box.id === "diagResultAcc") return; /* 診断結果は開状態を保存せずデフォルト開く（専用処理、平井さん 2026-12-26） */
           var head = box.querySelector(".sub-acc-head");
           if (!head) return;
           var key = box.getAttribute("data-acc-key");
@@ -7674,9 +7717,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         var diagBestAxisCard = "", diagBestAxisMember = ""; /* 番外編の軸（所持SSR、初期値は今のエース） */
         try { diagMemberSel = localStorage.getItem("shrineDiagMember") || ""; } catch (e) {}
         try { if (localStorage.getItem("shrineDiagMode") === "all") diagMode = "all"; } catch (e) {}
-        /* 診断結果アコーディオン: デフォルト閉じ・開状態は保存しない。
-           同じ画面で名前・部隊・モードを切り替えた間だけ開いたままにする */
-        var diagResultOpen = false;
+        /* 診断結果アコーディオン: デフォルト開く・開状態は保存しない（平井さん 2026-12-26）。
+           各部隊診断・全部隊推奨・番外編で共通の1つのアコーディオン */
+        var diagResultOpen = true;
         function diagResultSync(title) {
           var box = document.getElementById("diagResultAcc");
           if (!box) return;
@@ -8820,13 +8863,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + diagDispName(bestIdealFirst.cand, rec.members) + "を育てるのがおすすめです。";
             }
           }
-          var html = '<h4 class="diag-sec-h">既存カードでの並び</h4>'
+          var html = diagLineupHeadHtml(
+              '<p><span class="diag-summary-label">この案：</span>' + diagTermHtml(rec.profile.intent + "です。") + '</p>'
+              + '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
+              + '<p><span class="diag-summary-label">次の一手：</span>' + diagNumHtml(nextText) + '</p>')
             + aceSquadThumbsHtml(comp)
-            + '<p class="ace-empty" style="margin:10px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
-            + '<div class="diag-summary"><h4 class="diag-summary-h">一言でいうと</h4>'
-            + '<p><span class="diag-summary-label">この案：</span>' + diagTermHtml(rec.profile.intent + "です。") + '</p>'
-            + '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
-            + '<p><span class="diag-summary-label">次の一手：</span>' + diagNumHtml(nextText) + '</p></div>';
+            + '<p class="ace-empty" style="margin:10px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>';
           if (rec.sameSquad >= 0) {
             html += '<p class="ace-empty" style="margin:10px 0 0">今の第' + (rec.sameSquad + 1) + '部隊と同じメンバーです。この案のまま育てていけば大丈夫です。</p>';
           } else {
@@ -9109,12 +9151,11 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
           var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの第' + (diagSquadIdx + 1) + '部隊（' + fmtNum(comp.total || 0) + '万）診断</h3>'
             + diagFinalIconsHtml(diag.allTaken ? diag.allTaken.members : diag.cands)
-            + '<h4 class="diag-sec-h">既存カードでの並び</h4>'
+            + diagLineupHeadHtml(
+                '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
+                + '<p><span class="diag-summary-label">次の一手：</span>' + diagNumHtml(diag.summary.next) + '</p>')
             + aceSquadThumbsHtml(comp)
             + '<p class="ace-empty" style="margin:10px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
-            + '<div class="diag-summary"><h4 class="diag-summary-h">一言でいうと</h4>'
-            + '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
-            + '<p><span class="diag-summary-label">次の一手：</span>' + diagNumHtml(diag.summary.next) + '</p></div>'
             + diagPointsAccHtml("既存の強み", diag.strengths)
             + diagPointsAccHtml("既存の弱点・注意点", diag.weaknesses);
           html += '<h4 class="diag-sec-h">並び順の推奨' + (diagSquadIdx >= 4 ? "（第5部隊以降も診断対象です）" : "") + '</h4>';
