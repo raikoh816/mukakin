@@ -8366,18 +8366,117 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           return { cands: cands, ace: ace, axis: axis, profile: prof, type: archetype(infos), summary: summary, strengths: strengths, weaknesses: weaknesses, grow: grow, growAll: growAll, idealGrow: idealGrow, swaps: picked, allTaken: allTaken, orderAdvice: orderAdvice, hiseki: hiseki };
         }
 
-        /* 交換案の前提条件・育成スケジュール（平井さん 2026-12-26）:
-           完凸前提の順番だけでは「いつ取っていいか」「どこまで育てたら次へ進んでいいか」が
-           読めないため、各段階に取るタイミングと次へ進む条件を付ける。
-           根拠は現在のLv・★、スキル解放Lv76/101、入場・オート系の★別発動率、
-           かばい役（要を守る側）の育成状況。断定できない所は目安表記にする。 */
+        /* 交換案の前提条件・育成スケジュール（平井さん 2026-12-26 再設計）:
+           かばい役を常に出さない。次に入れるキャラが既存部隊に影響しないなら
+           そのまま入替と書き、影響する（連携相手・守る構成・キーポイントは
+           エースとは限らない）場合だけ、入れる前に既存部隊側をどこまで
+           育てるべきか（該当メンバーのLv・★・部隊総戦力）を前提として書く。
+           部隊タイプ（攻め特化ではかばい前提を出さない等）で臨機応変にし、
+           同じ前提（クリア済み含む）は段階をまたいで繰り返さない。 */
+        function diagSwapPrereqs(sw, diag) {
+          var c = sw.cand, f = c.flags;
+          var profKey = diag.profile ? diag.profile.key : "balanced";
+          var origCards = {};
+          diag.cands.forEach(function (m) { if (m.card) origCards[m.card] = 1; });
+          /* 既存メンバー＝元の部隊にいた人（前段階で取った新規は前段階の条件で担保） */
+          var existing = (sw.trial || []).filter(function (m) {
+            return m !== sw.placed && m.card && origCards[m.card];
+          });
+          function bestOf(list, byLv) {
+            return list.slice().sort(function (a, b) {
+              return byLv ? ((b.ch.lv || 0) - (a.ch.lv || 0)) : ((b.ch.power || 0) - (a.ch.power || 0));
+            })[0] || null;
+          }
+          function unlockTarget(m) {
+            var has101 = (m.info && m.info.skills ? m.info.skills : []).some(function (sk) { return sk.unlock === 101; });
+            return has101 ? 101 : 76;
+          }
+          var totalPow = diag.cands.reduce(function (a, m) { return a + (m.ch.power || 0); }, 0);
+          var out = [], seen = {};
+          function add(member, targetLv, why) {
+            if (!member) return;
+            var key = (member.card || member.name) + "@" + targetLv;
+            if (seen[key]) return;
+            seen[key] = 1;
+            var lv = member.ch.lv || 0;
+            var stars = member.ch.stars == null ? 0 : member.ch.stars;
+            /* 相手の入場・オート系発動率が★0で低い場合は★2も前提に含める */
+            var starNeed = 0;
+            (member.info && member.info.skills ? member.info.skills : []).forEach(function (sk) {
+              var mm = (sk.desc || "").match(/0凸(\d+)%／1凸(\d+)%／2凸(\d+)%/);
+              if (mm && +mm[1] < 50 && stars < 2) starNeed = 2;
+            });
+            var name = diagDispName(member, diag.cands.concat(sw.trial || []));
+            var cleared = lv >= targetLv && !starNeed;
+            var text;
+            if (cleared) {
+              text = "前提クリア：" + why + "の" + name + "はLv" + lv + "・" + recoStarLabel(stars) + "で足りています";
+            } else {
+              text = "入れる前に、" + why + "の" + name + "を"
+                + (lv < targetLv ? "Lv" + targetLv + "まで" : "")
+                + (lv < targetLv && starNeed ? "・" : "")
+                + (starNeed ? "★2目安まで" : "")
+                + "育てておくのが前提です（今Lv" + lv + "・" + recoStarLabel(stars)
+                + "／部隊総戦力" + fmtNum(Math.round(totalPow)) + "万）";
+            }
+            out.push({ key: key, cleared: cleared, text: text });
+          }
+          /* 連携：回収役には撒く役、撒く役には回収役がキーポイント。
+             相手が今の部隊にいない場合は、影響小さい扱いにせずその旨を前提に書く */
+          function addPartner(flag, why, missingLabel) {
+            var partner = bestOf(existing.filter(function (m) { return m.flags[flag]; }), true);
+            if (partner) add(partner, 101, why);
+            else out.push({ key: "missing:" + flag, cleared: false,
+              text: "連携相手の" + missingLabel + "が今の部隊にいないので、" + missingLabel + "を取る段階までは本採用を急がず、控えで試用程度にしてください" });
+          }
+          if (f.eater) addPartner("poison", "毒を撒く連携相手", "毒撒き役");
+          if (f.dream) addPartner("sleep", "眠らせる連携相手", "眠らせ役");
+          if (f.poison && !f.eater) addPartner("eater", "毒を回収する連携相手", "ポイズンイーター役");
+          if (f.sleep && !f.dream) addPartner("dream", "眠った敵を落とす連携相手", "ドリームハンター役");
+          /* 再行動付与は、もう1回動かす決め手側が育っていることが前提 */
+          if (f.flip) {
+            var finisher = bestOf(existing.filter(function (m) {
+              return m.flags.eater || m.flags.dream || m.flags.serial || m.flags.aoe;
+            }), false);
+            add(finisher, 101, "再行動で決め技をもう1回回す相手");
+          }
+          /* 守る構成：浄化・再行動の要は、受け・守り寄りの部隊でのみかばい前提。
+             攻め特化・状態異常連鎖ではかばい役を前提にしない。回復単独でも出さない */
+          if ((f.cleanse || f.flip) && (profKey === "defense" || profKey === "balanced" || profKey === "late")) {
+            var guard = bestOf(existing.filter(function (m) { return m.flags.guard; }), true);
+            if (guard) add(guard, 101, "要をかばって守る側");
+            else if (profKey === "defense") {
+              add(bestOf(existing.slice(0, 4), false), 101, "かばい役不在のため壁になる前衛主力");
+            }
+          }
+          /* かばい役を入れる場合は、守る相手（要）が育っていることが前提 */
+          if (f.guard) {
+            add(bestOf(existing.filter(function (m) {
+              return m.flags.cleanse || m.flags.flip || m.flags.eater || m.flags.dream;
+            }), false), 101, "かばって守る相手の要");
+          }
+          /* 後半切り札は、前衛がそこまで持ちこたえることが前提 */
+          if ((f.survivor || f.lone) && sw.pos >= 4) {
+            var wall = bestOf(existing.filter(function (m) { return m.flags.guard || m.flags.konjo; }), true)
+              || bestOf(existing.slice(0, 4), false);
+            add(wall, 101, "後半まで持ちこたえる前衛の壁");
+          }
+          /* 全体攻撃・加速は、止める・撒く支援が先に動く形ならその育成が前提。
+             支援がいなければ既存部隊への影響は小さく、そのまま入替でよい */
+          if (f.aoe || f.serial) {
+            var support = bestOf(existing.filter(function (m) {
+              return m.flags.poison || m.flags.sleep || m.flags.stun;
+            }), true);
+            if (support) add(support, unlockTarget(support), "先に状態異常を貼る支援");
+          }
+          return out;
+        }
         function diagSwapScheduleHtml(sw, diag, isLast) {
           var c = sw.cand;
           var owned = !(sw.takenCards && sw.takenCards[c.card]);
           var curLv = owned && sw.placed && sw.placed.ch ? (sw.placed.ch.lv || 0) : 0;
           var curStars = owned && sw.placed && sw.placed.ch && sw.placed.ch.stars != null ? sw.placed.ch.stars : 0;
           var name = diagDispName(c, diag.cands.concat([c]));
-          /* 解放Lv（76/101）と★別発動率ラダーをスキル説明から読む */
           var unlocks = [], ladders = [];
           (c.info && c.info.skills ? c.info.skills : []).forEach(function (sk) {
             if (sk.unlock === 76 || sk.unlock === 101) unlocks.push(sk);
@@ -8391,18 +8490,17 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var unlockText = unlocks.length
             ? unlocks.map(function (sk) { return "Lv" + sk.unlock + "で「" + sk.name + "」解放"; }).join("、")
             : "解放スキルの節目はLv101目安";
-          /* かばい役が要（浄化・回復・再行動）を守る形なら、その育成が前提になる */
-          var guard = null;
-          if (c.flags.cleanse || c.flags.heal || c.flags.flip) {
-            guard = (sw.trial || []).filter(function (m) { return m !== sw.placed && m.flags.guard; })[0] || null;
-          }
-          var take = [];
-          if (guard) {
-            var gLv = guard.ch && guard.ch.lv ? guard.ch.lv : 0;
-            var gName = diagDispName(guard, diag.cands.concat(sw.trial || []));
-            if (gLv >= 101) take.push("かばい役の" + gName + "はLv" + gLv + "で前提クリア。今取って入れて大丈夫です");
-            else if (gLv > 0) take.push("先にかばい役の" + gName + "をLv101まで育ててから取るのが目安です（今Lv" + gLv + "）。守る側が弱いと要が先に落ちます");
-            else take.push("かばい役の" + gName + "と並行して育てる前提です。どちらか片方だけ先行させないでください");
+          /* 前提は前段階までに出したものを繰り返さない（クリア済み含む） */
+          var prereqs = diagSwapPrereqs(sw, diag);
+          var shownBefore = {};
+          (diag.swaps || []).forEach(function (prev) {
+            if (prev.step >= sw.step) return;
+            diagSwapPrereqs(prev, diag).forEach(function (p) { shownBefore[p.key] = 1; });
+          });
+          var fresh = prereqs.filter(function (p) { return !shownBefore[p.key]; });
+          var take = fresh.map(function (p) { return p.text; });
+          if (!prereqs.length) {
+            take.push("既存部隊への影響は小さいので、" + diagDispName(sw.cur, diag.cands) + "とそのまま入れ替えて大丈夫です");
           }
           if (owned) {
             take.push(name + "は所持済み（Lv" + curLv + "・" + recoStarLabel(curStars) + "）なので、取るタイミングの待ちは不要です");
