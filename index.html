@@ -83,8 +83,7 @@
         -webkit-font-smoothing: antialiased;
       }
       .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px calc(124px + env(safe-area-inset-bottom)); }
-      /* 右上≡・右下↻が下のボタンに重ならないよう右に余白（平井さん 2026-12-26） */
-      @media (max-width: 700px) { .wrap { padding-right: 64px; } }
+      /* ≡・↻の重なりは許容し横幅優先（平井さん 2026-12-26、右余白64px撤回） */
 
       /* ---------- 看板 ---------- */
       .signboard {
