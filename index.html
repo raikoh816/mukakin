@@ -542,6 +542,9 @@
         .diag-summary-h, .diag-summary-label { color: #e08a6d; }
       }
       .diag-points { margin: 0; padding: 0; list-style: none; }
+      .diag-points-acc { margin-top: 20px; }
+      .diag-points-acc .sub-acc-body { margin-top: 4px; }
+      .diag-points-title { margin: 0; }
       .diag-points li { padding: 8px 2px; border-bottom: 1px solid var(--card-edge); }
       .diag-points li:last-child { border-bottom: none; }
       .diag-point-head { display: block; font-size: .96rem; font-weight: 800; line-height: 1.6; }
@@ -4794,6 +4797,16 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           return '<li><span class="diag-point-head">' + diagTermHtml(head) + '</span>'
             + (why ? '<span class="diag-point-why">' + diagTermHtml(why) + '</span>' : "") + '</li>';
         }
+        /* 既存の強み・弱点は毎回ほぼ同じなのでデフォルト閉じ（平井さん 2026-12-26）。
+           見出しに件数を出し、中身が変わった時に気づけるようにする */
+        function diagPointsAccHtml(title, list) {
+          return '<div class="diag-points-acc sub-acc closed">'
+            + '<button type="button" class="sub-acc-head" aria-expanded="false">'
+            + '<span class="diag-sec-h diag-points-title">' + title + '（' + list.length + '件）</span>'
+            + '<span class="acc-mark">▾ 開く</span></button>'
+            + '<div class="sub-acc-body"><ul class="diag-points">'
+            + list.map(diagPointHtml).join("") + '</ul></div></div>';
+        }
         function renderRanking(rows) {
           if (!rows || !rows.length) {
             finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>ワニナシ金融 ランキング</h3><p class=\"finance-desc\">まだ投稿がありません。一番乗りをどうぞ。</p></div>";
@@ -8832,10 +8845,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               }
             }
           }
-          html += '<h4 class="diag-sec-h">強み</h4><ul class="diag-points">'
-            + strengths.map(diagPointHtml).join("") + '</ul>'
-            + '<h4 class="diag-sec-h">弱点・注意点</h4><ul class="diag-points">'
-            + weaknesses.map(diagPointHtml).join("") + '</ul>';
+          html += diagPointsAccHtml("既存の強み", strengths)
+            + diagPointsAccHtml("既存の弱点・注意点", weaknesses);
           /* 順番（平井さん 2026-12-23）: 交換案を先に出し、その後に既存キャラの
              育てる順を説明する。最終形態の説明は最後に置く */
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
@@ -9028,7 +9039,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             });
             detailEl.innerHTML = diagAllHtml(squads);
             diagResultSync("全部隊推奨を見る");
-            diagBindAccordions(detailEl, ".diag-all-acc");
+            diagBindAccordions(detailEl, ".diag-all-acc, .diag-points-acc");
             return;
           }
           if (diagSquadIdx < 0 || diagSquadIdx >= squads.length) {
@@ -9074,7 +9085,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (diagBestSel) {
             diagResultSync("番外編 最強部隊を見る");
             detailEl.innerHTML = diagBestHtml(squads);
-            diagBindAccordions(detailEl, ".diag-best-acc, .diag-best-info-acc");
+            diagBindAccordions(detailEl, ".diag-best-acc, .diag-best-info-acc, .diag-points-acc");
             var axisSel = detailEl.querySelector("#diagBestAxisSel");
             if (axisSel) axisSel.addEventListener("change", function () {
               diagBestAxisCard = axisSel.value;
@@ -9104,10 +9115,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<div class="diag-summary"><h4 class="diag-summary-h">一言でいうと</h4>'
             + '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
             + '<p><span class="diag-summary-label">次の一手：</span>' + diagNumHtml(diag.summary.next) + '</p></div>'
-            + '<h4 class="diag-sec-h">強み</h4><ul class="diag-points">'
-            + diag.strengths.map(diagPointHtml).join("") + '</ul>'
-            + '<h4 class="diag-sec-h">弱点・注意点</h4><ul class="diag-points">'
-            + diag.weaknesses.map(diagPointHtml).join("") + '</ul>';
+            + diagPointsAccHtml("既存の強み", diag.strengths)
+            + diagPointsAccHtml("既存の弱点・注意点", diag.weaknesses);
           html += '<h4 class="diag-sec-h">並び順の推奨' + (diagSquadIdx >= 4 ? "（第5部隊以降も診断対象です）" : "") + '</h4>';
           if (diag.orderAdvice && diag.orderAdvice.changed) {
             /* 推奨並び順の6人アイコンを文の上に表示（平井さん 2026-12-19） */
@@ -9167,7 +9176,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<p style="margin:10px 0 0"><button class="btn-sub diag-detail-btn" type="button" data-diag-detail-upload="1"><span class="diag-detail-btn-main">🙋 この3枚を送る</span><span class="diag-detail-btn-sub">（アップロード画面を開く）</span></button></p>';
           }
           detailEl.innerHTML = html;
-          diagBindAccordions(detailEl, ".diag-best-acc");
+          diagBindAccordions(detailEl, ".diag-best-acc, .diag-points-acc");
         }
         (function () {
           var sel = document.getElementById("diagName");
