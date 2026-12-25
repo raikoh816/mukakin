@@ -1078,6 +1078,11 @@
          長い完了文が右側の狭い列に縦長に潰れてレイアウトが崩れたため） */
       .finance-send-msg { flex: 1 1 100%; font-size: .9rem; font-weight: 700; color: #7a4b12; line-height: 1.55; }
       .finance-send-msg:empty { display: none; }
+      /* バックグラウンド送信の進捗トースト（平井さん 2026-12-26）: 送信後は画面操作可、下部タブの上に小さく表示 */
+      #upToast { position: fixed; left: 50%; transform: translateX(-50%) translateY(12px); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 1300; max-width: min(92vw, 430px); box-sizing: border-box; background: rgba(24,18,10,.94); color: #f3e7c8; border: 1.5px solid #c8ab63; border-radius: 999px; padding: 8px 16px; font-size: .85rem; font-weight: 700; line-height: 1.45; text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+      #upToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      #upToast.done { border-color: #8fbf6f; }
+      #upToast.fail { border-color: #d97a5f; pointer-events: auto; cursor: pointer; }
       .modal-overlay { position: fixed; inset: 0; background: rgba(20, 12, 4, .55); display: none; align-items: center; justify-content: center; z-index: 1200; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; }
       .modal-overlay.open { display: flex; }
       .modal-card { background: #fffdf6; color: #3a2c14; border: 1.5px solid #c8ab63; border-radius: 14px; padding: 20px 20px 0; width: 430px; max-width: 94vw; max-height: 88vh; max-height: min(88dvh, calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); overflow-y: auto; box-sizing: border-box; }
@@ -1977,6 +1982,7 @@
       </footer>
     </div>
 
+      <div id="upToast" role="status" aria-live="polite"></div>
       <!-- アップロード／Tipsのポップアップはタブの外に置く（平井さん 2026-12-19）:
            戦闘タブの section 内にあると、育成タブの診断「この3枚を送る」から開いても
            親 section が display:none でポップアップごと見えなくなるため。 -->
@@ -5037,12 +5043,56 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             img.src = url;
           } catch (e) { fallback(); }
         }
+        /* バックグラウンド送信（平井さん 2026-12-26）:
+           送信ボタン後はポップアップを閉じて画面操作・アプリ切替可。
+           1枚ずつ受付確認（fetch完了を待って次へ）は維持し、複数バッチはキューで順番に送る。
+           進捗は下部トーストに小さく表示、完了で通知（失敗時はタップで消すまで残す）。
+           注意: ブラウザ／タブを完全に閉じると送信は止まる。 */
+        var upToastEl = document.getElementById("upToast");
+        var upToastTimer = null;
+        function showUpToast(text, cls, autoHideMs) {
+          if (!upToastEl) return;
+          upToastEl.textContent = text;
+          upToastEl.className = "show" + (cls ? " " + cls : "");
+          if (upToastTimer) { clearTimeout(upToastTimer); upToastTimer = null; }
+          if (autoHideMs) upToastTimer = setTimeout(function () { upToastEl.className = ""; }, autoHideMs);
+        }
+        if (upToastEl) upToastEl.addEventListener("click", function () { upToastEl.className = ""; });
+        var upQueue = [], upSending = false;
+        function runUpQueue() {
+          if (upSending) return;
+          var job = upQueue.shift();
+          if (!job) return;
+          upSending = true;
+          var done = 0, fail = 0, total = job.files.length, idx = 0;
+          function progress() {
+            var rest = upQueue.reduce(function (a, j) { return a + j.files.length; }, 0);
+            showUpToast("📤 送信中… " + (done + fail) + "/" + total + "枚" + (rest ? "（待ち " + rest + "枚）" : "") + "　画面はそのまま使えます", "", 0);
+          }
+          function fin() {
+            upSending = false;
+            if (fail) showUpToast("送信完了：" + done + "件／失敗：" + fail + "件（タップで閉じる）", "fail", 0);
+            else showUpToast("✅ 送信しました！" + done + "件。自動で読み取って反映します", "done", 8000);
+            runUpQueue();
+          }
+          progress();
+          (function sendNext() {
+            if (idx >= job.files.length) { fin(); return; }
+            var f = job.files[idx++];
+            compressImageFile(f, function (b64, mime, filename) {
+              if (!b64) { fail++; progress(); sendNext(); return; }
+              fetch(FIN_GAS_URL, {
+                method: "POST", mode: "no-cors",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: job.guild, event: job.sendEvent, member: job.selfName, uploader: job.selfName || "匿名", filename: filename, mime: mime, data: b64 })
+              }).then(function () { done++; progress(); sendNext(); }, function () { fail++; progress(); sendNext(); });
+            });
+          })();
+        }
         document.getElementById("btnUpSend").addEventListener("click", function () {
           var evSel = document.querySelector('input[name="upEvent"]:checked');
           var evName = evSel ? evSel.value : "統一";
           var dataOnly = upMode === "enemy" && !!(upDataOnlyEl && upDataOnlyEl.checked);
-          // データのみはイベント名に「（データ）」を付けて送る（GASはイベント名をそのまま保存するので再デプロイ不要。
-          // GAS側でイベント名は10文字まで保存されるため、野望＆統一（データ）=10文字に収まる形にしている）
           var selfName = upMode === "self" && upSelfNameEl ? upSelfNameEl.value : "";
           var sendEvent = upMode === "guild" ? "自ギルド" : (upMode === "self" ? "自分の部隊" : (dataOnly ? evName + "（データ）" : evName));
           var guild = upMode !== "enemy" ? "無課金の逆襲"
@@ -5052,30 +5102,14 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           if (upMode === "self" && !selfName) { upMsgEl.textContent = "自分の名前を選んでください（チーム画面に名前が出ないため）。"; return; }
           if (!guild) { upMsgEl.textContent = dataOnly ? "データのみの時はギルド名を入力してください。" : "ギルド名を選択するか、新しいギルド名を書いてください。"; return; }
           if (!fs || !fs.length) { upMsgEl.textContent = "画像を選んでください。"; return; }
-          var btn = this;
-          btn.disabled = true;
-          var done = 0, fail = 0, total = fs.length;
-          function fin() {
-            if (done + fail < total) { upMsgEl.textContent = "送信中…（" + (done + fail) + "/" + total + "）"; return; }
-            upMsgEl.textContent = fail ? ("送信完了：" + done + "件／失敗：" + fail + "件") : ("送信しました！" + done + "件。自動で読み取って反映します。目安時間を過ぎたら↻更新ボタンを押してください（更新するのをお忘れなく）。更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と直近3件まで表示されます（各々更新から1時間で自動で消えます）。");
-            btn.disabled = false;
-            if (!fail) { upFilesEl.value = ""; if (upEtaEl) upEtaEl.innerHTML = uploadEtaText(total); }
-          }
-          upMsgEl.textContent = "送信中…（0/" + total + "）";
           var files = Array.prototype.slice.call(fs);
-          var idx = 0;
-          (function sendNext() {
-            if (idx >= files.length) { fin(); return; }
-            var f = files[idx++];
-            compressImageFile(f, function (b64, mime, filename) {
-              if (!b64) { fail++; fin(); sendNext(); return; }
-              fetch(FIN_GAS_URL, {
-                method: "POST", mode: "no-cors",
-                headers: { "Content-Type": "text/plain" },
-                body: JSON.stringify({ token: FIN_TOKEN, type: "scout-image", guild: guild, event: sendEvent, member: selfName, uploader: selfName || "匿名", filename: filename, mime: mime, data: b64 })
-              }).then(function () { done++; fin(); sendNext(); }, function () { fail++; fin(); sendNext(); });
-            });
-          })();
+          upQueue.push({ files: files, guild: guild, sendEvent: sendEvent, selfName: selfName });
+          upFilesEl.value = "";
+          if (upEtaEl) upEtaEl.innerHTML = uploadEtaText(files.length);
+          upMsgEl.textContent = "";
+          closeScoutModal();
+          showUpToast("📤 送信を開始しました（" + files.length + "枚）　画面はそのまま使えます", "", 0);
+          runUpQueue();
         });
         function scoutLine(r, withUnit) {
           var name = r.short || r.member;
