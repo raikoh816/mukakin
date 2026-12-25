@@ -530,7 +530,9 @@
       .diag-squad-extra { flex: 1 1 40%; font: inherit; font-weight: 700; font-size: .88rem;
         padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63;
         background: #fffdf6; color: #2b2118; -webkit-text-fill-color: #2b2118; opacity: 1; cursor: pointer; text-align: center; text-align-last: center; }
-      .diag-squad-extra.active { background: #b3543f; border-color: #b3543f; color: #fff; }
+      /* 選択状態は全部赤地・白文字に統一（平井さん 2026-12-26）。
+         プルダウンは -webkit-text-fill-color も白にしないと赤地に濃色文字で読めない */
+      .diag-squad-extra.active { background: #b3543f; border-color: #b3543f; color: #fff; -webkit-text-fill-color: #fff; }
       /* 各タイトルも見やすく（平井さん 2026-12-19）: ハイライト（背景・マーカー）は使わず、
          見出しは左バー＋大きめ太字・色、キャラ名は太字・色だけにする（同日修正: やりすぎ） */
       .diag-sec-h { margin: 20px 0 8px; padding: 2px 10px; font-size: 1.1rem; font-weight: 900; letter-spacing: .02em; color: #b3543f; border-left: 5px solid #b3543f; }
@@ -549,7 +551,8 @@
          編成が変わらない限り同じ内容で、縦長の原因になるため */
       .diag-lineup-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 20px 0 8px; }
       .diag-lineup-head .diag-sec-h { margin: 0; }
-      .diag-summary-btn { cursor: pointer; font: inherit; }
+      /* 一言概要も開く/閉じる小型ピルと同程度に小さく（平井さん 2026-12-26） */
+      .diag-summary-btn { cursor: pointer; font: inherit; font-size: .72rem; font-weight: 700; padding: 2px 10px; min-height: 0; }
       .diag-summary-btn:hover, .diag-summary-btn:active {
         background: linear-gradient(180deg, rgba(240, 223, 174, .55), rgba(240, 223, 174, .25));
         box-shadow: 0 3px 12px rgba(74, 52, 20, .28); transform: translateY(-1px);
@@ -608,7 +611,7 @@
       /* 部隊ボタンの末尾（第4部隊まででも第10部隊でも、その次）に置くタグ。
          診断結果を開かなくても番外編があると分かるようにする（平井さん 2026-12-20） */
       .diag-squads .diag-best-tag { border-color: #a87b12; color: #a87b12; font-weight: 900; }
-      .diag-squads .diag-best-tag.active { background: #a87b12; border-color: #a87b12; color: #fff; }
+      .diag-squads .diag-best-tag.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .diag-best-same { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 1.5px solid #c8ab63; border-radius: 999px; font-size: .85rem; font-weight: 900; color: #a87b12; }
       .diag-reco-badge { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: linear-gradient(180deg, #e9c46a, #c8a13a); color: #fff; font-size: .78rem; font-weight: 900; vertical-align: 2px; }
       /* 番外編の説明はⓘでデフォルト非表示（平井さん 2026-12-22）:
