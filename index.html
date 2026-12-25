@@ -83,6 +83,8 @@
         -webkit-font-smoothing: antialiased;
       }
       .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px calc(124px + env(safe-area-inset-bottom)); }
+      /* 右上≡・右下↻が下のボタンに重ならないよう右に余白（平井さん 2026-12-26） */
+      @media (max-width: 700px) { .wrap { padding-right: 64px; } }
 
       /* ---------- 看板 ---------- */
       .signboard {
@@ -1083,7 +1085,9 @@
       .modal-card h3 { margin: 0 0 8px; font-size: 1.05rem; }
       .modal-card label { display: block; margin: 13px 0 5px; font-size: .85rem; font-weight: 700; }
       .modal-card select, .modal-card input[type=text] { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #c8ab63; background: #fff; color: #2b2118; -webkit-text-fill-color: #2b2118; opacity: 1; font-size: 1rem; font-family: inherit; }
-      .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; position: sticky; bottom: 0; background: #fffdf6; padding: 12px 0 18px; border-top: 1px solid rgba(200, 171, 99, .45); z-index: 1; }
+      /* 閉じるは右側（開くボタンが右のため指移動最小、平井さん 2026-12-26） */
+      .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; justify-content: flex-end; position: sticky; bottom: 0; background: #fffdf6; padding: 12px 0 18px; border-top: 1px solid rgba(200, 171, 99, .45); z-index: 1; }
+      .modal-actions .finance-send-msg { margin-right: auto; }
       /* 完了メッセージはボタンの上の全幅行（sticky内なので送信直後に必ず見える） */
       .modal-actions .finance-send-msg { order: -1; }
       .up-events { margin: 2px 0 4px; }
@@ -4863,6 +4867,13 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           document.getElementById("btnDiagSummaryClose").addEventListener("click", close);
           modal.addEventListener("click", function (ev) { if (ev.target === modal) close(); });
         })();
+        /* 全ポップアップ共通: Escで閉じる（外側タップは各モーダル実装済み） */
+        document.addEventListener("keydown", function (ev) {
+          if (ev.key !== "Escape") return;
+          document.querySelectorAll(".modal-overlay.open").forEach(function (m) {
+            m.classList.remove("open"); m.setAttribute("aria-hidden", "true");
+          });
+        });
         function renderRanking(rows) {
           if (!rows || !rows.length) {
             finRankingEl.innerHTML = "<div class=\"card finance-rank\"><h3>ワニナシ金融 ランキング</h3><p class=\"finance-desc\">まだ投稿がありません。一番乗りをどうぞ。</p></div>";
