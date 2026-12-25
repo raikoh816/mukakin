@@ -522,14 +522,17 @@
       /* ---------- 自分の部隊診断 ---------- */
       .diag-row { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; }
       .diag-row label { font-weight: 800; white-space: nowrap; }
-      .diag-row select { flex: 1; min-width: 0; padding: 10px 8px; border: 1.5px solid #c8ab63; border-radius: 12px; background: #fffdf6; color: #2b2118; -webkit-text-fill-color: #2b2118; opacity: 1; font: inherit; font-weight: 700; }
+      /* 診断まわりボタン全体: 暗い地に金枠、選択時だけ朱色・白文字、角丸控えめ（平井さん 2026-12-26） */
+      .diag-row select { flex: 1; min-width: 0; padding: 10px 8px; border: 1.5px solid var(--gold); border-radius: 8px; background: var(--bg); color: var(--ink); -webkit-text-fill-color: var(--ink); opacity: 1; font: inherit; font-weight: 700; }
       .diag-squads { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; }
+      .diag-squads .ace-attr-btn, .diag-mode-tabs .ace-attr-btn { background: var(--bg); border: 1.5px solid var(--gold); border-radius: 8px; color: var(--ink); }
+      .diag-squads .ace-attr-btn.active, .diag-mode-tabs .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .diag-squads .ace-attr-btn { flex: 1 1 40%; font-size: .88rem; }
       /* 部隊選択: メイン4部隊はボタン常時表示、5部隊目以降はプルダウン、
          番外編ボタンも常時表示（平井さん 2026-12-26） */
       .diag-squad-extra { flex: 1 1 40%; font: inherit; font-weight: 700; font-size: .88rem;
-        padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63;
-        background: #fffdf6; color: #2b2118; -webkit-text-fill-color: #2b2118; opacity: 1; cursor: pointer; text-align: center; text-align-last: center; }
+        padding: 10px 6px; border-radius: 8px; border: 1.5px solid var(--gold);
+        background: var(--bg); color: var(--ink); -webkit-text-fill-color: var(--ink); opacity: 1; cursor: pointer; text-align: center; text-align-last: center; }
       /* 選択状態は全部赤地・白文字に統一（平井さん 2026-12-26）。
          プルダウンは -webkit-text-fill-color も白にしないと赤地に濃色文字で読めない */
       .diag-squad-extra.active { background: #b3543f; border-color: #b3543f; color: #fff; -webkit-text-fill-color: #fff; }
@@ -610,7 +613,7 @@
       /* 番外編：最強の推奨部隊（平井さん 2026-12-20） */
       /* 部隊ボタンの末尾（第4部隊まででも第10部隊でも、その次）に置くタグ。
          診断結果を開かなくても番外編があると分かるようにする（平井さん 2026-12-20） */
-      .diag-squads .diag-best-tag { border-color: #a87b12; color: #a87b12; font-weight: 900; }
+      .diag-squads .diag-best-tag { border-color: var(--gold); color: var(--ink); font-weight: 900; }
       .diag-squads .diag-best-tag.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .diag-best-same { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 1.5px solid #c8ab63; border-radius: 999px; font-size: .85rem; font-weight: 900; color: #a87b12; }
       .diag-reco-badge { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: linear-gradient(180deg, #e9c46a, #c8a13a); color: #fff; font-size: .78rem; font-weight: 900; vertical-align: 2px; }
