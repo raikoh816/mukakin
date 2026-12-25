@@ -522,14 +522,14 @@
       /* ---------- 自分の部隊診断 ---------- */
       .diag-row { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; }
       .diag-row label { font-weight: 800; white-space: nowrap; }
-      .diag-row select { flex: 1; min-width: 0; padding: 10px 8px; border: 1.5px solid #c8ab63; border-radius: 12px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; }
+      .diag-row select { flex: 1; min-width: 0; padding: 10px 8px; border: 1.5px solid #c8ab63; border-radius: 12px; background: #fffdf6; color: #2b2118; -webkit-text-fill-color: #2b2118; opacity: 1; font: inherit; font-weight: 700; }
       .diag-squads { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; }
       .diag-squads .ace-attr-btn { flex: 1 1 40%; font-size: .88rem; }
       /* 部隊選択: メイン4部隊はボタン常時表示、5部隊目以降はプルダウン、
          番外編ボタンも常時表示（平井さん 2026-12-26） */
       .diag-squad-extra { flex: 1 1 40%; font: inherit; font-weight: 700; font-size: .88rem;
         padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c8ab63;
-        background: #fffdf6; color: #7a5c14; cursor: pointer; text-align: center; text-align-last: center; }
+        background: #fffdf6; color: #2b2118; -webkit-text-fill-color: #2b2118; opacity: 1; cursor: pointer; text-align: center; text-align-last: center; }
       .diag-squad-extra.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       /* 各タイトルも見やすく（平井さん 2026-12-19）: ハイライト（背景・マーカー）は使わず、
          見出しは左バー＋大きめ太字・色、キャラ名は太字・色だけにする（同日修正: やりすぎ） */
@@ -644,7 +644,7 @@
       .diag-best-axis select {
         width: 100%; box-sizing: border-box; appearance: none; -webkit-appearance: none;
         padding: 9px 36px 9px 14px; border: 1.5px solid var(--gold); border-radius: 999px;
-        background: var(--card); color: var(--ink); font: inherit; font-weight: 900; cursor: pointer;
+        background: var(--card); color: var(--ink); -webkit-text-fill-color: var(--ink); opacity: 1; font: inherit; font-weight: 900; cursor: pointer;
         box-shadow: inset 0 1px 0 rgba(240, 223, 174, .5), 0 2px 8px rgba(74, 52, 20, .16);
       }
       .diag-best-axis select:focus { outline: 2px solid var(--vermillion); outline-offset: 1px; }
@@ -1042,7 +1042,7 @@
       .finance-field { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; font-weight: 700; }
       .finance-field select, .finance-field input {
         font-size: 1rem; padding: 8px 10px; border: 1.5px solid #c8ab63; border-radius: 10px;
-        background: #fffdf6; color: #3a2c14; min-width: 130px;
+        background: #fffdf6; color: #2b2118; -webkit-text-fill-color: #2b2118; opacity: 1; min-width: 130px;
       }
       .finance-preview { margin: 10px 0 0; font-size: .95rem; font-weight: 700; color: #7a4b12; min-height: 1.2em; }
       .finance-tiers { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 12px; font-size: .9rem; font-weight: 700; }
@@ -1076,7 +1076,7 @@
       .modal-card { background: #fffdf6; color: #3a2c14; border: 1.5px solid #c8ab63; border-radius: 14px; padding: 20px 20px 0; width: 430px; max-width: 94vw; max-height: 88vh; max-height: min(88dvh, calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); overflow-y: auto; box-sizing: border-box; }
       .modal-card h3 { margin: 0 0 8px; font-size: 1.05rem; }
       .modal-card label { display: block; margin: 13px 0 5px; font-size: .85rem; font-weight: 700; }
-      .modal-card select, .modal-card input[type=text] { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #c8ab63; background: #fff; color: #3a2c14; font-size: 1rem; font-family: inherit; }
+      .modal-card select, .modal-card input[type=text] { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #c8ab63; background: #fff; color: #2b2118; -webkit-text-fill-color: #2b2118; opacity: 1; font-size: 1rem; font-family: inherit; }
       .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; position: sticky; bottom: 0; background: #fffdf6; padding: 12px 0 18px; border-top: 1px solid rgba(200, 171, 99, .45); z-index: 1; }
       /* 完了メッセージはボタンの上の全幅行（sticky内なので送信直後に必ず見える） */
       .modal-actions .finance-send-msg { order: -1; }
