@@ -9927,7 +9927,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           });
           var diag = diagAnalyze(comp, null, null, null, ownedByCard);
           var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
-          var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの第' + (diagSquadIdx + 1) + '部隊（' + fmtNum(comp.total || 0) + '万）診断</h3>'
+          var html = '<h3 class="ace-detail-h">理想の第' + (diagSquadIdx + 1) + '部隊の姿</h3>'
             + diagFinalIconsHtml(diag.allTaken ? diag.allTaken.members : diag.cands)
             + diagLineupHeadHtml(
                 '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
