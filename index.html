@@ -774,10 +774,25 @@
       .tier-char-name-sub { display: block; margin-top: 1px; font-size: .48rem; font-weight: 700; line-height: 1.3; letter-spacing: -.02em; color: var(--ink-soft); overflow-wrap: anywhere; text-wrap: balance; }
       .tier-detail { grid-column: 1 / -1; border: 1.5px solid #b3543f; border-radius: 12px; padding: 12px 14px; background: rgba(179,84,63,.05); overflow: hidden; }
       .tier-detail-name { display: block; font-size: 1.02rem; font-weight: 900; line-height: 1.5; color: var(--ink); }
-      .tier-detail-meta { display: block; margin-top: 2px; font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
-      .tier-detail-concl { margin: 8px 0 0; font-size: .98rem; font-weight: 800; line-height: 1.65; }
+      /* ポップアップでは何を選んだか分かるようアイコンを入れ、名前・肩書きは横に2行、
+         結論はアイコンの下・左端から全幅（平井さん 2026-12-26） */
+      .tier-pop-head { display: flex; align-items: center; gap: 12px; }
+      .tier-pop-icon-wrap { flex: none; width: 62px; aspect-ratio: 13 / 16; border: 2.5px solid #999; border-radius: 10px; overflow: hidden; background: rgba(120,84,50,.12); box-sizing: border-box; }
+      .tier-pop-icon-wrap.attr-dark { border-color: #7b5ea7; }
+      .tier-pop-icon-wrap.attr-green { border-color: #4d9b5f; }
+      .tier-pop-icon-wrap.attr-light { border-color: #d9a441; }
+      .tier-pop-icon { width: 100%; height: 100%; display: block; object-fit: cover; object-position: top center; }
+      .tier-pop-name { min-width: 0; }
+      .tier-pop-name-main { display: block; font-size: 1.18rem; font-weight: 900; line-height: 1.35; }
+      .tier-pop-name-sub { display: block; margin-top: 2px; font-size: .98rem; font-weight: 800; line-height: 1.4; }
+      .tier-detail-meta { display: block; margin-top: 4px; font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+      .tier-detail-concl { margin: 12px 0 0; font-size: .98rem; font-weight: 800; line-height: 1.65; }
       .tier-detail-why { margin: 6px 0 0; font-size: .9rem; line-height: 1.8; }
-      .tier-detail-skills { margin: 8px 0 0; font-size: .82rem; line-height: 1.7; color: var(--ink-soft); }
+      .tier-detail-skills { margin: 10px 0 0; font-size: .86rem; line-height: 1.55; color: var(--ink-soft); }
+      .tier-skill-list { margin: 4px 0 0; padding-left: 1.15em; }
+      .tier-skill-list li { margin: 3px 0; line-height: 1.55; }
+      .tier-skill-list strong { color: var(--ink); }
+      .tier-skill-tu { font-weight: 800; white-space: nowrap; }
       .tier-detail-caution { margin: 6px 0 0; font-size: .86rem; line-height: 1.75; }
       @media (prefers-color-scheme: dark) {
         .tier-label-main { color: var(--ink); }
@@ -5005,11 +5020,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             var btn = ev.target.closest("[data-diag-summary]");
             var infoBtn = ev.target.closest("[data-diag-info]");
             if (btn) {
-              if (titleEl) titleEl.textContent = "一言概要";
+              if (titleEl) { titleEl.textContent = "一言概要"; titleEl.style.display = ""; }
               body.innerHTML = diagSummaryStore[btn.getAttribute("data-diag-summary")] || "";
             } else if (infoBtn) {
               var info = diagInfoStore[infoBtn.getAttribute("data-diag-info")] || {};
-              if (titleEl) titleEl.textContent = info.title || "理由";
+              if (titleEl) { titleEl.textContent = info.title || "理由"; titleEl.style.display = ""; }
               body.innerHTML = info.html || "";
             } else return;
             modal.classList.add("open");
@@ -10251,11 +10266,37 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (!el) return;
           var TIER_GROW_LATER = {"知念あずき「くいしんぼうマスコット」":1,"火神禅「酔えない夜に」":1,"ヨーコ「フライトの前に」":1,"天草仁「剣は語らず」":1,"美影メイサ「花園への誘い」":1,"橘智弥「散りゆく前に」":1,"蒼木祥子「今夜のデザートは…」":1,"黒澤アンナ「心を惑わす嘘」":1,"橘結衣「ピュアな駆け引き」":1,"本田美波「真夏の姉妹ゲンカ」":1,"天草仁「それぞれの航路」":1,"美影メイサ「純白に纏われて」":1,"榊原大地「決戦前日」":1,"橘結衣「時間よ、とまれ」":1};
           var TIER_GROW_LATER_NOTE = "完凸前提の最強部隊には入りにくいタイプです。積極的に育てるより、まず新しいSSRを引いて育てる方が優先で、このキャラはSSRが7人目になって2部隊目に入る時に育てるのがおすすめです。";
+          function tierSkillsHtml(item) {
+            var card = (typeof analysisData !== "undefined" && analysisData && analysisData.cards) ? analysisData.cards[item.card] : null;
+            var rows;
+            if (card && (card.passive || card.active)) {
+              rows = (card.passive || []).map(function (sk) { return { name: sk.name, meta: "パッシブ", desc: sk.desc || "" }; })
+                .concat((card.active || []).map(function (sk) { return { name: sk.name, meta: (sk.tu != null ? sk.tu + "TU" : ""), desc: sk.desc || "" }; }));
+            } else {
+              rows = (item.skills || []).map(function (name) { return { name: name, meta: "", desc: "" }; });
+            }
+            var lis = rows.map(function (sk) {
+              var desc = String(sk.desc || "")
+                .replace(/\(覚醒数で効果変動：[^)]*完凸(\d+)%\)/, "（完凸$1%）")
+                .replace(/\(覚醒数によらず(\d+)%\)/, "（$1%）");
+              return '<li><strong>' + escHtml(sk.name) + '</strong>'
+                + (sk.meta ? ' <span class="tier-skill-tu">（' + escHtml(sk.meta) + '）</span>' : "")
+                + (desc ? ' ' + escHtml(desc) : "") + '</li>';
+            }).join("");
+            return '<div class="tier-detail-skills"><strong class="diag-key">主なスキル</strong><ul class="tier-skill-list">' + lis + '</ul></div>';
+          }
           function detailBodyHtml(group, item) {
-            return '<span class="tier-detail-meta">' + escHtml(group.tier) + '帯 ・ ' + escHtml(item.attr) + '属性 ・ ' + escHtml(item.attack) + '攻撃</span>'
+            var nameParts = item.name.split("「");
+            var nameMain = nameParts[0];
+            var nameSub = nameParts.length > 1 ? "「" + nameParts.slice(1).join("「") : "";
+            return '<div class="tier-pop-head"><span class="tier-pop-icon-wrap ' + escHtml(item.attrCls) + '">'
+              + charIconHtml(item.card, "tier-pop-icon") + '</span>'
+              + '<span class="tier-pop-name"><span class="tier-pop-name-main">' + escHtml(nameMain) + '</span>'
+              + (nameSub ? '<span class="tier-pop-name-sub">' + escHtml(nameSub) + '</span>' : "")
+              + '<span class="tier-detail-meta">' + escHtml(group.tier) + '帯 ・ ' + escHtml(item.attr) + '属性 ・ ' + escHtml(item.attack) + '攻撃</span></span></div>'
               + '<p class="tier-detail-concl">' + escHtml(item.concl) + '</p>'
               + '<p class="tier-detail-why">' + escHtml(item.why) + '</p>'
-              + '<p class="tier-detail-skills"><strong class="diag-key">主なスキル</strong>：' + escHtml(item.skills.join("／")) + '</p>'
+              + tierSkillsHtml(item)
               + (item.caution ? '<p class="tier-detail-caution">⚠️ ' + escHtml(item.caution) + '</p>' : "")
               + (TIER_GROW_LATER[item.name] ? '<p class="tier-detail-caution">🌱 ' + escHtml(TIER_GROW_LATER_NOTE) + '</p>' : "");
           }
@@ -10296,8 +10337,18 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var body = document.getElementById("diagSummaryBody");
             var titleEl = document.getElementById("diagSummaryTitle");
             if (!modal || !body) return;
-            if (titleEl) titleEl.textContent = found.item.name;
+            /* 名前・肩書きはアイコン横に出すので、モーダル見出しは隠す */
+            if (titleEl) { titleEl.textContent = found.item.name; titleEl.style.display = "none"; }
             body.innerHTML = detailBodyHtml(found.group, found.item);
+            if ((typeof analysisData === "undefined" || !analysisData) && typeof loadAnalysisData === "function") {
+              loadAnalysisData();
+              var tierTries = 0;
+              (function tierRetry() {
+                if (!modal.classList.contains("open")) return;
+                if (typeof analysisData !== "undefined" && analysisData) { body.innerHTML = detailBodyHtml(found.group, found.item); return; }
+                if (++tierTries < 40) setTimeout(tierRetry, 250);
+              })();
+            }
             modal.classList.add("open");
             modal.setAttribute("aria-hidden", "false");
           });
