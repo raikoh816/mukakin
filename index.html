@@ -675,6 +675,8 @@
       .diag-squads .diag-best-tag { border-color: var(--gold); color: var(--ink); font-weight: 900; }
       .diag-squads .diag-best-tag.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .diag-best-same { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 1.5px solid #c8ab63; border-radius: 999px; font-size: .85rem; font-weight: 900; color: #a87b12; }
+      .diag-best-delta { margin-left: 8px; font-size: .82rem; font-weight: 900; color: #a87b12; white-space: nowrap; }
+      @media (prefers-color-scheme: dark) { .diag-best-delta { color: #e9c46a; } }
       .diag-reco-badge { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: linear-gradient(180deg, #e9c46a, #c8a13a); color: #fff; font-size: .78rem; font-weight: 900; vertical-align: 2px; }
       /* 番外編の説明はⓘでデフォルト非表示（平井さん 2026-12-22）:
          リード文だけ常時表示し、続きは小さな金枠ピルのⓘを押すとにょーんと開く。
@@ -1648,14 +1650,14 @@
           <span class="note">弱点と育成のヒント</span>
         </div>
         <div class="card ace-card">
-          <p class="ace-lead">名前と部隊を選ぶと、強み・弱点、次に育てるキャラ、交換案を診断します。</p>
+          <p class="ace-lead">名前と部隊を選ぶと、強み・弱点、現状育てるなら、交換案を診断します。</p>
           <!-- 説明文もアコーディオンで初期閉じ（平井さん 2026-12-19） -->
           <div class="reco-desc-acc sub-acc closed" data-acc-key="diag-desc">
             <button type="button" class="sub-acc-head" aria-expanded="false">
               <span class="record-acc-title">説明を見る</span><span class="acc-mark">▾ 開く</span>
             </button>
             <div class="sub-acc-body tips-card" style="margin-top:6px">
-              <p>自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、次に育てるキャラ、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。次に育てるキャラは「今の部隊を強くする順」と「理想部隊に残るキャラ優先」の2つに分けて表示します。</p>
+              <p>自分の名前と部隊を選ぶと、神社に登録されている編成から、部隊の強み・弱点、現状育てるなら、そして「部隊の○○と交換すると、こういう戦い方ができるかもしれません」という次に取るべき推奨キャラを診断します。「現状育てるなら」は「今の部隊を強くする順」と「理想部隊に残るキャラ優先」の2つに分けて表示します。</p>
               <p>「全部隊推奨」タブでは、登録済みの所持カードだけで第1〜第4部隊（第5部隊以降の登録があればそれも）の推奨編成をまとめて出します。</p>
               <p>各部隊診断で部隊ボタンの最後にある「番外編 最強部隊」を押すと開く番外編「最強の推奨部隊」では、部隊を分けず所持カードを1部隊に寄せた場合の最強案を、タイプ別に最大4つまで育て方順付きで出します。今ある部隊と同じ組み合わせなら「第○部隊と同じで良い」と表示します。</p>
               <p>診断結果は、名前・部隊を選んだ下の「診断結果を見る」から開いてください。</p>
@@ -8306,7 +8308,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             if (aceLv < 200) {
               aceNext = "次の一手は、まず" + nm(ace) + "をLv200まで上げることです（今Lv" + aceLv + "）。あわせて完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げ切ると、集中の強さがそのまま出ます。";
             } else if (nextCand) {
-              aceNext = nm(ace) + "はLv200到達済み" + (ace.stars < 4 ? "ですがまだ" + recoStarLabel(ace.stars) + "なので、完凸・キャラ専用メモリー完凸・装備最強も並行して進めつつ、" : "なので、") + "次は" + nm(nextCand) + "（" + fmtNum(Math.round(nextCand.ch.power || 0)) + "万・Lv" + (nextCand.ch.lv || 0) + "）を育てて第2の柱にするのがおすすめです（完凸・専用メモリー完凸・装備最強まで）。下の「次に育てるキャラ」「次に取るべき推奨キャラ」もあわせて見てください。";
+              aceNext = nm(ace) + "はLv200到達済み" + (ace.stars < 4 ? "ですがまだ" + recoStarLabel(ace.stars) + "なので、完凸・キャラ専用メモリー完凸・装備最強も並行して進めつつ、" : "なので、") + "次は" + nm(nextCand) + "（" + fmtNum(Math.round(nextCand.ch.power || 0)) + "万・Lv" + (nextCand.ch.lv || 0) + "）を育てて第2の柱にするのがおすすめです（完凸・専用メモリー完凸・装備最強まで）。下の「現状育てるなら」「次に取るべき推奨キャラ」もあわせて見てください。";
             } else {
               aceNext = nm(ace) + "はLv200到達済みです。次は下の「次に取るべき推奨キャラ」で相方を補うのがおすすめです。";
             }
@@ -9180,33 +9182,41 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         }
         function diagGrowSplitHtml(diag, currentList, allList, showPos, currentNote) {
           var remainKeys = diagIdealRemainKeys(diag);
-          var html = '<h4 class="diag-sec-h">次に育てるキャラ（2つの順で表示）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">育成順は目的で変わるため、<strong class="diag-key">今の部隊を強くする順</strong>と<strong class="diag-key">理想部隊に残るキャラ優先</strong>に分けて表示します。</p>'
-            + '<h5 class="diag-grow-sub-h">① 今の部隊を強くする順</h5>'
-            + '<p class="ace-empty" style="margin:0 0 4px">' + currentNote + '</p>';
+          /* 見出しは「現状育てるなら」、①②の説明はⓘポップアップへ（平井さん 2026-12-26）。
+             交換案より前に置き、交換までに今の誰を育てるか先に判断できるようにする */
+          var why1 = '<p>育成順は目的で変わるため、<strong class="diag-key">今の部隊を強くする順</strong>と<strong class="diag-key">理想部隊に残るキャラ優先</strong>の2つに分けて表示します。</p>'
+            + '<p>' + currentNote + '</p>'
+            + '<p>カードのバッジで、その人が理想部隊に残るか外れるかも分かるようにしています。理想では外れる人は、今すぐ強くしたい場合だけ育ててください。</p>';
+          var html = '<h4 class="diag-sec-h">現状育てるなら</h4>'
+            + '<h5 class="diag-grow-sub-h">① 今の部隊を強くする順' + diagInfoBtnHtml("① 今の部隊を強くする順", why1) + '</h5>';
           if (currentList.length) {
             html += diagGrowCardsHtml(currentList, remainKeys, showPos);
           } else {
             html += '<p class="ace-empty">未解放スキルや発動率の伸びしろが大きいキャラは見当たりません。エースの戦力を伸ばすのが近道です。</p>';
           }
-          html += '<h5 class="diag-grow-sub-h">② 理想部隊に残るキャラ優先（長期）</h5>';
+          var why2;
+          if (diag.allTaken) {
+            why2 = '<p>下の「次に取るべき推奨キャラ（交換案）」を順に取った最終形（理想部隊）でも残る、今のメンバーだけを並べ直しました。</p>'
+              + (diag.allTaken.out.length
+                ? '<p>理想では外れる<strong class="diag-ng">' + escHtml(diag.allTaken.out.join("・")) + '</strong>は、理想を目指すなら後回しで大丈夫です（今すぐ強くしたい場合だけ①で育ててください）。</p>'
+                : '')
+              + '<p>新規キャラは完凸・専用メモリー完凸・装備最強まで育てる前提の最終形なので、到達までは時間がかかります。</p>';
+          } else {
+            why2 = '<p>大きな交換候補が少なく、理想部隊は今のメンバーが前提です。①の順のまま育てて大丈夫です。</p>';
+          }
+          html += '<h5 class="diag-grow-sub-h">② 理想部隊に残るキャラ優先（長期）' + diagInfoBtnHtml("② 理想部隊に残るキャラ優先（長期）", why2) + '</h5>';
           if (diag.allTaken) {
             var idealList = (allList || []).filter(function (g) {
               return remainKeys[g.cand.card || g.cand.name] && g.score > 0 && g.reasons && g.reasons.length;
             }).slice(0, 3);
             if (!idealList.length) idealList = diag.idealGrow || [];
-            html += '<p class="ace-empty" style="margin:0 0 4px">上の「次に取るべき推奨キャラ」を順に取った最終形（理想部隊）でも残る、今のメンバーだけを並べ直しました。'
-              + (diag.allTaken.out.length
-                ? '理想では外れる<strong class="diag-ng">' + escHtml(diag.allTaken.out.join("・")) + '</strong>は、理想を目指すなら後回しで大丈夫です（今すぐ強くしたい場合だけ①で育ててください）。'
-                : '')
-              + '新規キャラは完凸・専用メモリー完凸・装備最強まで育てる前提の最終形なので、到達までは時間がかかります。</p>';
             if (idealList.length) {
               html += diagGrowCardsHtml(idealList, remainKeys, showPos);
             } else {
               html += '<p class="ace-empty">理想部隊に残る今のメンバーで、育成の伸びしろが大きいキャラは見当たりませんでした。</p>';
             }
           } else {
-            html += '<p class="ace-empty" style="margin:0 0 4px">大きな交換候補が少なく、理想部隊は今のメンバーが前提です。①の順のまま育てて大丈夫です。</p>';
+            html += '<p class="ace-empty">①の順のまま育てて大丈夫です。</p>';
           }
           return html;
         }
@@ -9631,8 +9641,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }
           html += diagPointsAccHtml("既存の強み", strengths)
             + diagPointsAccHtml("既存の弱点・注意点", weaknesses);
-          /* 順番（平井さん 2026-12-23）: 交換案を先に出し、その後に既存キャラの
-             育てる順を説明する。最終形態の説明は最後に置く */
+          /* 順番（平井さん 2026-12-26）: 「現状育てるなら」を交換案より前に置く。
+             交換までに今の誰を育てるか先に判断できるようにするため */
+          html += diagGrowSplitHtml(diag, growOrder, growOrder, false,
+            'この案の6人をそのまま強くする順です。この順でレベル・凸を上げてください（キャラ完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げる前提です）。');
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
             + diagSwapIntroHtml("軸");
           if (diag.swaps.length) {
@@ -9642,8 +9654,6 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           } else {
             html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>';
           }
-          html += diagGrowSplitHtml(diag, growOrder, growOrder, false,
-            'この案の6人をそのまま強くする順です。この順でレベル・凸を上げてください（キャラ完凸・キャラ専用メモリー完凸・装備を現状最強にしてステータスを上げる前提です）。');
           html += '<h4 class="diag-sec-h">秘石の推奨（役割別・攻撃種別）</h4>'
             + '<p class="ace-empty" style="margin:0 0 4px">結論は各カードの太字1行です。<strong class="diag-key">金色</strong>が上げるステータス、<strong class="diag-ng">赤色</strong>が上げても意味のないステータスです。種類だけでなく<strong class="diag-key">秘石レベル</strong>も上げ、まずはエースと要からどうぞ。</p>'
             + diag.hiseki.map(function (h) {
@@ -9737,11 +9747,23 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             if (!similar) shown.push(item);
           });
           if (shown.length > 1 && shown[0].score >= shown[1].score * 1.10) shown = shown.slice(0, 1);
-          html += '<p class="ace-empty" style="margin:8px 0 0"><b>型の比較（推奨順）：</b>' + shown.map(function (item, i) {
-            var r = item.rec;
-            return '案' + (i + 1) + ' ' + escHtml(r.profile.label) + '（軸' + escHtml(shortName(r.ace.name))
-              + (r.sameSquad >= 0 ? '・第' + (r.sameSquad + 1) + '部隊と同じ' : '') + '）';
-          }).join('／') + '</p>';
+          /* 型比較の文章は出さず、各案見出し横に既存部隊比＋%を出す（平井さん 2026-12-26）。
+             既存＝今見ている部隊を完凸・Lv200前提で評価し直し、推奨順の採点
+             （全タイプ平均）と同じ物差しで比べる */
+          var curSquadForDelta = squads[diagSquadIdx] || squads.slice().sort(function (a, b) { return (b.total || 0) - (a.total || 0); })[0];
+          var curScoreForDelta = null;
+          if (curSquadForDelta && curSquadForDelta.chars && curSquadForDelta.chars.length) {
+            var poolForDelta = recoPool(), poolByCardForDelta = {};
+            poolForDelta.forEach(function (c) { poolByCardForDelta[c.card] = c; });
+            var curMembersForDelta = curSquadForDelta.chars.map(function (ch, i) {
+              var f = diagCand(Object.assign({}, ch, { stars: 4, lv: 200 }), i, poolByCardForDelta);
+              f.ch = ch;
+              return f;
+            });
+            curScoreForDelta = RECO_PROFILES.reduce(function (a, pr) {
+              return a + diagScore(curMembersForDelta, pr);
+            }, 0) / RECO_PROFILES.length;
+          }
           if (rec.axis && shown.length) {
             var axisName = shortName(rec.axis.name);
             var topMembers = shown[0].members;
@@ -9765,7 +9787,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }
           html += shown.map(function (item, i) {
             var r = item.rec, diag = item.diag;
+            var deltaPct = curScoreForDelta == null ? null
+              : Math.round((item.score - curScoreForDelta) / Math.max(1, Math.abs(curScoreForDelta)) * 100);
             return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label)
+              + (deltaPct == null ? "" : '<span class="diag-best-delta">（既存比 ' + (deltaPct >= 0 ? "+" : "") + deltaPct + '%）</span>')
               + (i === 0 ? '<span class="diag-reco-badge">推奨</span>' : "") + '</h4>'
               + diagFinalIconsHtml(item.members)
               + (r.sameSquad >= 0 ? '<span class="diag-best-same">第' + (r.sameSquad + 1) + '部隊と同じで良い</span>' : "")
@@ -9918,8 +9943,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             html += aceSquadThumbsHtml(comp);
             html += '<p class="ace-empty" style="margin:10px 0 0">今の並び順は、6人の全通りの並び替えを評価してもほぼ最良です。このままの順番で大丈夫です。</p>';
           }
-          /* 順番（平井さん 2026-12-23）: 交換案を先に出し、その後に既存キャラの
-             育てる順を説明する。最終形態の説明は最後に置く */
+          /* 順番（平井さん 2026-12-26）: 「現状育てるなら」を交換案より前に置く */
+          html += diagGrowSplitHtml(diag, diag.grow, diag.growAll, true,
+            '今の部隊の6人のまま、すぐ強くしたい場合の順です。');
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
             + diagSwapIntroHtml("軸（エース）");
           if (diag.swaps.length) {
@@ -9929,8 +9955,6 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           } else {
             html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>';
           }
-          html += diagGrowSplitHtml(diag, diag.grow, diag.growAll, true,
-            '今の部隊の6人のまま、すぐ強くしたい場合の順です。');
           /* 秘石の役割別推奨（平井さん 2026-12-19） */
           html += '<h4 class="diag-sec-h">秘石の推奨（役割別・攻撃種別）</h4>'
             + '<p class="ace-empty" style="margin:0 0 4px">結論は各カードの太字1行です。<strong class="diag-key">金色</strong>が上げるステータス、<strong class="diag-ng">赤色</strong>が上げても意味のないステータスです。種類だけでなく<strong class="diag-key">秘石レベル</strong>も上げ、まずはエースと要からどうぞ。今の付け方は編成データだけでは分からないため、メモリー詳細などのスクショをもらえれば「これに変更した方が良い」まで具体的に見られます。</p>'
