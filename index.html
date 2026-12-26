@@ -9264,9 +9264,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         }
         /* ---------- 全部隊推奨（平井さん 2026-12-19） ----------
            自分が持っているカード（登録済み編成に出ているカード）だけで推奨部隊が
-           作れるなら作って説明を入れる。第1〜第4部隊（第5部隊以降のスクショを
-           アップしていればそれも）全ての推奨を出す。闘技場・謎の遺跡は第1部隊から
-           全部隊で臨むため、同じカードを重複させず全部隊へ振り分ける。
+           作れるなら作って説明を入れる。闘技場・謎の遺跡は第1〜第4部隊の
+           1パーティで攻略するため、推奨は第1〜第4部隊まで。第5部隊以降の
+           スクショは所持キャラを増やす材料として使い、同じカードを重複させず
+           第1〜第4部隊へ振り分ける（平井さん 2026-12-26）。
            表示は「各部隊診断／全部隊推奨」のタブ切替（平井さん確定 2026-12-19）。
            各部隊カードは最初は見出しと6人アイコンだけ並べ、並び順から以下の説明は
            アコーディオンでデフォルト非表示（平井さん 2026-12-19）。
@@ -9302,7 +9303,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               owned.push(cand);
             });
           });
-          var target = Math.max(squads.length, Math.min(4, Math.ceil(owned.length / 6)));
+          /* 闘技場・謎の遺跡は第1〜第4部隊まで（第5部隊以降は所持キャラの材料） */
+          var target = Math.min(4, Math.max(Math.min(squads.length, 4), Math.ceil(owned.length / 6)));
           if (target < 1) target = 1;
           var sizes = [], base = Math.floor(owned.length / target), rem = owned.length % target;
           for (var i = 0; i < target; i++) sizes.push(Math.min(6, base + (i < rem ? 1 : 0)));
@@ -9413,9 +9415,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         function diagAllHtml(squads) {
           var rec = diagAllRecommend(squads);
           var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
-            + '<p class="ace-empty" style="margin:0">登録済みの所持カード' + rec.ownedCount + '枚を、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。<strong class="diag-key">闘技場・謎の遺跡</strong>は第1部隊から全部隊で臨む前提です。'
-            + (squads.length >= 5 ? "第5部隊以降の登録があるため、それも含めて推奨しています。" : "")
-            + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて全部隊分を推奨できるようになります。" : "")
+            + '<p class="ace-empty" style="margin:0">登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。<strong class="diag-key">闘技場・謎の遺跡</strong>は第1〜第4部隊の1パーティで攻略する前提です。'
+            + (squads.length >= 5 ? "第5部隊以降の登録カードも所持キャラとして含めています。" : "")
+            + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて第4部隊まで推奨できるようになります。" : "")
             + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>'
             + (squads.length < 5
               ? '<p class="ace-empty" style="margin:8px 0 0"><strong class="diag-key">所持キャラを増やすなら：</strong>第5部隊以降のスクショも登録すると、所持キャラが増えて、第1〜第4部隊の編成をより正確に行えます。</p>'
