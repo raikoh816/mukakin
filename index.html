@@ -489,17 +489,24 @@
       .diag-schedule-h { margin: 6px 0 0; font-weight: 900; color: var(--ink); line-height: 1.2; }
       .diag-schedule-h:first-child { margin-top: 0; }
       .diag-schedule ul { margin: 0; padding: 0; list-style: none; }
-      /* 行間は縦書きバッジ（約36px）の高さに本文2行が収まる詰め方にする（平井さん 2026-12-26） */
-      .diag-schedule li { display: flex; align-items: flex-start; gap: 7px; margin-top: 2px; line-height: 1.12; }
+      /* 行間は縦書きバッジ（約34px）の高さに本文2行が収まる詰め方にする（平井さん 2026-12-26）。
+         本文側 .diag-sched-text にも直接指定する（li指定だけだと効いていないように見えたため） */
+      .diag-schedule li { display: flex; align-items: flex-start; gap: 7px; margin-top: 3px; line-height: 1.2; }
       .diag-sched-badge { flex: 0 0 auto; writing-mode: vertical-rl; letter-spacing: .18em;
         font-size: .68rem; font-weight: 900; line-height: 1; padding: 5px 3px 3px; margin-top: 1px;
         border-radius: 999px; border: 1px solid var(--card-edge); color: var(--ink-soft);
         background: rgba(120, 84, 50, .08); }
       .diag-schedule li.is-clear .diag-sched-badge { color: #2e7d46; border-color: rgba(46, 125, 70, .55); background: rgba(46, 125, 70, .10); }
       .diag-schedule li.is-short .diag-sched-badge { color: #b3543f; border-color: rgba(179, 84, 63, .55); background: rgba(179, 84, 63, .10); }
-      .diag-sched-text { flex: 1 1 auto; min-width: 0; }
-      .diag-info-btn { cursor: pointer; font: inherit; font-size: .82rem; line-height: 1; padding: 2px 4px; margin-left: 6px;
-        border: none; background: none; color: #a87b12; vertical-align: baseline; }
+      .diag-sched-text { flex: 1 1 auto; min-width: 0; line-height: 1.2; }
+      /* ⓘは文中ボタン: 全ボタン共通の min-height:2.25rem（36px）が効くと
+         行ボックスが膨らんで行間が広く見える（2026-12-26実測ピッチ約27px）ため、
+         高さを1emに固定して行間を押し広げない。タップ範囲は横paddingで確保 */
+      .diag-info-btn { cursor: pointer; font: inherit; font-size: .82rem; line-height: 1;
+        height: 1em; min-height: 0; padding: 0 5px; margin-left: 4px;
+        border: none; background: none; color: #a87b12; vertical-align: -.12em; }
+      /* ⭐絵文字も行ボックスを押し広げやすいので少し小さくする */
+      .diag-star { font-size: .88em; line-height: 1; vertical-align: -.08em; }
       /* 交換案: 取った場合の理想6人並び（平井さん 2026-12-20） */
       .diag-swap-lineup { clear: both; margin-top: 12px; border-top: 1px dashed var(--card-edge); padding-top: 10px; }
       .diag-swap-lineup-h { font-size: .86rem; font-weight: 900; color: var(--ink); }
@@ -4868,7 +4875,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         }
         /* 次に育てる・交換案の理由文は数字だけ金色太字（Lv76で解放、発動率○%→○%等） */
         function diagNumHtml(s) {
-          return escHtml(s).replace(/(Lv\d+|\d+(?:\.\d+)?%|\d[\d,]*万)/g, '<strong class="diag-key">$1</strong>');
+          return escHtml(s).replace(/(Lv\d+|\d+(?:\.\d+)?%|\d[\d,]*万)/g, '<strong class="diag-key">$1</strong>')
+            .replace(/⭐️/g, '<span class="diag-star">⭐️</span>');
         }
         /* 強み・弱点1項目: 最初の1文を結論として太字で先に、残りを理由として小さく下に */
         function diagPointHtml(t) {
