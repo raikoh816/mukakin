@@ -483,15 +483,20 @@
       .combo-rank-meta { display: block; margin-top: 2px; font-size: .82rem; color: var(--ink-soft); }
       .combo-rank-why { margin: 8px 0 0; font-size: .88rem; line-height: 1.75; }
       /* 取るタイミング／次へ進む条件は長文にせず箇条書き（平井さん 2026-12-26）:
-         見出し太字、項目は✓＝クリア／△＝不足が一目で分かる短文にする */
+         見出し太字、項目は短文。状態は✓/△ではなく左の縦書きバッジ
+         「達成／未達／補足」で示し、本文は右に揃えて折り返しで崩れないようにする */
       .diag-schedule { margin: 10px 0 0; font-size: .9rem; }
       .diag-schedule-h { margin: 10px 0 0; font-weight: 900; color: var(--ink); }
       .diag-schedule-h:first-child { margin-top: 0; }
       .diag-schedule ul { margin: 4px 0 0; padding: 0; list-style: none; }
-      .diag-schedule li { position: relative; padding-left: 1.5em; margin-top: 3px; line-height: 1.6; }
-      .diag-schedule li::before { content: "・"; position: absolute; left: .25em; font-weight: 900; }
-      .diag-schedule li.is-clear::before { content: "✓"; left: 0; color: #2e7d46; }
-      .diag-schedule li.is-short::before { content: "△"; left: 0; color: #b3543f; }
+      .diag-schedule li { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; line-height: 1.6; }
+      .diag-sched-badge { flex: 0 0 auto; writing-mode: vertical-rl; letter-spacing: .18em;
+        font-size: .68rem; font-weight: 900; line-height: 1; padding: 7px 3px 5px; margin-top: 2px;
+        border-radius: 999px; border: 1px solid var(--card-edge); color: var(--ink-soft);
+        background: rgba(120, 84, 50, .08); }
+      .diag-schedule li.is-clear .diag-sched-badge { color: #2e7d46; border-color: rgba(46, 125, 70, .55); background: rgba(46, 125, 70, .10); }
+      .diag-schedule li.is-short .diag-sched-badge { color: #b3543f; border-color: rgba(179, 84, 63, .55); background: rgba(179, 84, 63, .10); }
+      .diag-sched-text { flex: 1 1 auto; min-width: 0; }
       .diag-info-btn { cursor: pointer; font: inherit; font-size: .82rem; line-height: 1; padding: 2px 4px; margin-left: 6px;
         border: none; background: none; color: #a87b12; vertical-align: baseline; }
       /* 交換案: 取った場合の理想6人並び（平井さん 2026-12-20） */
@@ -8596,7 +8601,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             diagSwapPrereqs(prev, diag).forEach(function (p) { shownBefore[p.key] = 1; });
           });
           var fresh = prereqs.filter(function (p) { return !shownBefore[p.key]; });
-          /* 箇条書き項目: state = clear（✓）/ short（△不足）/ info（・） */
+          /* 箇条書き項目: state = clear（達成）/ short（未達）/ info（補足） */
           var take = fresh.map(function (p) {
             return { state: p.cleared ? "clear" : "short", text: p.text, why: p.why || "" };
           });
@@ -8633,11 +8638,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             }
           }
           function schedList(title, items) {
+            var badgeLabel = { clear: "達成", short: "未達", info: "補足" };
             return '<p class="diag-schedule-h"><strong class="diag-key">' + title + '</strong></p><ul>'
               + items.map(function (it) {
-                  return '<li class="is-' + it.state + '">' + diagNumHtml(it.text)
+                  return '<li class="is-' + it.state + '"><span class="diag-sched-badge">'
+                    + (badgeLabel[it.state] || "補足") + '</span><span class="diag-sched-text">'
+                    + diagNumHtml(it.text)
                     + (it.why ? diagInfoBtnHtml(title + "の理由", '<p>' + diagNumHtml(it.why) + '</p>') : "")
-                    + '</li>';
+                    + '</span></li>';
                 }).join("") + '</ul>';
           }
           return '<div class="diag-schedule">'
