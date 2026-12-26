@@ -501,7 +501,7 @@
       .diag-ideal-stars .on { color: #d9a441; }
       .diag-ideal-stars .off { color: rgba(120, 84, 50, .35); }
       /* この段階の部隊は最低ライン方式（平井さん 2026-12-26）:
-         帯＝最低ライン、下は今→最低ラインの不足だけを短く出す */
+         帯＝今と最低ラインの高い方、下は不足だけを短く出す */
       .diag-min-gap { font-size: .56rem; font-weight: 800; line-height: 1.4; color: var(--ink-soft); overflow-wrap: anywhere; }
       .diag-min-gap .is-clear { color: #2e7d46; }
       .diag-min-gap .is-short { color: #b3543f; }
@@ -1501,7 +1501,7 @@
           <div class="rule"></div>
         </div>
         <div class="card rev-card">
-          <p class="pred-desc">敵の部隊を選ぶと、自ギルドの2,000万超部隊を全部当てて、勝率と「勝率80%になる敵疲労度」を出します。<strong class="diag-key">攻め＝自ギルドが攻める（先行）</strong>、<strong class="diag-key">守り＝自ギルドが守る（後攻）</strong>です。下の切替で選んでください（勝負予想とは連動しません）。疲労度バーは<strong class="diag-key">攻めでは敵の疲労度</strong>、<strong class="diag-key">守りでは味方の疲労度</strong>に切り替わります。</p>
+          <p class="pred-desc">敵の部隊を選ぶと、自ギルドの2,000万超部隊を全部当てて、疲労なしの勝率と「あと何部隊分で勝率80%になるか」を出します。<strong class="diag-key">攻め＝自ギルドが攻める（先行）</strong>、<strong class="diag-key">守り＝自ギルドが守る（後攻）</strong>です。下の切替で選んでください（勝負予想とは連動しません）。疲労度は0前提で、結果の必要部隊数を今の疲労と照らしてください。</p>
           <div class="pred-side" role="group" aria-label="逆引き攻め守り">
             <button type="button" class="pred-side-btn is-active" data-rev-side="attack">⚔️ 攻め（先行）</button>
             <button type="button" class="pred-side-btn" data-rev-side="defense">🛡️ 守り（後攻）</button>
@@ -1509,14 +1509,10 @@
           <div class="pred-row"><label for="revEnemyGuild">敵ギルド</label><select id="revEnemyGuild"></select></div>
           <div class="pred-row"><label for="revEnemyName">敵 名前</label><select id="revEnemyName"></select></div>
           <div class="pred-row"><label for="revEnemyPower">敵 戦力</label><select id="revEnemyPower"></select></div>
-          <div style="margin:8px 0 4px">
-            <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="revFatigue" id="revFatigueLabel" style="font-weight:700">敵の疲労度</label><span id="revFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
-            <div class="fatigue-slider"><button type="button" class="fatigue-step" data-fatigue-step="revFatigue" data-dir="-1" aria-label="疲労度を1部隊分下げる">−</button><input type="range" class="fatigue-range" id="revFatigue" min="0" max="100" step="1.25" value="0"><button type="button" class="fatigue-step" data-fatigue-step="revFatigue" data-dir="1" aria-label="疲労度を1部隊分上げる">＋</button></div>
-          </div>
           <button type="button" class="rev-btn" id="revCalcBtn">この敵で逆引き計算する</button>
           <p class="rev-status" id="revStatus">敵の部隊を選ぶと計算します</p>
           <div id="revList"></div>
-          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。<strong class="diag-key">自ギルドが守る時</strong>は味方疲労度バーの値を固定したまま、必要な敵疲労度を出します。結果は短くまとめてギルチャ用にコピーできます。試合中に攻めて来られたり守りに入られた時に、どうするかをすぐ報告するためのものです。</p>
+          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。疲労度は0前提で、必要な敵疲労度を部隊分で出します。結果は短くまとめてギルチャ用にコピーできます。試合中に攻めて来られたり守りに入られた時に、どうするかをすぐ報告するためのものです。</p>
         </div>
       </section>
 
@@ -1553,7 +1549,7 @@
           <div class="rule"></div>
         </div>
         <div class="card pred-card">
-          <p class="pred-desc">自ギルドの部隊と対戦相手の部隊を選ぶと、属性相性込みで勝敗を予想します。分析の文章付きで1対1を深く見る用です。<strong class="diag-key">攻め＝自ギルドが攻める（先行）</strong>、<strong class="diag-key">守り＝自ギルドが守る（後攻）</strong>です。攻め先・守り手を一覧で探す時は、上の逆引き・順引き勝敗予想を使ってください。</p>
+          <p class="pred-desc">自ギルドの部隊と対戦相手の部隊を選ぶと、属性相性込みで勝敗を予想します。分析の文章付きで1対1を深く見る用です。<strong class="diag-key">攻め＝自ギルドが攻める（先行）</strong>、<strong class="diag-key">守り＝自ギルドが守る（後攻）</strong>です。攻め先・守り手を一覧で探す時は、上の逆引き・順引き勝敗予想を使ってください。疲労度は0前提で、逆転に必要な部隊分を結果に出します。</p>
           <details style="margin:0 0 10px;font-size:.82rem;color:var(--muted,#8a7a5f)"><summary style="cursor:pointer">属性相性Tips</summary><p style="margin:6px 0 0">光＜緑＜闇＜光。有利属性のダメージ1.25倍、不利0.8倍。単騎実効とシミュレーションに反映済みです。</p></details>
           <div class="pred-side" role="group" aria-label="攻め守り">
             <button type="button" class="pred-side-btn is-active" data-pred-side="attack">⚔️ 攻め（先行）</button>
@@ -1568,12 +1564,6 @@
           <p class="pred-result" id="predResult">データ読み込み中…</p>
           <p class="safe-note pred-safe" id="predSafe"></p>
           <p class="pred-note" id="predNote"></p>
-          <div style="margin:8px 0 4px">
-            <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="predOwnFatigue" style="font-weight:700">味方の疲労度</label><span id="predOwnFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
-            <div class="fatigue-slider"><button type="button" class="fatigue-step" data-fatigue-step="predOwnFatigue" data-dir="-1" aria-label="疲労度を1部隊分下げる">−</button><input type="range" class="fatigue-range" id="predOwnFatigue" min="0" max="100" step="1.25" value="0"><button type="button" class="fatigue-step" data-fatigue-step="predOwnFatigue" data-dir="1" aria-label="疲労度を1部隊分上げる">＋</button></div>
-            <div style="display:flex;justify-content:space-between;align-items:baseline"><label for="predFatigue" style="font-weight:700">敵の疲労度</label><span id="predFatigueVal" style="font-weight:700;white-space:nowrap">0%（0部隊分）</span></div>
-            <div class="fatigue-slider"><button type="button" class="fatigue-step" data-fatigue-step="predFatigue" data-dir="-1" aria-label="疲労度を1部隊分下げる">−</button><input type="range" class="fatigue-range" id="predFatigue" min="0" max="100" step="1.25" value="0"><button type="button" class="fatigue-step" data-fatigue-step="predFatigue" data-dir="1" aria-label="疲労度を1部隊分上げる">＋</button></div>
-          </div>
           <p id="predReverse" style="margin:2px 0 8px;text-align:center;font-weight:700"></p>
           <div class="sub-acc closed" id="predLogicAcc" data-acc-key="pred-logic" style="display:none;margin-top:10px">
             <button type="button" class="sub-acc-head" aria-expanded="false">
@@ -2889,7 +2879,7 @@
             localStorage.setItem("shrinePredSel", JSON.stringify({
               own: predOwnNameEl.value, ownPower: predOwnPowerEl.value,
               guild: predEnemyGuildEl.value, enemy: predEnemyNameEl.value, enemyPower: predEnemyPowerEl.value,
-              side: predSide, fatigue: predFatigue, ownFatigue: predOwnFatigue
+              side: predSide
             }));
           } catch (e) {}
         }
@@ -2923,8 +2913,7 @@
             if (predSaved.own) { predOwnNameEl.value = predSaved.own; predFillPowers(predOwnNameEl, predOwnPowerEl, predData.own); if (predSaved.ownPower) predOwnPowerEl.value = predSaved.ownPower; }
             if (predSaved.guild) { predEnemyGuildEl.value = predSaved.guild; predFill(predEnemyNameEl, predEnemyMembers().map(function (m) { return m.name; }), predSaved.enemy); predFillPowers(predEnemyNameEl, predEnemyPowerEl, predEnemyMembers()); if (predSaved.enemyPower) predEnemyPowerEl.value = predSaved.enemyPower; }
             if (predSaved.side) { predSide = predSaved.side; var sbs = document.querySelectorAll("[data-pred-side]"); for (var sbi2 = 0; sbi2 < sbs.length; sbi2++) sbs[sbi2].classList.toggle("is-active", sbs[sbi2].getAttribute("data-pred-side") === predSide); }
-            if (typeof predSaved.ownFatigue === "number") { predOwnFatigue = predSaved.ownFatigue; var pof = document.getElementById("predOwnFatigue"); var pofv = document.getElementById("predOwnFatigueVal"); if (pof) pof.value = predOwnFatigue; if (pofv) pofv.textContent = predOwnFatigue + "%（" + Math.round(predOwnFatigue / 1.25) + "部隊分）"; }
-            if (typeof predSaved.fatigue === "number") { predFatigue = predSaved.fatigue; var pf = document.getElementById("predFatigue"); var pfv = document.getElementById("predFatigueVal"); if (pf) pf.value = predFatigue; if (pfv) pfv.textContent = predFatigue + "%（" + Math.round(predFatigue / 1.25) + "部隊分）"; }
+            /* 疲労度スライダーは廃止（平井さん 2026-12-26）。保存済みの旧値も使わず0前提 */
           }
           revSyncOptions();
           if (typeof fwdSyncOptions === "function") fwdSyncOptions();
@@ -2973,7 +2962,7 @@
             var needPct = Math.max(0, (1 - effA / rawEffB) * 100 - predFatigue);
             var needSquads = Math.ceil(needPct / 1.25);
             predResultEl.textContent = "予想: 負け\n実効\n" + fmtNum(Math.round(effA)) + "万 vs " + fmtNum(Math.round(effB)) + "万";
-            baseNeedLine = "\n逆転条件: あと " + needPct.toFixed(1) + "% のデバフ ＝ " + needSquads + "部隊分（1部隊=1.25%）で並びます（現在疲労度" + predFatigue + "%）。";
+            baseNeedLine = "\n逆転条件: あと " + needPct.toFixed(1) + "% のデバフ ＝ " + needSquads + "部隊分（1部隊=1.25%）で並びます。";
           }
           loadAnalysisData();
           if (analysisData) {
@@ -2998,7 +2987,7 @@
               } else {
                 var needPct2 = Math.max(0, (1 - an.aceA / an.aceRawB) * 100 - predFatigue);
                 predResultEl.textContent = "予想: " + (an.winRate >= 70 ? "勝ち濃厚" : an.winRate >= 55 ? "勝ち寄り" : an.winRate > 45 ? "五分" : an.winRate > 30 ? "負け寄り" : "負け濃厚") + "\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
-                document.getElementById("predReverse").textContent = an.winRate >= 50 ? "" : "逆転条件: あと " + needPct2.toFixed(1) + "% のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます（現在疲労度" + predFatigue + "%）。";
+                document.getElementById("predReverse").textContent = an.winRate >= 50 ? "" : "逆転条件: あと " + needPct2.toFixed(1) + "% のデバフ ＝ " + Math.ceil(needPct2 / 1.25) + "部隊分で並びます。";
                 logic += "\n\n" + an.text;
               }
             } else {
@@ -3789,7 +3778,7 @@ var ordered = lines.slice(0, 4).concat(ptsLines).concat(lines.slice(4));
 ordered.push("※スキル発動は戦闘AI任せで確率要素も大きいため、分析は目安です。");
 var topA = infosA.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
 var topB = infosB.reduce(function (m, x) { return x.ch.power > m.ch.power? x: m;});
-var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%（" + sim.trials + "回試行、味方疲労度" + predOwnFatigue + "%・敵疲労度" + predFatigue + "%）",
+var simLines = ["シミュレーション勝率: " + sim.winRate.toFixed(0) + "%（" + sim.trials + "回試行、疲労なし）",
 "・" + a.name + "単騎" + sim.aceNameA + "生存率 " + sim.aceAliveA.toFixed(0) + "% / " + b.name + "単騎" + sim.aceNameB + "生存率 " + sim.aceAliveB.toFixed(0) + "%",
 "・平均残HP " + sim.hpA.toFixed(0) + "% vs " + sim.hpB.toFixed(0) + "%、状態異常ヒット平均 睡眠" + sim.sleepPer.toFixed(1) + "回/スタン" + sim.stunPer.toFixed(1) + "回/毒" + sim.poisonPer.toFixed(1) + "回",
 "※仮定: 対象は前衛ランダム、スキルは使用可能からランダム（EX優先）、ダメージ=戦力×倍率×属性相性、HPは戦力の0.7乗に比例（格下の仕事量を反映）、根性・遺志・浄化・ドレイン回復・スタンTUはカード説明通り、回復量は疲労で削らない（実戦リプレイで校正中）"];
@@ -3832,28 +3821,6 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           [predOwnNameEl, predOwnPowerEl, predEnemyGuildEl, predEnemyNameEl, predEnemyPowerEl].forEach(function (el) {
             if (el) el.addEventListener("change", function () { setTimeout(predSaveSel, 0); });
           });
-          var predOwnFatigueEl = document.getElementById("predOwnFatigue");
-          var predOwnFatigueValEl = document.getElementById("predOwnFatigueVal");
-          var predFatigueEl = document.getElementById("predFatigue");
-          var predFatigueValEl = document.getElementById("predFatigueVal");
-          // ドラッグ中は数値表示のみ更新し、sim再計算は離した時（change）＋デバウンス。
-          // 毎inputで1000回simを回すとスマホでカクつくため（平井さん 2026-12-17）。
-          var predFatigueTimer = null;
-          function predFatigueSchedule(delay) {
-            if (predFatigueTimer) clearTimeout(predFatigueTimer);
-            predFatigueTimer = setTimeout(function () { predFatigueTimer = null; renderPrediction(); predSaveSel(); }, delay);
-          }
-          function predFatigueSync() {
-            predOwnFatigue = predOwnFatigueEl ? (parseFloat(predOwnFatigueEl.value) || 0) : predOwnFatigue;
-            predFatigue = predFatigueEl ? (parseFloat(predFatigueEl.value) || 0) : predFatigue;
-            if (predOwnFatigueValEl) predOwnFatigueValEl.textContent = predOwnFatigue + "%（" + Math.round(predOwnFatigue / 1.25) + "部隊分）";
-            if (predFatigueValEl) predFatigueValEl.textContent = predFatigue + "%（" + Math.round(predFatigue / 1.25) + "部隊分）";
-          }
-          [predOwnFatigueEl, predFatigueEl].forEach(function (el) {
-            if (!el) return;
-            el.addEventListener("input", function () { predFatigueSync(); predFatigueSchedule(450); });
-            el.addEventListener("change", function () { predFatigueSync(); predFatigueSchedule(0); });
-          });
           var sideBtns = document.querySelectorAll("[data-pred-side]");
           for (var sbi = 0; sbi < sideBtns.length; sbi++) {
             sideBtns[sbi].addEventListener("click", function () {
@@ -3870,15 +3837,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         var revGuildEl = document.getElementById("revEnemyGuild");
         var revNameEl = document.getElementById("revEnemyName");
         var revPowerEl = document.getElementById("revEnemyPower");
-        var revFatigueEl = document.getElementById("revFatigue");
-        var revFatigueValEl = document.getElementById("revFatigueVal");
         var revStatusEl = document.getElementById("revStatus");
         var revListEl = document.getElementById("revList");
         var revCalcBtnEl = document.getElementById("revCalcBtn");
         var REV_TRIALS = 1000;
         var revSide = "attack"; // 逆引き専用の攻め/守り（勝負予想のpredSideとは連動しない。平井さん 2026-12-17）
-        var revFatigue = 0; // 疲労度バー%（攻め=敵疲労度／守り=味方疲労度、1.25刻み）
-        var revFatigueBySide = { attack: 0, defense: 0 }; // 切替時に各モードの値を保持
+        var revFatigue = 0; // 疲労度スライダー廃止（平井さん 2026-12-26）。0前提で必要部隊数を出す
         var revComputed = false;
         var revPending = false;
         var revCache = {}; // enemyKey|side|entryKey|疲労部隊数 -> 勝率
@@ -3963,7 +3927,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             infosB: infosB, entries: entries, i: 0, cur: null, results: [],
             sliderSquads: Math.round(revFatigue / 1.25),
             side: revSide,
-            ownSquads: revSide === "defense" ? Math.round(revFatigue / 1.25) : 0,
+            ownSquads: 0,
             attackSide: revSide === "defense" ? 1 : 0,
             enemyKey: enemy.guild + "|" + enemy.member + "|" + enemy.total + "|" + revSide
           };
@@ -3980,7 +3944,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             var c2 = {}; for (var k2 in inf) c2[k2] = inf[k2]; c2.ch = ch2; return c2;
           });
         }
-        // squads = 敵疲労度（部隊分）。味方疲労度は job.ownSquads（守りのバー値、攻めは0）
+        // squads = 敵疲労度（部隊分）。味方疲労度は0前提（job.ownSquads）
         function revWinAt(job, entry, infosA, squads) {
           var key = job.enemyKey + "|" + entry.member + "|" + entry.total + "|own" + job.ownSquads + "|enemy" + squads;
           if (revCache[key] !== undefined) return revCache[key];
@@ -4047,9 +4011,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         }
         function revRender(job) {
           var rows = job.results.slice().sort(function (a, b) { return b.win - a.win; });
-          var fatiguePct = job.sliderSquads * 1.25;
           revStatusEl.textContent = job.enemy.guild + (guildUpdLabel(job.enemyUpdated) ? "（" + guildUpdLabel(job.enemyUpdated) + "）" : "") + " " + job.enemy.name + " " + fmtNum(job.enemy.total) + "万（" + job.enemy.attr + "）に対して"
-            + (job.side === "defense" ? "自ギルドが守る・味方疲労度" : "自ギルドが攻める・敵疲労度") + fatiguePct + "%での勝率（各" + REV_TRIALS + "回試行）";
+            + (job.side === "defense" ? "自ギルドが守る場合" : "自ギルドが攻める場合") + "・疲労なしの勝率（各" + REV_TRIALS + "回試行）";
           revListEl.innerHTML = rows.map(function (r) {
             var head = "<div class=\"rev-name\">" + escHtml(r.entry.name)
               + "<small>" + escHtml(r.entry.label) + "</small></div>";
@@ -4082,7 +4045,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             return r.entry.name + fmtNum(r.entry.total) + "万 " + r.win.toFixed(0) + "%" + needTxt;
           });
           revListEl.innerHTML += guildCopyBlockHtml(job.enemy.guild,
-            job.enemy.name + fmtNum(job.enemy.total) + "万 " + (job.side === "defense" ? "味方疲れ" : "敵疲れ") + job.sliderSquads + "部隊",
+            job.enemy.name + fmtNum(job.enemy.total) + "万",
             revLines);
         }
         if (revGuildEl) {
@@ -4104,37 +4067,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             revSyncToPred();
             revScheduleCalc(300);
           });
-          revFatigueEl.addEventListener("input", function () {
-            revFatigue = parseFloat(this.value) || 0;
-            revFatigueBySide[revSide] = revFatigue;
-            revFatigueValEl.textContent = revFatigue + "%（" + Math.round(revFatigue / 1.25) + "部隊分）";
-            if (revComputed) revScheduleCalc(700);
-          });
-          revFatigueEl.addEventListener("change", function () {
-            if (revComputed) revScheduleCalc(50);
-          });
-          // ±ボタン（1部隊分=1.25%刻み）。連打できるよう計算はデバウンス側に任せる。
-          document.querySelectorAll("[data-fatigue-step]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-              var el = document.getElementById(btn.getAttribute("data-fatigue-step"));
-              if (!el) return;
-              var dir = parseFloat(btn.getAttribute("data-dir")) || 0;
-              var v = Math.min(100, Math.max(0, (parseFloat(el.value) || 0) + dir * 1.25));
-              el.value = v;
-              el.dispatchEvent(new Event("input", { bubbles: true }));
-            });
-          });
           revCalcBtnEl.addEventListener("click", function () { revScheduleCalc(50); });
           var revSideBtns = document.querySelectorAll("[data-rev-side]");
           for (var rbi = 0; rbi < revSideBtns.length; rbi++) {
             revSideBtns[rbi].addEventListener("click", function () {
-              revFatigueBySide[revSide] = revFatigue;
               revSide = this.getAttribute("data-rev-side");
-              revFatigue = revFatigueBySide[revSide] || 0;
-              revFatigueEl.value = revFatigue;
-              revFatigueValEl.textContent = revFatigue + "%（" + Math.round(revFatigue / 1.25) + "部隊分）";
-              var revFatigueLabelEl = document.getElementById("revFatigueLabel");
-              if (revFatigueLabelEl) revFatigueLabelEl.textContent = revSide === "defense" ? "味方の疲労度" : "敵の疲労度";
               for (var j = 0; j < revSideBtns.length; j++) {
                 revSideBtns[j].classList.toggle("is-active", revSideBtns[j] === this);
               }
@@ -8621,9 +8558,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + diagNumHtml(next.join("。") + "。") + '</p>';
         }
         /* 交換案カードの下に出す「この段階の部隊」（平井さん 2026-12-20／最低ライン方式
-           2026-12-26）: アイコン帯は完凸Lv200想定ではなく、この段階の最低ライン
-           （前提条件・次へ進む条件の★・Lv。言及のない人は現在値＝そのままでクリア）。
-           下は現在→最低ラインの不足だけを短い単語とバーで出し、届いていれば
+           2026-12-26）: アイコン帯は完凸Lv200想定ではなく、今とこの段階の最低ライン
+           （前提条件・次へ進む条件の★・Lv）の高い方。既に超えている人は今の値を出し、
+           最低ラインまで下がって見えないようにする（言及のない人は現在値＝クリア）。
+           下は不足だけを短い単語とバーで出し、届いていれば
            ✓クリア、全員クリアなら次へ進んでよいと出す。縦長にしない。
            最終形の理想部隊（diagAllTakenHtml）は完凸想定のまま変えない。 */
         function diagSwapLineupHtml(sw, diag, isLast) {
@@ -8648,7 +8586,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             });
           });
           return diagLineupHtml(members, function (m) { return !!(m.card && sw.takenCards && sw.takenCards[m.card]); },
-            'この段階の部隊（帯＝最低ライン・下＝今との差／<span class="diag-swap-new-note">金枠＝新規</span>／属性色枠＝所持／前衛1〜4・控え5〜6）',
+            'この段階の部隊（帯＝今と最低ラインの高い方・下＝不足／<span class="diag-swap-new-note">金枠＝新規</span>／属性色枠＝所持／前衛1〜4・控え5〜6）',
             { byCard: byCard, blocked: blocked, isLast: !!isLast });
         }
         /* 「この段階の部隊」の下の説明（平井さん 2026-12-26）:
@@ -8812,14 +8750,15 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               return '<span class="diag-ideal-stars">' + pips + '</span>';
             }
             if (minInfo) {
-              /* 最低ライン方式: 帯＝最低ライン（言及なしは現在値）、
+              /* 最低ライン方式: 帯＝今と最低ラインの高い方（言及なしは現在値）、
                  下は不足だけを短く。未所持は入手も不足に入れる */
               var req = (m.card && minInfo.byCard[m.card]) || null;
               var nowLv = isNew ? 0 : Math.max(0, ch.lv || 0);
               var nowStars = isNew ? 0 : Math.max(0, Math.min(4, ch.stars == null ? 0 : ch.stars));
               var minLv = req ? req.lv : nowLv;
               var minStars = req ? req.stars : nowStars;
-              meta = "★" + minStars + ' <span class="ace-thumb-lv">Lv' + minLv + '</span>';
+              meta = "★" + Math.max(nowStars, minStars)
+                + ' <span class="ace-thumb-lv">Lv' + Math.max(nowLv, minLv) + '</span>';
               var lvShort = Math.max(0, minLv - nowLv);
               var starShort = Math.max(0, minStars - nowStars);
               var cleared = !isNew && !lvShort && !starShort;
@@ -8838,8 +8777,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 var shortParts = [];
                 if (lvShort) shortParts.push('Lv+' + lvShort);
                 if (starShort) shortParts.push('★+' + starShort);
-                minLines = '今 Lv' + nowLv + '・★' + nowStars
-                  + '<br><span class="is-short">あと ' + shortParts.join('・') + '</span>';
+                minLines = '<span class="is-short">あと ' + shortParts.join('・') + '</span>';
               }
               gapHtml = '<div class="diag-ideal-bar"><div class="diag-ideal-bar-fill'
                 + (isNew ? ' is-new' : '') + '" style="width:' + minPct + '%"></div></div>'
