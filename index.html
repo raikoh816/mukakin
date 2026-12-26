@@ -9774,12 +9774,18 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               }
             }
           }
+          /* 既存比の意味はⓘポップアップで説明（平井さん 2026-12-26） */
+          var deltaWhyHtml = '<p><strong class="diag-key">既存比</strong>は、今見ている部隊をそのまま全員完凸・Lv200まで育てた状態と、この案の最終形態（同じく全員完凸・Lv200前提）を、同じ物差しで評価して比べた差です。</p>'
+            + '<p>評価は戦力の数字そのものではなく、スキルの噛み合い・役割のカバー・属性の弱点補完などを点数化したもので、全タイプの平均で比べています。推奨順もこの評価の順です。</p>'
+            + '<p>たとえば<strong class="diag-key">既存比 +75%</strong>なら、今の部隊を完凸まで育て切るより、この案の編成の方が評価で75%高い、という目安です。</p>'
+            + '<p>両方とも完凸・Lv200前提で揃えた比較なので、今のLv・★のまますぐその分強くなる、という意味ではありません。育て切った時の編成としての伸びしろを見てください。</p>';
           html += shown.map(function (item, i) {
             var r = item.rec, diag = item.diag;
             var deltaPct = curScoreForDelta == null ? null
               : Math.round((item.score - curScoreForDelta) / Math.max(1, Math.abs(curScoreForDelta)) * 100);
             return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label)
-              + (deltaPct == null ? "" : '<span class="diag-best-delta">（既存比 ' + (deltaPct >= 0 ? "+" : "") + deltaPct + '%）</span>')
+              + (deltaPct == null ? "" : '<span class="diag-best-delta">（既存比 ' + (deltaPct >= 0 ? "+" : "") + deltaPct + '%）</span>'
+                + diagInfoBtnHtml("既存比とは", deltaWhyHtml))
               + (i === 0 ? '<span class="diag-reco-badge">推奨</span>' : "") + '</h4>'
               + diagFinalIconsHtml(item.members)
               + (r.sameSquad >= 0 ? '<span class="diag-best-same">第' + (r.sameSquad + 1) + '部隊と同じで良い</span>' : "")
