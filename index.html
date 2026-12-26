@@ -485,14 +485,14 @@
       /* 取るタイミング／次へ進む条件は長文にせず箇条書き（平井さん 2026-12-26）:
          見出し太字、項目は短文。状態は✓/△ではなく左の縦書きバッジ
          「達成／未達／補足」で示し、本文は右に揃えて折り返しで崩れないようにする */
-      .diag-schedule { margin: 8px 0 0; font-size: .9rem; }
-      .diag-schedule-h { margin: 8px 0 0; font-weight: 900; color: var(--ink); line-height: 1.35; }
+      .diag-schedule { margin: 6px 0 0; font-size: .88rem; }
+      .diag-schedule-h { margin: 6px 0 0; font-weight: 900; color: var(--ink); line-height: 1.2; }
       .diag-schedule-h:first-child { margin-top: 0; }
-      .diag-schedule ul { margin: 2px 0 0; padding: 0; list-style: none; }
+      .diag-schedule ul { margin: 0; padding: 0; list-style: none; }
       /* 行間は縦書きバッジ（約36px）の高さに本文2行が収まる詰め方にする（平井さん 2026-12-26） */
-      .diag-schedule li { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; line-height: 1.28; }
+      .diag-schedule li { display: flex; align-items: flex-start; gap: 7px; margin-top: 2px; line-height: 1.12; }
       .diag-sched-badge { flex: 0 0 auto; writing-mode: vertical-rl; letter-spacing: .18em;
-        font-size: .68rem; font-weight: 900; line-height: 1; padding: 7px 3px 5px; margin-top: 2px;
+        font-size: .68rem; font-weight: 900; line-height: 1; padding: 5px 3px 3px; margin-top: 1px;
         border-radius: 999px; border: 1px solid var(--card-edge); color: var(--ink-soft);
         background: rgba(120, 84, 50, .08); }
       .diag-schedule li.is-clear .diag-sched-badge { color: #2e7d46; border-color: rgba(46, 125, 70, .55); background: rgba(46, 125, 70, .10); }
@@ -583,7 +583,7 @@
          見出しは白太字（本文色）＋左朱バーだけ、朱は選択中・重要のみ（平井さん 2026-12-26 色階層見直し） */
       .diag-sec-h { margin: 18px 0 8px; padding: 2px 10px; font-size: 1.1rem; font-weight: 900; letter-spacing: .02em; color: var(--ink); border-left: 5px solid #b3543f; }
       .diag-char-title { font-size: 1.06em; font-weight: 900; color: var(--ink); }
-      .diag-list { margin: 0; padding-left: 1.2em; font-size: .92rem; line-height: 1.45; }
+      .diag-list { margin: 0; padding-left: 1.2em; font-size: .9rem; line-height: 1.25; }
       .diag-list li { margin-top: 2px; }
       /* 診断の結論先行（平井さん 2026-12-19承認の逆提案3点）:
          1) 一番上に「一言でいうと」カード（勝ち筋1行＋次の一手1行）
@@ -8837,9 +8837,11 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               else if (!p.cleared) blocked = true; /* 連携相手不在は全クリア扱いにしない */
             });
           });
+          var priorNewCards = Object.assign({}, sw.takenCards || {});
+          if (sw.cand && sw.cand.card) delete priorNewCards[sw.cand.card];
           return diagLineupHtml(members, function (m) { return !!(m.card && sw.takenCards && sw.takenCards[m.card]); },
             'この段階の部隊（帯＝今と最低ラインの高い方・下＝不足／<span class="diag-swap-new-note">金枠＝新規</span>／属性色枠＝所持／前衛1〜4・控え5〜6）',
-            { byCard: byCard, blocked: blocked, isLast: !!isLast });
+            { byCard: byCard, blocked: blocked, isLast: !!isLast, priorNewCards: priorNewCards });
         }
         /* 「この段階の部隊」の下の説明（平井さん 2026-12-26）:
            並び順はアイコンを見れば分かるので文章では繰り返さず、その部隊の
@@ -9021,6 +9023,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               var minLines;
               if (cleared) {
                 minLines = '<span class="is-clear">✓クリア</span>';
+              } else if (isNew && minInfo.priorNewCards && m.card && minInfo.priorNewCards[m.card]) {
+                /* 前段階で入れた新規は、この段階では最低ライン到達済みの想定。
+                   帯にLv101・★2等を出し、下は未所持／入手だけにする */
+                minLines = '<span class="is-short">未所持</span><br>入手';
               } else if (isNew) {
                 minLines = '<span class="is-short">未所持</span><br>入手'
                   + (minLv ? ' Lv1→' + minLv : '')
