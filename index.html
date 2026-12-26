@@ -506,6 +506,15 @@
       .diag-swap-lineup-h .diag-swap-new-note { color: #a87b12; }
       .diag-swap-lineup .ace-thumbs { margin-top: 8px; }
       .diag-swap-lineup .ace-thumb-name { margin-top: 2px; font-size: .62rem; font-weight: 800; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+      /* アイコン下は名前だけにし、肩書き・属性はタップ時の小ポップアップへ（平井さん 2026-12-26） */
+      .diag-swap-lineup .ace-thumb-frame, .diag-final-icons .ace-thumb-frame { cursor: pointer; }
+      .diag-card-popover { position: fixed; z-index: 1300; display: none; max-width: min(260px, calc(100vw - 24px));
+        padding: 8px 12px; border-radius: 10px; border: 1.5px solid #c8ab63;
+        background: rgba(255, 253, 246, .96); color: #3a2c14; box-shadow: 0 8px 24px rgba(20, 12, 4, .35);
+        font-size: .86rem; line-height: 1.45; pointer-events: none; }
+      .diag-card-popover.open { display: block; }
+      .diag-card-popover .diag-card-pop-name { font-weight: 900; }
+      .diag-card-popover .diag-card-pop-meta { color: #7a5c2e; font-weight: 700; font-size: .8rem; }
       .diag-swap-lineup .ace-thumb.is-new .ace-thumb-frame { outline: 2.5px solid #d9a441; outline-offset: 1px; box-shadow: 0 0 0 4px rgba(217,164,65,.22); }
       .diag-swap-lineup .ace-thumb.is-new .ace-thumb-power { color: #a87b12; }
       .diag-swap-lineup .ace-thumb.is-owned .ace-thumb-power { color: var(--ink-soft); }
@@ -2094,6 +2103,8 @@
           </div>
         </div>
       </div>
+
+    <div class="diag-card-popover" id="diagCardPopover" aria-hidden="true"></div>
 
     <nav class="bottom-tabs" aria-label="表示切り替え">
       <div class="bottom-tabs-inner" role="tablist">
@@ -4923,6 +4934,45 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           });
           document.getElementById("btnDiagSummaryClose").addEventListener("click", close);
           modal.addEventListener("click", function (ev) { if (ev.target === modal) close(); });
+        })();
+        /* 診断アイコンの小ポップアップ: 閉じるボタンなし、どこかタップで消える（平井さん 2026-12-26） */
+        (function () {
+          var pop = document.getElementById("diagCardPopover");
+          if (!pop) return;
+          var openFor = null;
+          function hide() { pop.classList.remove("open"); pop.setAttribute("aria-hidden", "true"); openFor = null; }
+          function show(el) {
+            var name = el.getAttribute("data-diag-card-name") || "";
+            var attr = el.getAttribute("data-diag-card-attr") || "";
+            var tag = el.getAttribute("data-diag-card-tag") || "";
+            pop.innerHTML = '<div class="diag-card-pop-name">' + escHtml(name) + '</div>'
+              + '<div class="diag-card-pop-meta">' + escHtml([attr, tag].filter(Boolean).join("・")) + '</div>';
+            pop.classList.add("open");
+            pop.setAttribute("aria-hidden", "false");
+            openFor = el;
+            var r = el.getBoundingClientRect();
+            var pw = pop.offsetWidth, ph = pop.offsetHeight;
+            var left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left + r.width / 2 - pw / 2));
+            var top = r.top - ph - 8;
+            if (top < 12) top = r.bottom + 8;
+            pop.style.left = left + "px";
+            pop.style.top = top + "px";
+          }
+          document.addEventListener("click", function (ev) {
+            if (!ev.target.closest) { hide(); return; }
+            var el = ev.target.closest("[data-diag-card-name]");
+            if (el && el !== openFor) show(el);
+            else hide();
+          });
+          document.addEventListener("keydown", function (ev) {
+            if (ev.key === "Escape") hide();
+            if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest) {
+              var el = ev.target.closest("[data-diag-card-name]");
+              if (el) { ev.preventDefault(); if (el !== openFor) show(el); else hide(); }
+            }
+          });
+          window.addEventListener("scroll", hide, true);
+          window.addEventListener("resize", hide);
         })();
         /* 全ポップアップ共通: Escで閉じる（外側タップは各モーダル実装済み） */
         document.addEventListener("keydown", function (ev) {
@@ -7924,6 +7974,13 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }
           return disp;
         }
+        /* アイコンタップ用データ（名前・属性・肩書きタグ）。下表示は名前だけにする */
+        function diagCardPopAttrs(c) {
+          function q(v) { return escHtml(String(v || "")).replace(/"/g, "&quot;"); }
+          return ' data-diag-card-name="' + q(c.name) + '" data-diag-card-attr="' + q(c.attr)
+            + '" data-diag-card-tag="' + q(diagCardTag(c)) + '" role="button" tabindex="0" aria-label="'
+            + q(c.name) + 'の詳細"';
+        }
         /* タイプ固有成分（番外編診断用）: プロファイルの重みだけでは共通成分が大きく
            候補・理想部隊がタイプ間で収束するため、タイプらしさを明示的に足す。
            profile未指定（各部隊診断）では使わず、従来評価のままにする */
@@ -8063,8 +8120,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (!members || !members.length) return "";
           var attrCls = { "闇": "attr-dark", "緑": "attr-green", "光": "attr-light" };
           return '<div class="ace-thumbs diag-final-icons">' + members.map(function (m) {
-            return '<div class="ace-thumb" title="' + escHtml(m.name || "") + '">'
-              + '<div class="ace-thumb-frame ' + (attrCls[m.attr] || "") + '">'
+            return '<div class="ace-thumb">'
+              + '<div class="ace-thumb-frame ' + (attrCls[m.attr] || "") + '"' + diagCardPopAttrs(m) + '>'
               + (m.card ? charIconHtml(m.card, "ace-thumb-icon") : '<span class="ace-thumb-empty">?</span>')
               + '</div></div>';
           }).join("") + '</div>';
@@ -8926,14 +8983,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               gapHtml = '<div class="diag-ideal-bar"><div class="diag-ideal-bar-fill" style="width:' + pct + '%"></div></div>'
                 + '<div class="diag-ideal-gap">' + gapLines.join("<br>") + '</div>';
             }
-            return '<div class="ace-thumb' + (isNew ? " is-new" : " is-owned") + '" title="' + escHtml(m.name || "") + '">'
-              + '<div class="ace-thumb-frame ' + (attrCls[m.attr] || "") + '">'
+            return '<div class="ace-thumb' + (isNew ? " is-new" : " is-owned") + '">'
+              + '<div class="ace-thumb-frame ' + (attrCls[m.attr] || "") + '"' + diagCardPopAttrs(m) + '>'
               + (m.card ? charIconHtml(m.card, "ace-thumb-icon") : '<span class="ace-thumb-empty">?</span>')
               + '<span class="ace-thumb-stars">' + meta + '</span>'
               + '</div>'
               + '<div class="ace-thumb-power">' + (isNew ? "新規" : "所持")
               + (minInfo ? '・' + (idx + 1) + (idx >= 4 ? '控え' : '') : '') + '</div>'
-              + '<div class="ace-thumb-name">' + escHtml(diagDispName(m, members)) + '</div>'
+              + '<div class="ace-thumb-name">' + escHtml(shortName(m.name)) + '</div>'
               + gapHtml
               + (minInfo ? '' : '<div class="ace-thumb-pos">' + (idx + 1) + (idx >= 4 ? "・控え" : "") + '</div>')
               + '</div>';
