@@ -573,7 +573,9 @@
       .reco-member-text { display: block; min-width: 0; }
       .reco-pos { display: inline-block; min-width: 3.4em; color: #b3543f; font-weight: 900; font-size: .82rem; }
       .reco-role { display: block; font-size: .78rem; font-weight: 600; color: var(--ink-soft); }
-      .reco-star-row { display: block; margin-top: 4px; font-size: .78rem; font-weight: 700; color: var(--ink-soft); }
+      .reco-star-row { display: inline-block; margin-left: 8px; font-size: .78rem; font-weight: 700; color: var(--ink-soft); vertical-align: middle; }
+      .reco-name { font-weight: 800; }
+      .reco-title { display: block; font-size: .82rem; font-weight: 600; color: var(--ink-soft); }
       .reco-star-row label { margin-right: 6px; white-space: nowrap; }
       .reco-star-sel { font: inherit; font-size: .82rem; font-weight: 800; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--card-edge); background: var(--bg); color: inherit; }
       /* ---------- 自分の部隊診断 ---------- */
@@ -1766,7 +1768,7 @@
               <h4>この編成について</h4>
               <p>実在する強い部隊の紹介ではなく、キースキルの噛み合い・役割カバー・属性・並び順（前衛／控えの順番まで）から選び抜いた「こう組むと強い」という提案編成です。自分が育てているキャラの完成形と、次に取るべき・育てるべき相方の参考にしてください。</p>
               <h4>星数（凸数）について</h4>
-              <p>軸キャラの星数（凸数）も選べます。完凸でないと入場・オート・復讐系などの発動率が下がって連鎖の確実性が変わり、Lv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合もあるため、星数によって推奨ランキングも変わります。その他5人も、各編成のメンバー行で星数を1人ずつ選べます（初期値は完凸）。自分の所持状況に合わせて星をいじったら、その編成の評価（バー・攻め／守り判定）と説明（星数分析）が変わります。同じキャラが複数の編成に出ている場合は、星数は共通で反映されます。</p>
+              <p>軸キャラの星数（凸数）も選べます。完凸でないと入場・オート・復讐系などの発動率が下がって連鎖の確実性が変わり、Lv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合もあるため、星数によって推奨ランキングも変わります。その他5人も、各編成の名前横で星数を1人ずつ選べます（初期値は★0）。自分の所持状況に合わせて星をいじったら、その編成の評価（バー・攻め／守り判定）と説明（星数分析）が変わります。同じキャラが複数の編成に出ている場合は、星数は共通で反映されます。</p>
               <p>※新キャラの追加や分析アルゴリズムの更新、データの蓄積によって推奨ランキングが変わる可能性があります。</p>
             </div>
           </div>
@@ -7681,9 +7683,9 @@ starText = "星数分析：軸は" + recoStarLabel(si.stars) + "前提。"
 starText = "星数分析：軸は" + recoStarLabel(si.stars) + "前提。このキャラは発動率が星数で変動するスキルを持たないので、星数の影響は主に戦力差として軽く反映している。完凸前提に切り替えると順位が少し変わる。なおLv上限の関係で解放スキル（Lv76／101のEX等）まで届かない場合は、そのスキル前提の流れ自体が使えない点にも注意。";
 }
 var others = members.filter(function (m) { return m.card !== target.card; });
-var lowOthers = others.filter(function (m) { return (m.stars === undefined ? 4 : m.stars) < 4; });
+var lowOthers = others.filter(function (m) { return (m.stars === undefined ? 0 : m.stars) < 4; });
 if (!lowOthers.length) {
-starText += "その他5人も完凸前提。各メンバー行で星をいじったら、発動率の低下に合わせてこの編成の評価・説明が変わります。";
+starText += "その他5人も完凸前提。名前横の星をいじったら、発動率の低下に合わせてこの編成の評価・説明が変わります。";
 } else {
 starText += "その他5人の星数：" + lowOthers.map(function (m) {
 var msi = m.starInfo || recoStarInfo(m);
@@ -7853,7 +7855,7 @@ var target = recoTargetVariant(baseTarget, recoStarSel);
 var squads = recoBuildSquads(target).map(function (cand) {
 var members = cand.members.map(function (m) {
 if (m.card === target.card) return target;
-var st = recoMemberStars[m.card] === undefined ? 4 : recoMemberStars[m.card];
+var st = recoMemberStars[m.card] === undefined ? 0 : recoMemberStars[m.card];
 return st >= 4 ? m : recoTargetVariant(m, st);
 });
 var score = recoSquadScore(members, target, RECO_PROFILES[0]) + recoOrderScore(members) * 1.4;
@@ -7862,7 +7864,7 @@ return { profile: cand.profile, members: members, orderScore: cand.orderScore, s
 var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨"};
 var topScore = squads.length? Math.max.apply(null, squads.map(function (c) { return c.score; })): 1;
 return '<div class="ace-inline-detail reco-inline-detail">' + '<h3 class="ace-detail-h">' + escHtml(target.name) + '（' + recoStarLabel(recoStarSel) + '）を軸にした推奨編成ランキング</h3>'
-+ '<p class="ace-empty" style="margin:0 0 4px">実在する部隊ではなく、カードDBから理想編成を組み立てた5つです。並び順（1〜4番目が前衛、5〜6番目が控え）まで含めて選び抜いています。各編成の説明はアコーディオンで開けます。その他5人の星数はメンバー行で1人ずつ選べます。星をいじったら、その編成の評価・説明が変わります。</p>'
++ '<p class="ace-empty" style="margin:0 0 4px">カードDBから組み立てた理想編成5つです' + diagInfoBtnHtml("推奨編成の見方", "<p>実在する部隊ではなく、カードDBから理想編成を組み立てた5つです。並び順（1〜4番目が前衛、5〜6番目が控え）まで含めて選び抜いています。各編成の説明はアコーディオンで開けます。</p><p>軸以外の5人は<strong>★0が初期値</strong>です。名前横の星プルダウンをいじったら、その編成の評価・説明が変わります。同じキャラが複数の編成に出ている場合は星数は共通です。</p><p>かばい・スタンなどの効能は、アイコンをタップするとポップアップで出ます。</p>") + '</p>'
 + squads.map(function (cand, i) {
 var ad = recoAttackDefense(cand.members, target);
 var lines = recoExplain(cand, target);
@@ -7874,22 +7876,25 @@ return '<div class="reco-item">'
 + Math.max(8, Math.round(cand.score / topScore * 100)) + '%"></div></div>'
 + '<ol class="reco-members">' + cand.members.map(function (m, mi) {
 var isAxis = m.card === target.card;
-var mStars = isAxis ? recoStarSel : (recoMemberStars[m.card] === undefined ? 4 : recoMemberStars[m.card]);
-var starSel = isAxis ? "" : '<span class="reco-star-row"><label>星数 <select class="reco-star-sel" data-reco-member-star="' + escHtml(m.card) + '" aria-label="' + escHtml(m.name) + 'の星数">'
+var mStars = isAxis ? recoStarSel : (recoMemberStars[m.card] === undefined ? 0 : recoMemberStars[m.card]);
+var starSel = isAxis ? '<span class="reco-star-row">軸（' + recoStarLabel(recoStarSel) + '）</span>' : '<span class="reco-star-row"><select class="reco-star-sel" data-reco-member-star="' + escHtml(m.card) + '" aria-label="' + escHtml(m.name) + 'の星数">'
 + [0,1,2,3,4].map(function (v) { return '<option value="' + v + '"' + (v === mStars ? " selected" : "") + '>' + recoStarLabel(v) + '</option>'; }).join("")
-+ '</select></label><span>星をいじったら評価・説明が変わります</span></span>';
++ '</select></span>';
+var nameParts = String(m.name).split("「");
+var dispName = nameParts[0];
+var dispTitle = nameParts.length > 1 ? "「" + nameParts.slice(1).join("「") : "";
 return '<li' + (isAxis? ' class="reco-axis"': '') + '>'
-+ charIconHtml(m.card, "reco-member-icon", cardPopAttrsFor(m))
++ charIconHtml(m.card, "reco-member-icon", cardPopAttrsFor(m, m.rarity + "・" + m.role))
 + '<span class="reco-member-text"><span class="reco-pos">' + (mi + 1) + (mi >= 4? "・控え": "") + '</span>'
-+ (attrIcon[m.attr] || "") + ' ' + escHtml(m.name)
-+ '<span class="reco-role">' + escHtml(m.rarity + "・" + m.role) + (isAxis? "・軸（" + recoStarLabel(recoStarSel) + "）": "・" + recoStarLabel(mStars)) + '</span>'
-+ starSel + '</span></li>';
++ (attrIcon[m.attr] || "") + ' <span class="reco-name">' + escHtml(dispName) + '</span>' + starSel
++ (dispTitle ? '<span class="reco-title">' + escHtml(dispTitle) + '</span>' : "")
++ '</span></li>';
 }).join("") + '</ol>'
 + '<div class="ace-acc"><button type="button" class="ace-acc-btn" data-reco-acc="' + i + '" aria-expanded="false">▶ おすすめ理由・戦いのイメージ・弱点</button>'
 + '<div class="ace-acc-body"><ul>' + lines.map(function (ln) { return '<li>' + escHtml(ln) + '</li>';}).join("") + '</ul></div></div>'
 + '</div>';
 }).join("")
-+ '<p class="ace-empty" style="margin-top:10px">※新キャラの追加、分析アルゴリズムの更新、偵察データの蓄積によって、推奨ランキングが変わる可能性があります。育成状況（凸・Lv・戦力）によっても最適な編成は変わるので、次に取る・育てるキャラの参考として見てください。軸の星数（凸数）を切り替えると、発動率の変化に応じてランキングも変わります。その他5人の星をいじったら、その編成の評価・説明が変わります。</p>' + '</div>';
++ '<p class="ace-empty" style="margin-top:10px">※ランキングは今後の追加・更新で変わる可能性があります' + diagInfoBtnHtml("推奨ランキングについて", "<p>新キャラの追加、分析アルゴリズムの更新、偵察データの蓄積によって、推奨ランキングが変わる可能性があります。育成状況（凸・Lv・戦力）によっても最適な編成は変わるので、次に取る・育てるキャラの参考として見てください。</p><p>軸の星数（凸数）を切り替えると、発動率の変化に応じてランキングも変わります。その他5人の星をいじったら、その編成の評価・説明が変わります。</p>") + '</p>' + '</div>';
 }
 function bindRecoDetail(root) {
 root.querySelectorAll("[data-reco-member-star]").forEach(function (sel) {
