@@ -508,6 +508,10 @@
       .diag-swap-lineup .ace-thumb-name { margin-top: 2px; font-size: .62rem; font-weight: 800; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
       /* アイコン下は名前だけにし、肩書き・属性はタップ時の小ポップアップへ（平井さん 2026-12-26） */
       .diag-swap-lineup .ace-thumb-frame, .diag-final-icons .ace-thumb-frame { cursor: pointer; }
+      /* アイコンタップ統一（平井さん 2026-12-26）: 部隊サムネイル・交換案・組合せ・
+         AI推奨・秘石・軸のアイコンはタップで名前・属性・役割の小ポップアップ */
+      [data-diag-card-name], [data-diag-grow-info].diag-grow-icon { cursor: pointer; }
+      [data-diag-card-name]:focus-visible { outline: 2px solid #d9a441; outline-offset: 2px; }
       .diag-card-popover { position: fixed; z-index: 1300; display: none; max-width: min(260px, calc(100vw - 24px));
         padding: 8px 12px; border-radius: 10px; border: 1.5px solid #c8ab63;
         background: rgba(255, 253, 246, .96); color: #3a2c14; box-shadow: 0 8px 24px rgba(20, 12, 4, .35);
@@ -749,7 +753,6 @@
       .tier-char-name-main { display: block; font-size: .68rem; font-weight: 900; line-height: 1.3; letter-spacing: -.02em; white-space: nowrap; }
       .tier-char-name-sub { display: block; margin-top: 1px; font-size: .48rem; font-weight: 700; line-height: 1.3; letter-spacing: -.02em; color: var(--ink-soft); overflow-wrap: anywhere; text-wrap: balance; }
       .tier-detail { grid-column: 1 / -1; border: 1.5px solid #b3543f; border-radius: 12px; padding: 12px 14px; background: rgba(179,84,63,.05); overflow: hidden; }
-      .tier-detail-icon { float: left; width: 52px; height: 64px; margin: 0 12px 6px 0; object-fit: cover; object-position: top center; border-radius: 8px; background: rgba(120,84,50,.12); }
       .tier-detail-name { display: block; font-size: 1.02rem; font-weight: 900; line-height: 1.5; color: var(--ink); }
       .tier-detail-meta { display: block; margin-top: 2px; font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
       .tier-detail-concl { margin: 8px 0 0; font-size: .98rem; font-weight: 800; line-height: 1.65; }
@@ -4897,11 +4900,37 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         }
         /* 次に育てるキャラのⓘ: 閉じるボタンなしの小ポップアップ（外タップで消える） */
         var diagGrowInfoStore = {}, diagGrowInfoSeq = 0;
-        function diagGrowInfoBtnHtml(name, meta, whyHtml) {
+        function diagGrowInfoRegister(name, meta, whyHtml) {
           var id = "dg" + (++diagGrowInfoSeq);
           diagGrowInfoStore[id] = { name: name, meta: meta, html: whyHtml };
+          return id;
+        }
+        function diagGrowInfoBtnHtml(name, meta, whyHtml) {
+          var id = diagGrowInfoRegister(name, meta, whyHtml);
           return '<button type="button" class="diag-info-btn" data-diag-grow-info="' + id
             + '" aria-label="説明を見る">ⓘ</button>';
+        }
+        /* アイコンタップ統一の共通属性（平井さん 2026-12-26）:
+           既存の小ポップアップ（閉じるなし・外タップで消える）を神社全体で共用する。
+           候補オブジェクト（info/role付き）でも編成の素データ（ch）でも受け付ける */
+        function cardPopAttrs(name, attr, tag) {
+          function q(v) { return escHtml(String(v || "")).replace(/"/g, "&quot;"); }
+          if (!name) return "";
+          return ' data-diag-card-name="' + q(name) + '" data-diag-card-attr="' + q(attr)
+            + '" data-diag-card-tag="' + q(tag) + '" role="button" tabindex="0" aria-label="'
+            + q(name) + 'の詳細"';
+        }
+        function cardPopAttrsFor(c, tagOverride) {
+          if (!c || !c.name) return "";
+          var tag = tagOverride || "";
+          if (!tag) {
+            if (c.info || c.role) tag = diagCardTag(c);
+            else if (c.card && typeof analysisData !== "undefined" && analysisData && analysisData.cards && analysisData.cards[c.card]) {
+              tag = diagCardTag({ info: charInfo(c, 0), role: "" });
+              if (tag === "戦力枠") tag = c.rarity || "";
+            } else tag = c.rarity || "";
+          }
+          return cardPopAttrs(c.name, c.attr, tag);
         }
         /* 編成タイプ・属性・既存との違いは箇条書きで短く（平井さん 2026-12-26）。
            長い解説はⓘポップアップへ回し、縦幅を短くする */
@@ -4971,6 +5000,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             var tag = el.getAttribute("data-diag-card-tag") || "";
             pop.innerHTML = '<div class="diag-card-pop-name">' + escHtml(name) + '</div>'
               + '<div class="diag-card-pop-meta">' + escHtml([attr, tag].filter(Boolean).join("・")) + '</div>';
+            pop.classList.remove("is-grow");
             pop.classList.add("open");
             pop.setAttribute("aria-hidden", "false");
             openFor = el;
@@ -5011,6 +5041,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           document.addEventListener("keydown", function (ev) {
             if (ev.key === "Escape") hide();
             if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest) {
+              var growEl = ev.target.closest("[data-diag-grow-info].diag-grow-icon");
+              if (growEl) { ev.preventDefault(); if (growEl !== openFor) showGrow(growEl); else hide(); return; }
               var el = ev.target.closest("[data-diag-card-name]");
               if (el) { ev.preventDefault(); if (el !== openFor) show(el); else hide(); }
             }
@@ -6198,12 +6230,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             });
           }).catch(function () { charIconsLoading = false; });
         }
-        function charIconHtml(card, cls) {
+        function charIconHtml(card, cls, attrs) {
           if (!card) return "";
           loadCharIcons();
           var src = charIcons ? charIcons[card] : "";
           return '<img class="' + (cls || "ace-char-icon") + '" data-char-icon="' + escHtml(card) + '" alt="" loading="lazy" decoding="async" draggable="false"'
-            + (src ? ' src="' + src + '"' : "") + '>';
+            + (attrs || "") + (src ? ' src="' + src + '"' : "") + '>';
         }
         /* 殿堂入りマルさんの部隊表示（平井さん 2026-12-19）: 対戦相手データと同じ
            アイコン表示（aceSquadThumbsHtml共用）。成長の記録表は期間が短いため削除。
@@ -6587,9 +6619,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           return '<div class="ace-thumbs">' + comp.chars.map(function (ch, idx) {
             var meta = (ch.stars == null ? "" : "★" + Math.max(0, Math.min(5, ch.stars)))
               + (ch.lv ? (ch.stars == null ? "" : " ") + '<span class="ace-thumb-lv">Lv' + escHtml(String(ch.lv)) + '</span>' : "");
-            var title = escHtml(ch.name || "") + (ch.attr ? "（" + escHtml(ch.attr) + "）" : "");
-            return '<div class="ace-thumb" title="' + title + '">'
-              + '<div class="ace-thumb-frame ' + (attrCls[ch.attr] || "") + '">'
+            return '<div class="ace-thumb">'
+              + '<div class="ace-thumb-frame ' + (attrCls[ch.attr] || "") + '"' + (ch.card ? cardPopAttrsFor(ch) : "") + '>'
               + (ch.card ? charIconHtml(ch.card, "ace-thumb-icon") : '<span class="ace-thumb-empty">?</span>')
               + (meta ? '<span class="ace-thumb-stars">' + meta + '</span>' : "")
               + '</div>'
@@ -7033,7 +7064,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               var p = partners[pname];
               var pct = targetSquads ? Math.round(p.count / targetSquads * 100) : 0;
               return '<div class="combo-rank-item">'
-                + charIconHtml(p.card, "combo-rank-icon")
+                + charIconHtml(p.card, "combo-rank-icon", cardPopAttrs(pname, p.attr, p.bRole))
                 + '<div class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '位</span>'
                 + '<span class="combo-rank-name">' + (attrIcon[p.attr] || "") + ' ' + escHtml(pname) + '</span>'
                 + '<span class="combo-rank-meta">' + p.count + '部隊（登場部隊の' + pct + '%）／最強 ' + fmtNum(Math.round(p.maxPower)) + '万（' + escHtml(p.maxWho) + '）</span></div>'
@@ -7821,7 +7852,7 @@ var starSel = isAxis ? "" : '<span class="reco-star-row"><label>星数 <select c
 + [0,1,2,3,4].map(function (v) { return '<option value="' + v + '"' + (v === mStars ? " selected" : "") + '>' + recoStarLabel(v) + '</option>'; }).join("")
 + '</select></label><span>星をいじったら評価・説明が変わります</span></span>';
 return '<li' + (isAxis? ' class="reco-axis"': '') + '>'
-+ charIconHtml(m.card, "reco-member-icon")
++ charIconHtml(m.card, "reco-member-icon", cardPopAttrsFor(m))
 + '<span class="reco-member-text"><span class="reco-pos">' + (mi + 1) + (mi >= 4? "・控え": "") + '</span>'
 + (attrIcon[m.attr] || "") + ' ' + escHtml(m.name)
 + '<span class="reco-role">' + escHtml(m.rarity + "・" + m.role) + (isAxis? "・軸（" + recoStarLabel(recoStarSel) + "）": "・" + recoStarLabel(mStars)) + '</span>'
@@ -8019,12 +8050,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           return disp;
         }
         /* アイコンタップ用データ（名前・属性・肩書きタグ）。下表示は名前だけにする */
-        function diagCardPopAttrs(c) {
-          function q(v) { return escHtml(String(v || "")).replace(/"/g, "&quot;"); }
-          return ' data-diag-card-name="' + q(c.name) + '" data-diag-card-attr="' + q(c.attr)
-            + '" data-diag-card-tag="' + q(diagCardTag(c)) + '" role="button" tabindex="0" aria-label="'
-            + q(c.name) + 'の詳細"';
-        }
+        function diagCardPopAttrs(c) { return cardPopAttrsFor(c); }
         /* タイプ固有成分（番外編診断用）: プロファイルの重みだけでは共通成分が大きく
            候補・理想部隊がタイプ間で収束するため、タイプらしさを明示的に足す。
            profile未指定（各部隊診断）では使わず、従来評価のままにする */
@@ -9083,9 +9109,13 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var baseName = c.base || String(c.name || "").replace(/「.*」$/, "");
             var meta = (showPos ? (c.pos + 1) + '番目・' : '')
               + c.rarity + "・" + c.attr + "・" + c.role + '・' + fmtNum(Math.round(c.ch.power || 0)) + '万・Lv' + (c.ch.lv || 0) + '・' + recoStarLabel(c.stars);
-            var infoBtn = diagGrowInfoBtnHtml(c.name, meta,
+            var infoId = diagGrowInfoRegister(c.name, meta,
               '<p>' + diagNumHtml(reasons.join("。") + "。") + '</p>');
-            return '<div class="combo-rank-item diag-grow-item">' + charIconHtml(c.card, "combo-rank-icon diag-grow-icon")
+            var infoBtn = '<button type="button" class="diag-info-btn" data-diag-grow-info="' + infoId
+              + '" aria-label="説明を見る">ⓘ</button>';
+            return '<div class="combo-rank-item diag-grow-item">'
+              + charIconHtml(c.card, "combo-rank-icon diag-grow-icon",
+                  ' data-diag-grow-info="' + infoId + '" role="button" tabindex="0" aria-label="説明を見る"')
               + '<div class="diag-grow-lines">'
               + '<div class="diag-grow-line diag-grow-line-name"><span class="combo-rank-no">' + (i + 1) + '</span>'
               + (attrIcon[c.attr] || "") + ' ' + escHtml(baseName) + '</div>'
@@ -9309,7 +9339,6 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<button type="button" class="sub-acc-head" aria-expanded="false">'
               + '<span class="record-acc-title">並び順・説明を見る</span><span class="acc-mark">▾ 開く</span></button>'
               + '<div class="sub-acc-body">'
-              + '<p class="ace-empty" style="margin:8px 0 0">並び順：<b>' + r.members.map(function (c, i) { return (i + 1) + "番目 " + escHtml(shortName(c.name)); }).join(" → ") + '</b></p>'
               + diagMetaBulletsHtml(archetype(r.members.map(function (c) { return c.info; })), comp, null)
               + '<p style="margin:8px 0 0;line-height:1.75;font-size:.92rem">' + escHtml(diagAllExplain(r, squads)) + '</p>'
               + '</div></div></div>';
@@ -9555,10 +9584,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
-              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
+              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon", cardPopAttrsFor(c, c.rarity + "・" + c.role))
                 + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
-                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
+                + '<span class="combo-rank-meta">' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
                 + diagSwapScheduleHtml(sw, diag, i === diag.swaps.length - 1)
                 + diagSwapLineupHtml(sw, diag, i === diag.swaps.length - 1) + '</div>';
@@ -9572,7 +9601,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<p class="ace-empty" style="margin:0 0 4px">結論は各カードの太字1行です。<strong class="diag-key">金色</strong>が上げるステータス、<strong class="diag-ng">赤色</strong>が上げても意味のないステータスです。種類だけでなく<strong class="diag-key">秘石レベル</strong>も上げ、まずはエースと要からどうぞ。</p>'
             + diag.hiseki.map(function (h) {
                 var c = h.cand;
-                return '<div class="hiseki-card">' + charIconHtml(c.card, "hiseki-icon")
+                return '<div class="hiseki-card">' + charIconHtml(c.card, "hiseki-icon", cardPopAttrsFor(c))
                   + '<span class="hiseki-head"><b class="diag-char-title">' + escHtml(shortName(c.name)) + '</b>'
                   + '<span class="hiseki-meta">' + escHtml(c.role) + (c.attackType ? '／' + escHtml(c.attackType) + '攻撃' : '／攻撃種未特定') + '</span></span>'
                   + '<p class="hiseki-concl">' + diagKeyHtml(h.concl) + '</p>'
@@ -9617,7 +9646,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '</div></div>';
           if (rec.axis && rec.axisOptions && rec.axisOptions.length) {
             html += '<div class="diag-best-axis">'
-              + charIconHtml(rec.axis.card, "diag-best-axis-icon")
+              + charIconHtml(rec.axis.card, "diag-best-axis-icon", cardPopAttrsFor(rec.axis))
               + '<div class="diag-best-axis-main">'
               + '<label class="diag-best-axis-label" for="diagBestAxisSel">軸<span class="axis-note">所持SSRから選択</span></label>'
               + '<div class="diag-best-axis-selwrap"><select id="diagBestAxisSel">'
@@ -9849,10 +9878,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
-              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
+              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon", cardPopAttrsFor(c, c.rarity + "・" + c.role))
                 + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
                 + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
-                + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
+                + '<span class="combo-rank-meta">' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
                 + diagSwapScheduleHtml(sw, diag, i === diag.swaps.length - 1)
                 + diagSwapLineupHtml(sw, diag, i === diag.swaps.length - 1) + '</div>';
@@ -9867,7 +9896,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<p class="ace-empty" style="margin:0 0 4px">結論は各カードの太字1行です。<strong class="diag-key">金色</strong>が上げるステータス、<strong class="diag-ng">赤色</strong>が上げても意味のないステータスです。種類だけでなく<strong class="diag-key">秘石レベル</strong>も上げ、まずはエースと要からどうぞ。今の付け方は編成データだけでは分からないため、メモリー詳細などのスクショをもらえれば「これに変更した方が良い」まで具体的に見られます。</p>'
             + diag.hiseki.map(function (h) {
                 var c = h.cand;
-                return '<div class="hiseki-card">' + charIconHtml(c.card, "hiseki-icon")
+                return '<div class="hiseki-card">' + charIconHtml(c.card, "hiseki-icon", cardPopAttrsFor(c))
                   + '<span class="hiseki-head"><b class="diag-char-title">' + (c.pos + 1) + '番目 ' + escHtml(shortName(c.name)) + '</b>'
                   + '<span class="hiseki-meta">' + escHtml(c.role) + (c.attackType ? '／' + escHtml(c.attackType) + '攻撃' : '／攻撃種未特定') + '</span></span>'
                   + '<p class="hiseki-concl">' + diagKeyHtml(h.concl) + '</p>'
@@ -10152,7 +10181,6 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var TIER_GROW_LATER_NOTE = "完凸前提の最強部隊には入りにくいタイプです。積極的に育てるより、まず新しいSSRを引いて育てる方が優先で、このキャラはSSRが7人目になって2部隊目に入る時に育てるのがおすすめです。";
           function detailHtml(group, item) {
             return '<div class="tier-detail" role="region" aria-label="' + escHtml(item.name) + 'の評価理由">'
-              + charIconHtml(item.card, "tier-detail-icon")
               + '<span class="tier-detail-name">' + escHtml(item.name) + '</span>'
               + '<span class="tier-detail-meta">' + escHtml(group.tier) + '帯 ・ ' + escHtml(item.attr) + '属性 ・ ' + escHtml(item.attack) + '攻撃</span>'
               + '<p class="tier-detail-concl">' + escHtml(item.concl) + '</p>'
