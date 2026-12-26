@@ -500,7 +500,7 @@
       .diag-ideal-stars { letter-spacing: 1px; font-size: .6rem; }
       .diag-ideal-stars .on { color: #d9a441; }
       .diag-ideal-stars .off { color: rgba(120, 84, 50, .35); }
-      .diag-swap-order { margin: 8px 0 0; font-size: .84rem; line-height: 1.7; color: var(--ink-soft); }
+      .diag-swap-fight { margin: 8px 0 0; font-size: .84rem; line-height: 1.7; color: var(--ink-soft); }
       /* 交換候補を全部取った場合の理想部隊（平井さん 2026-12-20） */
       .diag-all-taken { border: 2px solid #d9a441; background: rgba(217,164,65,.07); }
       .diag-all-taken-h { font-size: 1.02rem; font-weight: 900; color: var(--ink); }
@@ -4825,7 +4825,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         }
         /* 強み・弱点の対象語だけ金色太字（ハイライトなし・文全体は塗らない） */
         function diagTermHtml(s) {
-          return escHtml(s).replace(/(ポイズンイーター|ドリームハンター|毒連鎖|睡眠連鎖|状態異常連鎖|エース集中型|単騎依存|再行動付与|入場スキル|オートガード|属性不利|カード未特定|毒撒き|眠らせ役|浄化役|かばい役|根性持ち|全体攻撃|回復・浄化|控え|浄化|かばい|根性)/g, '<strong class="diag-key">$1</strong>');
+          return escHtml(s).replace(/(ポイズンイーター|ドリームハンター|シリアルキラー|反撃体勢|入場スタン|入場スリープ|入場ポイズン|入場解毒|入場浄化|入場ヒール|毒連鎖|睡眠連鎖|状態異常連鎖|エース集中型|単騎依存|再行動付与|入場スキル|オートガード|属性不利|カード未特定|サバイバー|孤軍奮闘|毒撒き|眠らせ役|浄化役|かばい役|根性持ち|全体攻撃|回復・浄化|控え|浄化|かばい|根性|スタン)/g, '<strong class="diag-key">$1</strong>');
         }
         /* 次に育てる・交換案の理由文は数字だけ金色太字（Lv76で解放、発動率○%→○%等） */
         function diagNumHtml(s) {
@@ -8571,6 +8571,152 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           return diagLineupHtml(members, function (m) { return !!(m.card && sw.takenCards && sw.takenCards[m.card]); },
             'この段階の部隊（全員完凸★4 Lv200想定・<span class="diag-swap-new-note">金枠＝新規</span>／属性色枠＝所持／前衛1〜4・控え5〜6）');
         }
+        /* 「この段階の部隊」の下の説明（平井さん 2026-12-26）:
+           並び順はアイコンを見れば分かるので文章では繰り返さず、その部隊の
+           攻め方・スキル噛み合い（毒→イーター、眠らせ→ドリーム、控えの
+           入場スキル、反撃など）を編成から自動生成して出す。
+           各部隊診断・番外編・最終形は diagLineupHtml 共通なので全部に効く */
+        function diagLineupFightText(members) {
+          function skillNames(m) {
+            return ((m.info && (m.info.live || m.info.skills)) || []).map(function (s) { return s.name; }).join("／");
+          }
+          function has(m, key, re) {
+            return !!((key && m.flags && m.flags[key]) || (re && re.test(skillNames(m))));
+          }
+          function pick(key, re) {
+            return members.filter(function (m) { return has(m, key, re); });
+          }
+          function names(list) {
+            var shown = list.slice(0, 3).map(function (m) { return diagDispName(m, members); }).join("・");
+            return list.length > 3 ? shown + "ら" : shown;
+          }
+          var poison = pick("poison", /(ポイズンアタック|オートポイズン|入場ポイズン|復讐ポイズン|ポイズンスキン|自爆ポイズン|ポイズンタッチ)/);
+          var eater = pick("eater", /ポイズンイーター/);
+          var sleep = pick("sleep", /(オートスリープ|入場スリープ|復讐スリープ|EXスリープ|スリープタッチ|ランダムスリープ|自爆スリープ|スリープアタック)/);
+          var dream = pick("dream", /ドリームハンター|ドリームドレイン/);
+          var stun = pick("stun", /(入場スタン|復讐スタン|オートスタン|スタンアサルト|スタンアタック|スタンガン|自爆スタン)/);
+          var counter = pick(null, /反撃体勢/);
+          var guard = pick("guard", /オートガード/);
+          var cleanse = pick("cleanse", /(浄化|解毒|デトックス)/);
+          var heal = pick("heal", /(ヒール|回復|ファーストエイド|天使の遺志)/);
+          var flip = pick("flip", /(タイムフリップ|ギブターン)/);
+          var aoe = pick("aoe", null); /* 入場解毒(全体)等を全体攻撃と誤認しない */
+          var serial = pick("serial", /シリアルキラー/);
+          var survivor = pick("survivor", /サバイバー/);
+          var lone = pick("lone", /孤軍奮闘/);
+          var late = members.filter(function (m) { return has(m, "survivor", /サバイバー/) || has(m, "lone", /孤軍奮闘/); });
+          var lateLabel = survivor.length && lone.length ? "サバイバー／孤軍奮闘"
+            : lone.length ? "孤軍奮闘" : "サバイバー";
+          var konjo = pick("konjo", /根性/);
+          var parts = [], mainKind = "";
+          if (poison.length && eater.length && sleep.length && dream.length) {
+            mainKind = "chain";
+            parts.push("攻め方は二本立てで、" + names(poison) + "が毒を貼って" + names(eater)
+              + "のポイズンイーターで回収する毒連鎖と、" + names(sleep) + "が眠らせて" + names(dream)
+              + "のドリームハンターで落とす睡眠連鎖を重ねる形です。毒・睡眠が入った敵に回収役が当たれば一気に削れますが、浄化されたり眠った敵を起こしたりすると連鎖が止まります");
+          } else if (poison.length && eater.length) {
+            mainKind = "poison";
+            parts.push("攻め方は、" + names(poison) + "が毒を貼り、" + names(eater)
+              + "のポイズンイーターで毒の入った敵を回収していく毒連鎖です。毒が残った敵にイーターが当たれば一気に削れる反面、相手に浄化されると連鎖が止まるので、毒を貼り直せるかが勝負どころです");
+          } else if (sleep.length && dream.length) {
+            mainKind = "sleep";
+            parts.push("攻め方は、" + names(sleep) + "が眠らせ、" + names(dream)
+              + "のドリームハンターで眠った敵を落としていく睡眠連鎖です。睡眠が入った敵にドリームが当たれば大きく削れますが、全体攻撃などで眠った敵を起こしてしまうと失速します");
+          } else if (stun.length >= 2 || (stun.length && (aoe.length || serial.length || late.length))) {
+            mainKind = "stun";
+            parts.push("攻め方は、" + names(stun)
+              + "のスタンで相手の手番を止め、その間に火力を集中する形です。スタンが同じ敵に重なれば一方的に殴れますが、外れると普通の殴り合いになります");
+          } else if (counter.length) {
+            mainKind = "counter";
+            parts.push("攻め方は、" + names(counter) + "が反撃体勢"
+              + (konjo.length ? "と根性" : "")
+              + "で殴られるほど行動機会を稼ぎ、追い込まれてから反転する形です。相手が殴ってくるほど仕事をします"
+              + (konjo.length ? "が、毒などの継続ダメージで根性を潰されると崩れやすくなります" : ""));
+          } else if (aoe.length && serial.length) {
+            mainKind = "aoe";
+            parts.push("攻め方は、" + names(aoe) + "の全体攻撃で削り、" + names(serial)
+              + "がキルを取ってシリアルキラーで加速する形です。全体攻撃で敵が倒れる並びにハマれば、次々に手番が回ります");
+          } else if (guard.length && (cleanse.length || heal.length)) {
+            mainKind = "defense";
+            parts.push("戦い方は、" + names(guard) + "のかばいと"
+              + names(cleanse.length ? cleanse : heal)
+              + (cleanse.length ? "の浄化" : "の回復")
+              + "で要を守り、長期戦に持ち込む受けの形です。相手の状態異常連鎖を受け切れれば、後半の火力で押し返せます");
+          } else if (late.length) {
+            mainKind = "late";
+            parts.push("戦い方は、前半をしのいで" + names(late) + "の" + lateLabel
+              + "までつなぐ後半型です。人数が減るほど切り札が強くなるので、序盤で要を落とされないことが前提です");
+          } else if (poison.length) {
+            mainKind = "poisonOnly";
+            parts.push("攻め方は、" + names(poison)
+              + "の毒で継続的に削っていく形です。毒の回収役はいないので、毒だけで落とし切るのではなく火力で締める前提です");
+          } else if (sleep.length) {
+            mainKind = "sleepOnly";
+            parts.push("攻め方は、" + names(sleep)
+              + "が眠らせて相手の手番を奪い、その間に殴る形です。眠った敵を落とすドリーム役はいないので、起こさないよう火力の当て方が大事です");
+          } else if (aoe.length) {
+            mainKind = "aoeOnly";
+            parts.push("攻め方は、" + names(aoe)
+              + "の全体攻撃でまとめて削り、残りを火力で落としていく形です");
+          } else {
+            mainKind = "plain";
+            parts.push("状態異常の連鎖より、各人の火力と生存で押し切る形です。完凸前提では単体のステータスがそのまま強さに出ます");
+          }
+          /* 控えの入場スキル: 入った瞬間に何が起きるかを具体的に */
+          var entryTypes = [
+            [/入場スタン/, "入場スタンで敵の手番を止め", true],
+            [/入場スリープ/, "入場スリープで敵を眠らせ", true],
+            [/入場ポイズン/, "入場ポイズンで毒を貼り", true],
+            [/入場解毒|入場.*浄化/, "入場解毒で毒・状態異常を消して立て直し", false],
+            [/入場ヒール/, "入場ヒールで味方を回復して立て直し", false],
+            [/入場ギブターン/, "入場ギブターンで味方にもう一度動かせ", false],
+            [/^入場|／入場/, "入場スキルを発動させ", false]
+          ];
+          var entryTexts = [], entryOffensive = false;
+          members.slice(4).forEach(function (m) {
+            var sn = skillNames(m);
+            for (var i = 0; i < entryTypes.length; i++) {
+              if (entryTypes[i][0].test(sn)) {
+                entryTexts.push(diagDispName(m, members) + "の" + entryTypes[i][1]);
+                if (entryTypes[i][2]) entryOffensive = true;
+                break;
+              }
+            }
+          });
+          if (entryTexts.length) {
+            parts.push("控えからは、" + entryTexts.join("、") + "、入った瞬間に流れを作ります"
+              + (entryOffensive ? "。入場スキルが同じ敵に重なれば、攻めの流れを一気に引き寄せられます" : ""));
+          }
+          if (counter.length && mainKind !== "counter") {
+            parts.push("殴られても" + names(counter)
+              + "の反撃体勢で行動機会を稼げるので、相手の攻撃をそのまま反転攻勢につなげられます");
+          }
+          if (flip.length) {
+            var flipTarget = eater.length ? "ポイズンイーター" : dream.length ? "ドリームハンター"
+              : aoe.length ? "全体攻撃" : "決め技";
+            parts.push(names(flip) + "の再行動付与が" + flipTarget
+              + "に重なれば、もう1回回して連鎖を加速できます");
+          }
+          /* 控えの入場浄化・入場ヒールは上の入場文で触れているので重ねない */
+          var cleanseSupport = cleanse.filter(function (m) {
+            return members.indexOf(m) < 4 || !/入場/.test(skillNames(m));
+          });
+          var healSupport = heal.filter(function (m) {
+            return members.indexOf(m) < 4 || !/入場/.test(skillNames(m));
+          });
+          var support = [];
+          if (guard.length && mainKind !== "defense") support.push(names(guard) + "のかばい");
+          if (cleanseSupport.length && mainKind !== "defense") support.push(names(cleanseSupport) + "の浄化");
+          if (healSupport.length && mainKind !== "defense" && !cleanseSupport.length) support.push(names(healSupport) + "の回復");
+          if (support.length) {
+            parts.push("守り・立て直しは" + support.join("・") + "が担い、連鎖の要が倒れにくい形です");
+          }
+          if (late.length && mainKind !== "late" && parts.length < 4) {
+            parts.push("後半は" + names(late) + "の" + lateLabel
+              + "が残るほど強くなり、終盤の捲り手になります");
+          }
+          return parts.slice(0, 4).join("。") + "。";
+        }
         function diagLineupHtml(members, isNewFn, headingHtml) {
           if (!members || !members.length) return "";
           var attrCls = { "闇": "attr-dark", "緑": "attr-green", "光": "attr-light" };
@@ -8614,13 +8760,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<div class="ace-thumb-pos">' + (idx + 1) + (idx >= 4 ? "・控え" : "") + '</div>'
               + '</div>';
           }).join("");
-          var orderText = members.map(function (m, i) {
-            return (i + 1) + "番目 " + escHtml(diagDispName(m, members)) + (isNewFn(m) ? "（新規）" : "（所持）");
-          }).join(" → ");
           return '<div class="diag-swap-lineup">'
             + '<div class="diag-swap-lineup-h">' + headingHtml + '</div>'
             + '<div class="ace-thumbs">' + thumbs + '</div>'
-            + '<p class="diag-swap-order">' + orderText + '</p></div>';
+            + '<p class="diag-swap-fight">' + diagTermHtml(diagLineupFightText(members)) + '</p></div>';
         }
         /* 育成順の2分割表示（平井さん 2026-12-21）:
            ①今の部隊を強くする順（短期）と ②理想部隊に残るキャラ優先（長期）を分ける。
