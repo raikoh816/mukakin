@@ -8504,11 +8504,39 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + (starNeed ? "★2目安まで" : "")
                 + "（今Lv" + lv + "・" + recoStarLabel(stars) + "）";
             }
+            /* ⓘ解説は役割別に充実させる（平井さん 2026-12-26）:
+               最低ラインクリア＝追加育成不要、で終わらせず、最終形態に残る
+               要・壁・連携役なら上げる価値、交代要員なら次キャラ優先を書く */
+            var finalCards = {};
+            if (diag.allTaken && diag.allTaken.members) {
+              diag.allTaken.members.forEach(function (m) {
+                if (m.card && !(diag.allTaken.newCards && diag.allTaken.newCards[m.card])) finalCards[m.card] = 1;
+              });
+            }
+            var staysFinal = !!(member.card && finalCards[member.card]);
+            var roleAdvice;
+            if (/かばって守る側|前衛の壁|壁になる/.test(why)) {
+              roleAdvice = name + "は要を守る壁なので、最低ラインを満たしていても防御・HPを上げるほど要が倒れにくくなり、長期戦の安定感が増します。余裕があれば防御系ステータスとLvを優先して上げてください";
+            } else if (/守る相手の要/.test(why)) {
+              roleAdvice = name + "は守られる側の要で、倒れると浄化・再行動・連鎖が止まります。最低ラインクリア後も生存力（防御・HP）とLvを上げる価値があります";
+            } else if (/毒を撒く|眠らせる|状態異常を貼る/.test(why)) {
+              roleAdvice = name + "は先に状態異常を貼る連携の起点です。最低ライン後も発動率（凸）とLvを上げるほど、回収役へつながる確率が安定します";
+            } else if (/回収する|落とす連携|決め技/.test(why)) {
+              roleAdvice = name + "は連鎖を回収する決め手側です。最低ライン後も火力（攻撃種に合ったステータス）とLvを上げるほど、貼られた状態異常を落とし切れるようになります";
+            } else {
+              roleAdvice = name + "はこの編成のキーポイントなので、最低ライン後もLv・凸を上げるほど役割が安定します";
+            }
+            var priorityAdvice = staysFinal
+              ? roleAdvice + "。ただし順序としては、まず候補を最低ラインまで上げて次の段階へ進み、余裕が出たら戻って育てるのが効率的です。"
+              : "ただし" + name + "は最終形態では交代予定の枠です。最低ライン以上へ追加投資するより、候補を最低ラインまで引き上げて次の段階のキャラを取る・育てる方を優先してください。";
             var whyText = cleared
-              ? why + "として必要な目安（Lv" + targetLv + (requiredStars ? "・★2" : "") + "）を満たしています。今の" + name + "（Lv" + lv + "・" + recoStarLabel(stars) + "）なら、入れる前に追加で育てる必要はありません。"
-              : why + "の" + name + "が目安（Lv" + targetLv + (requiredStars ? "・★2" : "") + "）に届いていないため、先に育ててから入れる方が連携・守りが安定します。今Lv" + lv + "・" + recoStarLabel(stars)
+              ? why + "として必要な最低ライン（Lv" + targetLv + (requiredStars ? "・★2" : "") + "）はクリアしています。今の" + name + "（Lv" + lv + "・" + recoStarLabel(stars) + "）なら、入れる前に追加で育てる必要はありません。" + priorityAdvice
+              : why + "の" + name + "が最低ライン（Lv" + targetLv + (requiredStars ? "・★2" : "") + "）に届いていないため、先に育ててから入れる方が連携・守りが安定します。今Lv" + lv + "・" + recoStarLabel(stars)
                 + (lv < targetLv ? "、あとLv+" + (targetLv - lv) : "")
-                + (starNeed ? "、あと★+" + (requiredStars - stars) : "") + "です。";
+                + (starNeed ? "、あと★+" + (requiredStars - stars) : "") + "です。"
+                + (staysFinal
+                  ? roleAdvice + "。まずは最低ラインまで上げて候補を入れ、その後も継続して育てる価値があります。"
+                  : "ただし" + name + "は最終形態では交代予定なので、育てるのは最低ラインまでに止め、それ以上は候補と次の段階のキャラへ回してください。");
             out.push({ key: key, cleared: cleared, text: text, why: whyText,
               card: member.card || null, targetLv: targetLv, requiredStars: requiredStars });
           }
@@ -8609,16 +8637,16 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             take.push({ state: "clear", text: "既存部隊への影響は小さいので、" + diagDispName(sw.cur, diag.cands) + "とそのまま入替で大丈夫です", why: "連携相手や守る構成など、既存部隊側を先に育てないと噛み合わない要素がありません。そのため、入れる前の前提育成なしで入れ替えて大丈夫です。" });
           }
           if (owned) {
-            take.push({ state: "clear", text: name + "は所持済み（Lv" + curLv + "・" + recoStarLabel(curStars) + "）：待ちは不要です", why: name + "は既に所持しているため、ガチャで引くまで待つ必要がありません。育成の目安は下の「次へ進む条件」で確認してください。" });
+            take.push({ state: "clear", text: name + "は所持済み（Lv" + curLv + "・" + recoStarLabel(curStars) + "）：待ちは不要です", why: name + "は既に所持しているため、ガチャで引くまで待つ必要がありません。まず最低ライン（Lv" + targetLv + (candMin.requiredStars ? "・★2" : "") + "）まで上げれば次の段階へ進めます。最終形態に残る枠なので長期的には完凸の価値もありますが、順序は最低ライン到達→次の段階のキャラ優先→余裕が出たら戻って凸・Lv上げ、が効率的です。" });
           } else if (mainLadder && mainLadder.p0 < 50) {
             take.push({ state: "short", text: name + "は★2目安まで引いてから本採用（「" + mainLadder.name + "」★0で" + mainLadder.p0 + "%→★2で" + mainLadder.p2 + "%）", why: "主スキル「" + mainLadder.name + "」の発動率が★0では" + mainLadder.p0 + "%と低く、肝心な場面で発動しないことが多くなります。★2で" + mainLadder.p2 + "%まで上がるため、そこを本採用の目安にしています。" });
-            take.push({ state: "info", text: "それまでは控えで試用程度に", why: "発動率が低い間は前衛の主力に据えず、控えから入場して様子を見る程度が安全です。★2まで引けたら本採用に切り替えてください。" });
+            take.push({ state: "info", text: "それまでは控えで試用程度に", why: "発動率が低い間は前衛の主力に据えず、控えから入場して様子を見る程度が安全です。★2まで引けたら本採用に切り替え、最低ライン到達後は次の段階のキャラを優先してください。完凸は後回しで大丈夫です。" });
           } else if (mainLadder) {
             take.push({ state: "clear", text: "引けたらそのまま入れて大丈夫です（「" + mainLadder.name + "」★0で" + mainLadder.p0 + "%）", why: "主スキル「" + mainLadder.name + "」は★0でも発動率" + mainLadder.p0 + "%あり、無凸のままでも役割を果たせます。そのため引けたらすぐ入れて大丈夫です。" });
-            take.push({ state: "info", text: "完凸（" + mainLadder.p4 + "%）まで待つ必要はありません", why: "完凸で発動率は" + mainLadder.p4 + "%まで上がりますが、そこまで待つ間に部隊を強くする機会を逃します。まず入れて使いながら凸を重ねる方が効率的です。" });
+            take.push({ state: "info", text: "完凸（" + mainLadder.p4 + "%）まで待つ必要はありません", why: "完凸で発動率は" + mainLadder.p4 + "%まで上がりますが、そこまで待つ間に部隊を強くする機会を逃します。最低ライン到達後は次の段階のキャラを優先し、完凸は余裕が出てから戻って狙う方が効率的です。" });
           } else {
             take.push({ state: "clear", text: "★0で引けたらそのまま入れて大丈夫です", why: "発動率が凸数で大きく変わる主スキルがないため、無凸でも役割を果たせます。引けたらすぐ入れて大丈夫です。" });
-            take.push({ state: "info", text: "完凸まで待つ必要はありません", why: "完凸を待つ間に部隊を強くする機会を逃します。まず入れて使いながら凸を重ねる方が効率的です。" });
+            take.push({ state: "info", text: "完凸まで待つ必要はありません", why: "完凸を待つ間に部隊を強くする機会を逃します。最低ライン到達後は次の段階のキャラを優先し、完凸は後回しで大丈夫です。" });
           }
           if (sw.step > 1) take.push({ state: "info", text: "前段階の「次へ進む条件」を満たしてからにしてください", why: "交換案は段階ごとに評価しています。前段階のキャラが育っていない状態で次を入れると、評価通りの強さにならず部隊が不安定になります。" });
           var next = [];
@@ -8627,14 +8655,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             next.push({ state: "info", text: "次は全員の完凸・専用メモリー完凸・装備最強へ", why: "最終形態は全員完凸・専用メモリー完凸・装備最強を前提に評価しています。編成が揃ったら、その前提に近づける育成へ進んでください。" });
           } else {
             if (owned && curLv >= targetLv) {
-              next.push({ state: "clear", text: name + " Lv" + curLv + "で節目到達済み：次へ進んで大丈夫です", why: name + "はLv" + curLv + "で、スキル解放の節目Lv" + targetLv + "に既に届いています。そのため次の段階へ進んで大丈夫です。" });
+              next.push({ state: "clear", text: name + " Lv" + curLv + "で節目到達済み：次へ進んで大丈夫です", why: name + "はLv" + curLv + "で、最低ラインの節目Lv" + targetLv + "に既に届いています。ここで完凸・Lv200まで上げ切るより、次の段階のキャラを取る・育てる方を優先してください。最終形態に残る枠なので、後で戻って育てる価値はあります。" });
             } else {
-              next.push({ state: "short", text: name + "をLv" + targetLv + "まで育てる", why: name + "の大事なスキルはLv" + targetLv + "で解放されます。解放前に次の段階へ進むと、まだ役割を果たせない状態で部隊が変わってしまいます。" });
+              next.push({ state: "short", text: name + "をLv" + targetLv + "まで育てる", why: name + "の大事なスキルはLv" + targetLv + "で解放されます。解放前に次の段階へ進むと、まだ役割を果たせない状態で部隊が変わってしまいます。まずLv" + targetLv + "まで上げ、到達したら完凸を待たず次の段階のキャラを優先してください。" });
               next.push({ state: "info", text: unlockText, why: "Lv76とLv101はSSRスキルの解放節目です。節目に届くまでは、そのスキルなしで戦うことになります。" });
             }
             if (mainLadder && mainLadder.p2 < mainLadder.p4) {
               next.push({ state: "info", text: "「" + mainLadder.name + "」は★2（" + mainLadder.p2 + "%）目安", why: "主スキル「" + mainLadder.name + "」の発動率は★0で" + mainLadder.p0 + "%、★2で" + mainLadder.p2 + "%です。★2を目安にすると、発動の安定感が大きく変わります。" });
-              next.push({ state: "clear", text: "完凸（" + mainLadder.p4 + "%）まで待たずに次へ進んで大丈夫です", why: "完凸で発動率は" + mainLadder.p4 + "%まで上がりますが、★2目安を満たせば役割は果たせます。完凸を待たずに次の段階へ進む方が、部隊全体の成長が早くなります。" });
+              next.push({ state: "clear", text: "完凸（" + mainLadder.p4 + "%）まで待たずに次へ進んで大丈夫です", why: "完凸で発動率は" + mainLadder.p4 + "%まで上がりますが、★2目安を満たせば役割は果たせます。完凸を待たず次の段階のキャラを優先する方が部隊全体の成長が早くなります。最終形態に残る枠なので、完凸は後で戻って狙う価値があります。" });
             }
           }
           function schedList(title, items) {
