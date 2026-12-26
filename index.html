@@ -482,6 +482,16 @@
       .combo-rank-name { font-weight: 900; font-size: 1.06em; color: var(--ink); }
       .combo-rank-meta { display: block; margin-top: 2px; font-size: .82rem; color: var(--ink-soft); }
       .combo-rank-why { margin: 8px 0 0; font-size: .88rem; line-height: 1.75; }
+      /* 取るタイミング／次へ進む条件は長文にせず箇条書き（平井さん 2026-12-26）:
+         見出し太字、項目は✓＝クリア／△＝不足が一目で分かる短文にする */
+      .diag-schedule { margin: 10px 0 0; font-size: .9rem; }
+      .diag-schedule-h { margin: 10px 0 0; font-weight: 900; color: var(--ink); }
+      .diag-schedule-h:first-child { margin-top: 0; }
+      .diag-schedule ul { margin: 4px 0 0; padding: 0; list-style: none; }
+      .diag-schedule li { position: relative; padding-left: 1.5em; margin-top: 3px; line-height: 1.6; }
+      .diag-schedule li::before { content: "・"; position: absolute; left: .25em; font-weight: 900; }
+      .diag-schedule li.is-clear::before { content: "✓"; left: 0; color: #2e7d46; }
+      .diag-schedule li.is-short::before { content: "△"; left: 0; color: #b3543f; }
       /* 交換案: 取った場合の理想6人並び（平井さん 2026-12-20） */
       .diag-swap-lineup { clear: both; margin-top: 12px; border-top: 1px dashed var(--card-edge); padding-top: 10px; }
       .diag-swap-lineup-h { font-size: .86rem; font-weight: 900; color: var(--ink); }
@@ -8436,14 +8446,13 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var cleared = lv >= targetLv && !starNeed;
             var text;
             if (cleared) {
-              text = "前提クリア：" + why + "の" + name + "はLv" + lv + "・" + recoStarLabel(stars) + "で足りています";
+              text = name + "（" + why + "）Lv" + lv + "・" + recoStarLabel(stars) + "で足りています";
             } else {
-              text = "入れる前に、" + why + "の" + name + "を"
+              text = name + "（" + why + "）を先に"
                 + (lv < targetLv ? "Lv" + targetLv + "まで" : "")
                 + (lv < targetLv && starNeed ? "・" : "")
                 + (starNeed ? "★2目安まで" : "")
-                + "育てておくのが前提です（今Lv" + lv + "・" + recoStarLabel(stars)
-                + "／部隊総戦力" + fmtNum(Math.round(totalPow)) + "万）";
+                + "（今Lv" + lv + "・" + recoStarLabel(stars) + "）";
             }
             out.push({ key: key, cleared: cleared, text: text,
               card: member.card || null, targetLv: targetLv, requiredStars: requiredStars });
@@ -8454,7 +8463,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var partner = bestOf(existing.filter(function (m) { return m.flags[flag]; }), true);
             if (partner) add(partner, 101, why);
             else out.push({ key: "missing:" + flag, cleared: false,
-              text: "連携相手の" + missingLabel + "が今の部隊にいないので、" + missingLabel + "を取る段階までは本採用を急がず、控えで試用程度にしてください" });
+              text: "連携相手の" + missingLabel + "が不在：取る段階までは控えで試用程度に" });
           }
           if (f.eater) addPartner("poison", "毒を撒く連携相手", "毒撒き役");
           if (f.dream) addPartner("sleep", "眠らせる連携相手", "眠らせ役");
@@ -8536,34 +8545,51 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             diagSwapPrereqs(prev, diag).forEach(function (p) { shownBefore[p.key] = 1; });
           });
           var fresh = prereqs.filter(function (p) { return !shownBefore[p.key]; });
-          var take = fresh.map(function (p) { return p.text; });
+          /* 箇条書き項目: state = clear（✓）/ short（△不足）/ info（・） */
+          var take = fresh.map(function (p) {
+            return { state: p.cleared ? "clear" : "short", text: p.text };
+          });
           if (!prereqs.length) {
-            take.push("既存部隊への影響は小さいので、" + diagDispName(sw.cur, diag.cands) + "とそのまま入れ替えて大丈夫です");
+            take.push({ state: "clear", text: "既存部隊への影響は小さいので、" + diagDispName(sw.cur, diag.cands) + "とそのまま入替で大丈夫です" });
           }
           if (owned) {
-            take.push(name + "は所持済み（Lv" + curLv + "・" + recoStarLabel(curStars) + "）なので、取るタイミングの待ちは不要です");
+            take.push({ state: "clear", text: name + "は所持済み（Lv" + curLv + "・" + recoStarLabel(curStars) + "）：待ちは不要です" });
           } else if (mainLadder && mainLadder.p0 < 50) {
-            take.push("「" + mainLadder.name + "」は★0で発動率" + mainLadder.p0 + "%と低めです。★2（" + mainLadder.p2 + "%）目安まで引いてから本採用がおすすめで、それまでは控えで試用程度にしてください");
+            take.push({ state: "short", text: name + "は★2目安まで引いてから本採用（「" + mainLadder.name + "」★0で" + mainLadder.p0 + "%→★2で" + mainLadder.p2 + "%）" });
+            take.push({ state: "info", text: "それまでは控えで試用程度に" });
           } else if (mainLadder) {
-            take.push("★0でも「" + mainLadder.name + "」発動率" + mainLadder.p0 + "%あるので、引けたらそのまま入れて大丈夫です（完凸" + mainLadder.p4 + "%まで待つ必要はありません）");
+            take.push({ state: "clear", text: "引けたらそのまま入れて大丈夫です（「" + mainLadder.name + "」★0で" + mainLadder.p0 + "%）" });
+            take.push({ state: "info", text: "完凸（" + mainLadder.p4 + "%）まで待つ必要はありません" });
           } else {
-            take.push("★0で引けたらそのまま入れて大丈夫です。完凸まで待つ必要はありません");
+            take.push({ state: "clear", text: "★0で引けたらそのまま入れて大丈夫です" });
+            take.push({ state: "info", text: "完凸まで待つ必要はありません" });
           }
-          if (sw.step > 1) take.push("ただし前段階のキャラが下の「次へ進む条件」を満たしてからにしてください");
+          if (sw.step > 1) take.push({ state: "info", text: "前段階の「次へ進む条件」を満たしてからにしてください" });
           var next = [];
           if (isLast) {
-            next.push("これが最後の段階です。次は" + name + "含め全員の完凸・キャラ専用メモリー完凸・装備最強へ進んでください");
+            next.push({ state: "info", text: "これが最後の段階です" });
+            next.push({ state: "info", text: "次は全員の完凸・専用メモリー完凸・装備最強へ" });
           } else {
-            if (owned && curLv >= targetLv) next.push(name + "はLv" + curLv + "で節目到達済み。次の段階へ進んで大丈夫です");
-            else next.push(name + "をLv" + targetLv + "まで育てるまでは、次の段階へ進まないでください（" + unlockText + "）");
+            if (owned && curLv >= targetLv) {
+              next.push({ state: "clear", text: name + " Lv" + curLv + "で節目到達済み：次へ進んで大丈夫です" });
+            } else {
+              next.push({ state: "short", text: name + "をLv" + targetLv + "まで育てる" });
+              next.push({ state: "info", text: unlockText });
+            }
             if (mainLadder && mainLadder.p2 < mainLadder.p4) {
-              next.push("「" + mainLadder.name + "」は★2で発動率" + mainLadder.p2 + "%が目安です。完凸（" + mainLadder.p4 + "%）まで待たずに次へ進んで大丈夫です");
+              next.push({ state: "info", text: "「" + mainLadder.name + "」は★2（" + mainLadder.p2 + "%）目安" });
+              next.push({ state: "clear", text: "完凸（" + mainLadder.p4 + "%）まで待たずに次へ進んで大丈夫です" });
             }
           }
-          return '<p class="combo-rank-why"><strong class="diag-key">取るタイミング：</strong>'
-            + diagNumHtml(take.join("。") + "。")
-            + '<br><strong class="diag-key">次へ進む条件：</strong>'
-            + diagNumHtml(next.join("。") + "。") + '</p>';
+          function schedList(title, items) {
+            return '<p class="diag-schedule-h"><strong class="diag-key">' + title + '</strong></p><ul>'
+              + items.map(function (it) {
+                  return '<li class="is-' + it.state + '">' + diagNumHtml(it.text) + '</li>';
+                }).join("") + '</ul>';
+          }
+          return '<div class="diag-schedule">'
+            + schedList("取るタイミング", take)
+            + schedList("次へ進む条件", next) + '</div>';
         }
         /* 交換案カードの下に出す「この段階の部隊」（平井さん 2026-12-20／最低ライン方式
            2026-12-26）: アイコン帯は完凸Lv200想定ではなく、今とこの段階の最低ライン
