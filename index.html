@@ -9416,7 +9416,11 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<p class="ace-empty" style="margin:0">登録済みの所持カード' + rec.ownedCount + '枚を、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。<strong class="diag-key">闘技場・謎の遺跡</strong>は第1部隊から全部隊で臨む前提です。'
             + (squads.length >= 5 ? "第5部隊以降の登録があるため、それも含めて推奨しています。" : "")
             + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて全部隊分を推奨できるようになります。" : "")
-            + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
+            + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>'
+            + (squads.length < 5
+              ? '<p class="ace-empty" style="margin:8px 0 0"><strong class="diag-key">所持キャラを増やすなら：</strong>第5部隊以降のスクショも登録すると、所持キャラが増えて、第1〜第4部隊の編成をより正確に行えます。</p>'
+                + '<p style="margin:8px 0 0"><button class="btn-sub" type="button" data-diag-detail-upload="1">🙋 自分の部隊をアップロード</button></p>'
+              : "");
           html += rec.squads.map(function (r) {
             var comp = { chars: r.members.map(function (c) { return c.ch; }) };
             /* 最初は部隊見出しと6人アイコンだけ。並び順から以下はアコーディオンでデフォルト非表示（平井さん 2026-12-19） */
