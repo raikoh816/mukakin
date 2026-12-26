@@ -492,6 +492,8 @@
       .diag-schedule li::before { content: "・"; position: absolute; left: .25em; font-weight: 900; }
       .diag-schedule li.is-clear::before { content: "✓"; left: 0; color: #2e7d46; }
       .diag-schedule li.is-short::before { content: "△"; left: 0; color: #b3543f; }
+      .diag-info-btn { cursor: pointer; font: inherit; font-size: .82rem; line-height: 1; padding: 2px 4px; margin-left: 6px;
+        border: none; background: none; color: #a87b12; vertical-align: baseline; }
       /* 交換案: 取った場合の理想6人並び（平井さん 2026-12-20） */
       .diag-swap-lineup { clear: both; margin-top: 12px; border-top: 1px dashed var(--card-edge); padding-top: 10px; }
       .diag-swap-lineup-h { font-size: .86rem; font-weight: 900; color: var(--ink); }
@@ -2078,7 +2080,7 @@
 
       <div class="modal-overlay" id="diagSummaryModal" aria-hidden="true">
         <div class="modal-card">
-          <h3>一言概要</h3>
+          <h3 id="diagSummaryTitle">一言概要</h3>
           <div class="diag-summary-modal-body" id="diagSummaryBody"></div>
           <div class="modal-actions">
             <button class="btn-sub" id="btnDiagSummaryClose" type="button">閉じる</button>
@@ -4851,6 +4853,14 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         }
         /* 一言概要ポップアップ: 内容は描画時に預けて、ボタン押下でタブ外モーダルへ出す */
         var diagSummaryStore = {}, diagSummarySeq = 0;
+        /* 箇条書き各項目のⓘ理由ポップアップも同じモーダルを流用（平井さん 2026-12-26） */
+        var diagInfoStore = {}, diagInfoSeq = 0;
+        function diagInfoBtnHtml(title, whyHtml) {
+          var id = "di" + (++diagInfoSeq);
+          diagInfoStore[id] = { title: title, html: whyHtml };
+          return ' <button type="button" class="diag-info-btn" data-diag-info="' + id
+            + '" aria-label="理由を見る">ⓘ</button>';
+        }
         function diagLineupHeadHtml(summaryInnerHtml) {
           var id = "ds" + (++diagSummarySeq);
           diagSummaryStore[id] = summaryInnerHtml;
@@ -4862,10 +4872,19 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           var body = document.getElementById("diagSummaryBody");
           if (!modal || !body) return;
           function close() { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); }
+          var titleEl = document.getElementById("diagSummaryTitle");
           document.addEventListener("click", function (ev) {
-            var btn = ev.target.closest ? ev.target.closest("[data-diag-summary]") : null;
-            if (!btn) return;
-            body.innerHTML = diagSummaryStore[btn.getAttribute("data-diag-summary")] || "";
+            if (!ev.target.closest) return;
+            var btn = ev.target.closest("[data-diag-summary]");
+            var infoBtn = ev.target.closest("[data-diag-info]");
+            if (btn) {
+              if (titleEl) titleEl.textContent = "一言概要";
+              body.innerHTML = diagSummaryStore[btn.getAttribute("data-diag-summary")] || "";
+            } else if (infoBtn) {
+              var info = diagInfoStore[infoBtn.getAttribute("data-diag-info")] || {};
+              if (titleEl) titleEl.textContent = info.title || "理由";
+              body.innerHTML = info.html || "";
+            } else return;
             modal.classList.add("open");
             modal.setAttribute("aria-hidden", "false");
           });
@@ -8454,7 +8473,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + (starNeed ? "★2目安まで" : "")
                 + "（今Lv" + lv + "・" + recoStarLabel(stars) + "）";
             }
-            out.push({ key: key, cleared: cleared, text: text,
+            var whyText = cleared
+              ? why + "として必要な目安（Lv" + targetLv + (requiredStars ? "・★2" : "") + "）を満たしています。今の" + name + "（Lv" + lv + "・" + recoStarLabel(stars) + "）なら、入れる前に追加で育てる必要はありません。"
+              : why + "の" + name + "が目安（Lv" + targetLv + (requiredStars ? "・★2" : "") + "）に届いていないため、先に育ててから入れる方が連携・守りが安定します。今Lv" + lv + "・" + recoStarLabel(stars)
+                + (lv < targetLv ? "、あとLv+" + (targetLv - lv) : "")
+                + (starNeed ? "、あと★+" + (requiredStars - stars) : "") + "です。";
+            out.push({ key: key, cleared: cleared, text: text, why: whyText,
               card: member.card || null, targetLv: targetLv, requiredStars: requiredStars });
           }
           /* 連携：回収役には撒く役、撒く役には回収役がキーポイント。
@@ -8463,7 +8487,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var partner = bestOf(existing.filter(function (m) { return m.flags[flag]; }), true);
             if (partner) add(partner, 101, why);
             else out.push({ key: "missing:" + flag, cleared: false,
-              text: "連携相手の" + missingLabel + "が不在：取る段階までは控えで試用程度に" });
+              text: "連携相手の" + missingLabel + "が不在：取る段階までは控えで試用程度に",
+              why: "連携相手の" + missingLabel + "がいないとスキルが噛み合わず、本採用しても評価通りの強さが出にくくなります。" + missingLabel + "を取る段階までは、控えで試す程度にしておくのが安全です。" });
           }
           if (f.eater) addPartner("poison", "毒を撒く連携相手", "毒撒き役");
           if (f.dream) addPartner("sleep", "眠らせる連携相手", "眠らせ役");
@@ -8547,44 +8572,46 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var fresh = prereqs.filter(function (p) { return !shownBefore[p.key]; });
           /* 箇条書き項目: state = clear（✓）/ short（△不足）/ info（・） */
           var take = fresh.map(function (p) {
-            return { state: p.cleared ? "clear" : "short", text: p.text };
+            return { state: p.cleared ? "clear" : "short", text: p.text, why: p.why || "" };
           });
           if (!prereqs.length) {
-            take.push({ state: "clear", text: "既存部隊への影響は小さいので、" + diagDispName(sw.cur, diag.cands) + "とそのまま入替で大丈夫です" });
+            take.push({ state: "clear", text: "既存部隊への影響は小さいので、" + diagDispName(sw.cur, diag.cands) + "とそのまま入替で大丈夫です", why: "連携相手や守る構成など、既存部隊側を先に育てないと噛み合わない要素がありません。そのため、入れる前の前提育成なしで入れ替えて大丈夫です。" });
           }
           if (owned) {
-            take.push({ state: "clear", text: name + "は所持済み（Lv" + curLv + "・" + recoStarLabel(curStars) + "）：待ちは不要です" });
+            take.push({ state: "clear", text: name + "は所持済み（Lv" + curLv + "・" + recoStarLabel(curStars) + "）：待ちは不要です", why: name + "は既に所持しているため、ガチャで引くまで待つ必要がありません。育成の目安は下の「次へ進む条件」で確認してください。" });
           } else if (mainLadder && mainLadder.p0 < 50) {
-            take.push({ state: "short", text: name + "は★2目安まで引いてから本採用（「" + mainLadder.name + "」★0で" + mainLadder.p0 + "%→★2で" + mainLadder.p2 + "%）" });
-            take.push({ state: "info", text: "それまでは控えで試用程度に" });
+            take.push({ state: "short", text: name + "は★2目安まで引いてから本採用（「" + mainLadder.name + "」★0で" + mainLadder.p0 + "%→★2で" + mainLadder.p2 + "%）", why: "主スキル「" + mainLadder.name + "」の発動率が★0では" + mainLadder.p0 + "%と低く、肝心な場面で発動しないことが多くなります。★2で" + mainLadder.p2 + "%まで上がるため、そこを本採用の目安にしています。" });
+            take.push({ state: "info", text: "それまでは控えで試用程度に", why: "発動率が低い間は前衛の主力に据えず、控えから入場して様子を見る程度が安全です。★2まで引けたら本採用に切り替えてください。" });
           } else if (mainLadder) {
-            take.push({ state: "clear", text: "引けたらそのまま入れて大丈夫です（「" + mainLadder.name + "」★0で" + mainLadder.p0 + "%）" });
-            take.push({ state: "info", text: "完凸（" + mainLadder.p4 + "%）まで待つ必要はありません" });
+            take.push({ state: "clear", text: "引けたらそのまま入れて大丈夫です（「" + mainLadder.name + "」★0で" + mainLadder.p0 + "%）", why: "主スキル「" + mainLadder.name + "」は★0でも発動率" + mainLadder.p0 + "%あり、無凸のままでも役割を果たせます。そのため引けたらすぐ入れて大丈夫です。" });
+            take.push({ state: "info", text: "完凸（" + mainLadder.p4 + "%）まで待つ必要はありません", why: "完凸で発動率は" + mainLadder.p4 + "%まで上がりますが、そこまで待つ間に部隊を強くする機会を逃します。まず入れて使いながら凸を重ねる方が効率的です。" });
           } else {
-            take.push({ state: "clear", text: "★0で引けたらそのまま入れて大丈夫です" });
-            take.push({ state: "info", text: "完凸まで待つ必要はありません" });
+            take.push({ state: "clear", text: "★0で引けたらそのまま入れて大丈夫です", why: "発動率が凸数で大きく変わる主スキルがないため、無凸でも役割を果たせます。引けたらすぐ入れて大丈夫です。" });
+            take.push({ state: "info", text: "完凸まで待つ必要はありません", why: "完凸を待つ間に部隊を強くする機会を逃します。まず入れて使いながら凸を重ねる方が効率的です。" });
           }
-          if (sw.step > 1) take.push({ state: "info", text: "前段階の「次へ進む条件」を満たしてからにしてください" });
+          if (sw.step > 1) take.push({ state: "info", text: "前段階の「次へ進む条件」を満たしてからにしてください", why: "交換案は段階ごとに評価しています。前段階のキャラが育っていない状態で次を入れると、評価通りの強さにならず部隊が不安定になります。" });
           var next = [];
           if (isLast) {
-            next.push({ state: "info", text: "これが最後の段階です" });
-            next.push({ state: "info", text: "次は全員の完凸・専用メモリー完凸・装備最強へ" });
+            next.push({ state: "info", text: "これが最後の段階です", why: "この段階で最終形態の6人が揃います。これ以上の交換はなく、ここからは育成が中心になります。" });
+            next.push({ state: "info", text: "次は全員の完凸・専用メモリー完凸・装備最強へ", why: "最終形態は全員完凸・専用メモリー完凸・装備最強を前提に評価しています。編成が揃ったら、その前提に近づける育成へ進んでください。" });
           } else {
             if (owned && curLv >= targetLv) {
-              next.push({ state: "clear", text: name + " Lv" + curLv + "で節目到達済み：次へ進んで大丈夫です" });
+              next.push({ state: "clear", text: name + " Lv" + curLv + "で節目到達済み：次へ進んで大丈夫です", why: name + "はLv" + curLv + "で、スキル解放の節目Lv" + targetLv + "に既に届いています。そのため次の段階へ進んで大丈夫です。" });
             } else {
-              next.push({ state: "short", text: name + "をLv" + targetLv + "まで育てる" });
-              next.push({ state: "info", text: unlockText });
+              next.push({ state: "short", text: name + "をLv" + targetLv + "まで育てる", why: name + "の大事なスキルはLv" + targetLv + "で解放されます。解放前に次の段階へ進むと、まだ役割を果たせない状態で部隊が変わってしまいます。" });
+              next.push({ state: "info", text: unlockText, why: "Lv76とLv101はSSRスキルの解放節目です。節目に届くまでは、そのスキルなしで戦うことになります。" });
             }
             if (mainLadder && mainLadder.p2 < mainLadder.p4) {
-              next.push({ state: "info", text: "「" + mainLadder.name + "」は★2（" + mainLadder.p2 + "%）目安" });
-              next.push({ state: "clear", text: "完凸（" + mainLadder.p4 + "%）まで待たずに次へ進んで大丈夫です" });
+              next.push({ state: "info", text: "「" + mainLadder.name + "」は★2（" + mainLadder.p2 + "%）目安", why: "主スキル「" + mainLadder.name + "」の発動率は★0で" + mainLadder.p0 + "%、★2で" + mainLadder.p2 + "%です。★2を目安にすると、発動の安定感が大きく変わります。" });
+              next.push({ state: "clear", text: "完凸（" + mainLadder.p4 + "%）まで待たずに次へ進んで大丈夫です", why: "完凸で発動率は" + mainLadder.p4 + "%まで上がりますが、★2目安を満たせば役割は果たせます。完凸を待たずに次の段階へ進む方が、部隊全体の成長が早くなります。" });
             }
           }
           function schedList(title, items) {
             return '<p class="diag-schedule-h"><strong class="diag-key">' + title + '</strong></p><ul>'
               + items.map(function (it) {
-                  return '<li class="is-' + it.state + '">' + diagNumHtml(it.text) + '</li>';
+                  return '<li class="is-' + it.state + '">' + diagNumHtml(it.text)
+                    + (it.why ? diagInfoBtnHtml(title + "の理由", '<p>' + diagNumHtml(it.why) + '</p>') : "")
+                    + '</li>';
                 }).join("") + '</ul>';
           }
           return '<div class="diag-schedule">'
