@@ -4840,11 +4840,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             + (why ? '<span class="diag-point-why">' + diagTermHtml(why) + '</span>' : "") + '</li>';
         }
         /* 既存の強み・弱点は毎回ほぼ同じなのでデフォルト閉じ（平井さん 2026-12-26）。
-           見出しに件数を出し、中身が変わった時に気づけるようにする */
+           件数は毎回ほぼ同じでレイアウトを崩すため表示しない（平井さん 2026-12-26） */
         function diagPointsAccHtml(title, list) {
           return '<div class="diag-points-acc sub-acc closed">'
             + '<button type="button" class="sub-acc-head" aria-expanded="false">'
-            + '<span class="diag-sec-h diag-points-title">' + title + '（' + list.length + '件）</span>'
+            + '<span class="diag-sec-h diag-points-title">' + title + '</span>'
             + '<span class="acc-mark">▾ 開く</span></button>'
             + '<div class="sub-acc-body"><ul class="diag-points">'
             + list.map(diagPointHtml).join("") + '</ul></div></div>';
