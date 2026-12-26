@@ -8895,9 +8895,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               if (cleared) {
                 minLines = '<span class="is-clear">✓クリア</span>';
               } else if (isNew) {
-                minLines = '<span class="is-short">未所持</span><br>あと入手'
-                  + (minLv ? '<br>Lv' + minLv : '')
-                  + (minStars ? '・★' + minStars : '');
+                minLines = '<span class="is-short">未所持</span><br>入手'
+                  + (minLv ? ' Lv1→' + minLv : '')
+                  + (minStars ? '<br>★0→' + minStars : '');
               } else {
                 var shortParts = [];
                 if (lvShort) shortParts.push('Lv+' + lvShort);
