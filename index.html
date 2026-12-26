@@ -515,6 +515,10 @@
       .diag-card-popover.open { display: block; }
       .diag-card-popover .diag-card-pop-name { font-weight: 900; }
       .diag-card-popover .diag-card-pop-meta { color: #7a5c2e; font-weight: 700; font-size: .8rem; }
+      .diag-card-popover.is-grow { max-width: min(340px, calc(100vw - 24px)); max-height: 62vh; overflow-y: auto;
+        pointer-events: auto; padding: 12px 14px; line-height: 1.6; }
+      .diag-card-popover .diag-grow-pop-why { margin-top: 6px; }
+      .diag-card-popover .diag-grow-pop-why p { margin: 0; }
       .diag-swap-lineup .ace-thumb.is-new .ace-thumb-frame { outline: 2.5px solid #d9a441; outline-offset: 1px; box-shadow: 0 0 0 4px rgba(217,164,65,.22); }
       .diag-swap-lineup .ace-thumb.is-new .ace-thumb-power { color: #a87b12; }
       .diag-swap-lineup .ace-thumb.is-owned .ace-thumb-power { color: var(--ink-soft); }
@@ -700,6 +704,18 @@
         .diag-grow-badge { color: #e9c46a; }
         .diag-grow-badge.is-out { border-color: #ff8a7a; color: #ff8a7a; }
       }
+      /* 次に育てるキャラは3行カード（平井さん 2026-12-26）:
+         名前／肩書き／残る・外れるバッジ+ⓘだけ常時表示し、説明・SSR情報は
+         ⓘの小ポップアップへ。アイコン高さは3行に合わせる */
+      .diag-grow-item { display: flex; gap: 12px; align-items: stretch; padding: 10px 12px; }
+      .diag-grow-item .diag-grow-icon { float: none; flex: 0 0 auto; width: 60px; height: auto; min-height: 76px; margin: 0; align-self: stretch; }
+      .diag-grow-lines { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+      .diag-grow-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+      .diag-grow-line-name { font-weight: 900; font-size: 1.06rem; color: var(--ink); }
+      .diag-grow-line-title { font-size: .94rem; font-weight: 700; color: var(--ink-soft); }
+      .diag-grow-line-badge { display: flex; align-items: center; }
+      .diag-grow-line-badge .diag-grow-badge { margin-left: 0; }
+      .diag-grow-line-badge .diag-info-btn { font-size: 1rem; padding: 2px 6px; }
       .diag-best-grow { margin: 6px 0 0; padding-left: 1.4em; font-size: .92rem; line-height: 1.75; }
       .diag-best-grow li { margin-top: 4px; }
       /* 診断結果アコーディオン（平井さん 2026-12-19）: 診断は長いので、
@@ -4879,6 +4895,14 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           return ' <button type="button" class="diag-info-btn" data-diag-info="' + id
             + '" aria-label="理由を見る">ⓘ</button>';
         }
+        /* 次に育てるキャラのⓘ: 閉じるボタンなしの小ポップアップ（外タップで消える） */
+        var diagGrowInfoStore = {}, diagGrowInfoSeq = 0;
+        function diagGrowInfoBtnHtml(name, meta, whyHtml) {
+          var id = "dg" + (++diagGrowInfoSeq);
+          diagGrowInfoStore[id] = { name: name, meta: meta, html: whyHtml };
+          return '<button type="button" class="diag-info-btn" data-diag-grow-info="' + id
+            + '" aria-label="説明を見る">ⓘ</button>';
+        }
         /* 編成タイプ・属性・既存との違いは箇条書きで短く（平井さん 2026-12-26）。
            長い解説はⓘポップアップへ回し、縦幅を短くする */
         function diagMetaBulletsHtml(type, comp, diffItems) {
@@ -4940,7 +4964,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           var pop = document.getElementById("diagCardPopover");
           if (!pop) return;
           var openFor = null;
-          function hide() { pop.classList.remove("open"); pop.setAttribute("aria-hidden", "true"); openFor = null; }
+          function hide() { pop.classList.remove("open"); pop.classList.remove("is-grow"); pop.setAttribute("aria-hidden", "true"); openFor = null; }
           function show(el) {
             var name = el.getAttribute("data-diag-card-name") || "";
             var attr = el.getAttribute("data-diag-card-attr") || "";
@@ -4958,8 +4982,28 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             pop.style.left = left + "px";
             pop.style.top = top + "px";
           }
+          function showGrow(el) {
+            var info = diagGrowInfoStore[el.getAttribute("data-diag-grow-info")] || {};
+            pop.innerHTML = '<div class="diag-card-pop-name">' + escHtml(info.name || "") + '</div>'
+              + '<div class="diag-card-pop-meta">' + escHtml(info.meta || "") + '</div>'
+              + '<div class="diag-grow-pop-why">' + (info.html || "") + '</div>';
+            pop.classList.add("is-grow");
+            pop.classList.add("open");
+            pop.setAttribute("aria-hidden", "false");
+            pop.scrollTop = 0;
+            openFor = el;
+            var r = el.getBoundingClientRect();
+            var pw = pop.offsetWidth, ph = pop.offsetHeight;
+            var left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left + r.width / 2 - pw / 2));
+            var top = r.bottom + 8;
+            if (top + ph > window.innerHeight - 12) top = Math.max(12, r.top - ph - 8);
+            pop.style.left = left + "px";
+            pop.style.top = top + "px";
+          }
           document.addEventListener("click", function (ev) {
             if (!ev.target.closest) { hide(); return; }
+            var growBtn = ev.target.closest("[data-diag-grow-info]");
+            if (growBtn) { if (growBtn !== openFor) showGrow(growBtn); else hide(); return; }
             var el = ev.target.closest("[data-diag-card-name]");
             if (el && el !== openFor) show(el);
             else hide();
@@ -4971,7 +5015,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               if (el) { ev.preventDefault(); if (el !== openFor) show(el); else hide(); }
             }
           });
-          window.addEventListener("scroll", hide, true);
+          window.addEventListener("scroll", function (ev) { if (ev.target === pop) return; hide(); }, true);
           window.addEventListener("resize", hide);
         })();
         /* 全ポップアップ共通: Escで閉じる（外側タップは各モーダル実装済み） */
@@ -9027,21 +9071,27 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
           return list.map(function (g, i) {
             var c = g.cand;
-            var badge = "";
-            if (remainKeys) {
-              badge = remainKeys[c.card || c.name]
+            var badge = remainKeys
+              ? (remainKeys[c.card || c.name]
                 ? '<span class="diag-grow-badge">理想部隊に残る</span>'
-                : '<span class="diag-grow-badge is-out">理想では外れる</span>';
-            }
+                : '<span class="diag-grow-badge is-out">理想では外れる</span>')
+              : '<span class="diag-grow-badge">今の部隊で育てる</span>';
             var reasons = (g.reasons && g.reasons.length)
               ? g.reasons
               : ["理想部隊に残る枠なので、Lvと戦力を底上げしてください"];
-            return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon")
-              + '<span class="combo-rank-head"><span class="combo-rank-no">' + (i + 1) + '</span>'
-              + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + '</span>' + badge
-              + '<span class="combo-rank-meta">' + (showPos ? (c.pos + 1) + '番目・' : '')
-              + escHtml(c.rarity + "・" + c.role) + '・' + fmtNum(Math.round(c.ch.power || 0)) + '万・Lv' + (c.ch.lv || 0) + '・' + recoStarLabel(c.stars) + '</span></span>'
-              + '<p class="combo-rank-why">' + diagNumHtml(reasons.join("。") + "。") + '</p></div>';
+            var titleM = String(c.name || "").match(/「[^」]*」/);
+            var baseName = c.base || String(c.name || "").replace(/「.*」$/, "");
+            var meta = (showPos ? (c.pos + 1) + '番目・' : '')
+              + c.rarity + "・" + c.attr + "・" + c.role + '・' + fmtNum(Math.round(c.ch.power || 0)) + '万・Lv' + (c.ch.lv || 0) + '・' + recoStarLabel(c.stars);
+            var infoBtn = diagGrowInfoBtnHtml(c.name, meta,
+              '<p>' + diagNumHtml(reasons.join("。") + "。") + '</p>');
+            return '<div class="combo-rank-item diag-grow-item">' + charIconHtml(c.card, "combo-rank-icon diag-grow-icon")
+              + '<div class="diag-grow-lines">'
+              + '<div class="diag-grow-line diag-grow-line-name"><span class="combo-rank-no">' + (i + 1) + '</span>'
+              + (attrIcon[c.attr] || "") + ' ' + escHtml(baseName) + '</div>'
+              + '<div class="diag-grow-line diag-grow-line-title">' + escHtml(titleM ? titleM[0] : (c.role || "")) + '</div>'
+              + '<div class="diag-grow-line diag-grow-line-badge">' + badge + infoBtn + '</div>'
+              + '</div></div>';
           }).join("");
         }
         function diagGrowSplitHtml(diag, currentList, allList, showPos, currentNote) {
