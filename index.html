@@ -9693,32 +9693,21 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         function diagBestHtml(squads) {
           var rec = diagBestRecommend(squads);
           /* リード文だけ常時表示し、続きの説明はⓘでデフォルト非表示（平井さん 2026-12-22） */
-          var html = '<h4 class="diag-sec-h">番外編：最強の推奨部隊</h4>'
-            + '<div class="diag-best-info-acc sub-acc closed">'
-            + '<button type="button" class="sub-acc-head" aria-expanded="false" aria-label="番外編の説明を開く">'
-            + '<span class="ace-empty" style="text-align:left">部隊を分けず、登録済みの所持カード' + rec.ownedCount + '枚を1部隊に寄せた場合の最強案です。</span>'
-            + '<span class="acc-mark acc-mark-info">ⓘ</span></button>'
-            + '<div class="sub-acc-body diag-best-info-body">'
-            + '<p class="ace-empty">タイプ別に出します（後半切り札型・属性カバー型も候補です）。最終形態がほぼ同じタイプは出さず、推奨順に並べます。各案の最初は完凸・Lv200前提の最終形態のアイコンだけです。開くと既存カードでの並びと説明、最後にもう一度最終形態の説明が見られます。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>'
-            + '</div></div>';
+          var bestWhy = '<p>タイプ別に出します（後半切り札型・属性カバー型も候補です）。最終形態がほぼ同じタイプは出さず、推奨順に並べます。各案の最初は完凸・Lv200前提の最終形態のアイコンだけです。開くと既存カードでの並びと説明、最後にもう一度最終形態の説明が見られます。未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
+          var html = '<h4 class="diag-sec-h">番外編：最強の推奨部隊' + diagInfoBtnHtml("番外編：最強の推奨部隊", bestWhy) + '</h4>'
+            + '<p class="ace-empty">部隊を分けず、登録済みの所持カード' + rec.ownedCount + '枚を1部隊に寄せた場合の最強案です。</p>';
           if (rec.axis && rec.axisOptions && rec.axisOptions.length) {
             html += '<div class="diag-best-axis">'
               + charIconHtml(rec.axis.card, "diag-best-axis-icon", cardPopAttrsFor(rec.axis))
               + '<div class="diag-best-axis-main">'
-              + '<label class="diag-best-axis-label" for="diagBestAxisSel">軸<span class="axis-note">所持SSRから選択</span></label>'
+              + '<label class="diag-best-axis-label" for="diagBestAxisSel">軸<span class="axis-note">所持SSRから選択</span>'
+              + diagInfoBtnHtml("軸について", '<p>軸は「この人を中心に編成を考える」という固定枠です。各タイプとも軸を入れて組み、最終形態でも軸は残ります（軸以外は、現在の戦力に引っ張られない完凸前提の評価で決まるため、今育っているキャラでも外れる場合があります）。初期値は今のエース（戦力最大）で、軸を変えると各タイプ・交換候補・理想部隊を計算し直します。</p>') + '</label>'
               + '<div class="diag-best-axis-selwrap"><select id="diagBestAxisSel">'
               + rec.axisOptions.map(function (c) {
                   return '<option value="' + escHtml(c.card) + '"' + (c.card === rec.axis.card ? " selected" : "") + '>'
                     + escHtml(diagDispName(c, rec.axisOptions)) + '（' + fmtNum(Math.round(c.ch.power || 0)) + '万）</option>';
                 }).join("")
-              + '</select></div></div></div>'
-              /* 軸の説明もⓘでデフォルト非表示（平井さん 2026-12-22） */
-              + '<div class="diag-best-info-acc diag-best-axis-info sub-acc closed">'
-              + '<button type="button" class="sub-acc-head" aria-expanded="false" aria-label="軸の説明を開く" style="justify-content:flex-end">'
-              + '<span class="acc-mark acc-mark-info">ⓘ</span></button>'
-              + '<div class="sub-acc-body diag-best-info-body">'
-              + '<p class="ace-empty">軸は「この人を中心に編成を考える」という固定枠です。各タイプとも軸を入れて組み、最終形態でも軸は残ります（軸以外は、現在の戦力に引っ張られない完凸前提の評価で決まるため、今育っているキャラでも外れる場合があります）。初期値は今のエース（戦力最大）で、軸を変えると各タイプ・交換候補・理想部隊を計算し直します。</p>'
-              + '</div></div>';
+              + '</select></div></div></div>';
           }
           if (!rec.proposals.length) {
             return html + '<p class="ace-empty">登録済みカードが足りないため、最強案は作れませんでした。「自分の部隊アップ」でチーム画面を送ると出せるようになります。</p>';
