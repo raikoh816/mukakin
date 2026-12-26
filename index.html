@@ -1512,7 +1512,7 @@
           <button type="button" class="rev-btn" id="revCalcBtn">この敵で逆引き計算する</button>
           <p class="rev-status" id="revStatus">敵の部隊を選ぶと計算します</p>
           <div id="revList"></div>
-          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。疲労度は0前提で、必要な敵疲労度を部隊分で出します。結果は短くまとめてギルチャ用にコピーできます。試合中に攻めて来られたり守りに入られた時に、どうするかをすぐ報告するためのものです。</p>
+          <p class="rev-note">※1 石橋の部隊分は、通常の部隊分と違う場合だけ表示します<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。疲労度は0前提で、必要な敵疲労度を部隊分で出します。結果は短くまとめてギルチャ用にコピーできます。試合中に攻めて来られたり守りに入られた時に、どうするかをすぐ報告するためのものです。</p>
         </div>
       </section>
 
@@ -1538,7 +1538,7 @@
           <button type="button" class="rev-btn" id="fwdCalcBtn">この部隊で順引き計算する</button>
           <p class="rev-status" id="fwdStatus">自ギルドの2,000万以上部隊を選ぶと計算します</p>
           <div id="fwdList"></div>
-          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は相手疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。結果はできるだけ分割せず、短くまとめてギルチャ用にコピーできます。試合中に攻め先や対応をすぐ報告するためのものです。</p>
+          <p class="rev-note">※1 石橋の部隊分は、通常の部隊分と違う場合だけ表示します<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は相手疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。結果はできるだけ分割せず、短くまとめてギルチャ用にコピーできます。試合中に攻め先や対応をすぐ報告するためのものです。</p>
         </div>
       </section>
 
@@ -1574,7 +1574,7 @@
               <div class="pred-logic" id="predLogic" style="margin-top:0"></div>
             </div>
           </div>
-          <p class="rev-note">※1 疲労した壁は回復・根性で粘るため</p>
+          <p class="rev-note">※1 石橋の部隊分は、通常の部隊分と違う場合だけ表示します</p>
         </div>
       </section>
 
@@ -2793,6 +2793,12 @@
         var predNoteEl = document.getElementById("predNote");
         var predSafeEl = document.getElementById("predSafe");
         var predNeedCache = {}; // matchup|side|ownFatigue|enemySquads -> winRate（※1の80%到達探索用）
+        /* ※1 石橋（平井さん 2026-12-26）: 通常の部隊分と同数なら出さず、違う時だけ理由付きで出す */
+        function safeNoteText(normalNeed, safeNeed, side) {
+          if (safeNeed === null || safeNeed === undefined || safeNeed >= 80) return "";
+          if (normalNeed !== null && normalNeed !== undefined && Number(normalNeed) === Number(safeNeed)) return "";
+          return "※1 " + (side === "defense" ? "味方" : "敵") + "に回復・根性スキルがあるため、石橋を叩くなら" + safeNeed + "部隊分";
+        }
         function predNeed80(a, b, an) {
           // ※1 石橋叩くなら○部隊分: 勝率80%以上になる敵疲労（部隊分）をsim二分探索。
           // 逆引き・順引きと同じ80%到達の考え方。探索は400回試行の目安で、結果はキャッシュする。
@@ -2979,7 +2985,9 @@
               document.getElementById("predReverse").textContent = "";
               if (predSafeEl) {
                 var need80 = predNeed80(a, b, an);
-                predSafeEl.textContent = need80 === null ? "" : "※1 石橋叩くなら" + need80 + "部隊分";
+                var normalNeed = (an.aceA < an.aceB && an.winRate < 50)
+                  ? Math.ceil(Math.max(0, (1 - an.aceA / an.aceRawB) * 100 - predFatigue) / 1.25) : 0;
+                predSafeEl.textContent = safeNoteText(normalNeed, need80, predSide);
               }
               if (an.aceA >= an.aceB) {
                 predResultEl.textContent = "予想: " + (an.winRate >= 70 ? "勝ち濃厚" : an.winRate >= 55 ? "勝ち寄り" : an.winRate > 45 ? "五分" : an.winRate > 30 ? "負け寄り" : "負け濃厚") + "\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
@@ -4034,8 +4042,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               needHtml = "敵疲労<b>" + (r.need * 1.25) + "%</b>で80%"
                 + (rest > 0 ? "<br>あと" + rest + "部隊分" : "<br>到達済み");
             }
-            var safeHtml = (r.need !== null && r.need < 80)
-              ? "<span class=\"safe-note\">※1 石橋叩くなら" + r.need + "部隊分</span>" : "";
+            var safeTxt = safeNoteText(r.need, r.need, job.side);
+            var safeHtml = safeTxt ? "<span class=\"safe-note\">" + safeTxt + "</span>" : "";
             return "<div class=\"rev-row\">" + head
               + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
               + "<div class=\"rev-need\">" + needHtml + safeHtml + "</div></div>";
@@ -4373,8 +4381,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         needHtml = (job.side === "defense" ? "敵疲労" : "相手疲労") + "<b>" + (r.need * 1.25) + "%</b>で80%<br>" + r.need + "部隊分";
         needTxt = " " + (job.side === "defense" ? "敵" : "") + r.need + "部隊→80%勝";
         }
-        var safeHtml = (r.need !== null && r.need < 80)
-        ? "<span class=\"safe-note\">※1 石橋叩くなら" + r.need + "部隊分</span>" : "";
+        var safeTxt = safeNoteText(r.need, r.need, job.side);
+        var safeHtml = safeTxt ? "<span class=\"safe-note\">" + safeTxt + "</span>" : "";
         html += "<div class=\"rev-row\">" + head
         + "<div class=\"rev-win\">" + r.win.toFixed(0) + "%</div>"
         + "<div class=\"rev-need\">" + needHtml + safeHtml + "</div></div>";
