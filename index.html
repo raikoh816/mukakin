@@ -9744,9 +9744,15 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           });
           if (shown.length > 1 && shown[0].score >= shown[1].score * 1.10) shown = shown.slice(0, 1);
           /* 型比較の文章は出さず、各案見出し横に既存部隊比＋%を出す（平井さん 2026-12-26）。
-             既存＝今見ている部隊を完凸・Lv200前提で評価し直し、推奨順の採点
-             （全タイプ平均）と同じ物差しで比べる */
-          var curSquadForDelta = squads[diagSquadIdx] || squads.slice().sort(function (a, b) { return (b.total || 0) - (a.total || 0); })[0];
+             既存＝一番強い部隊を完凸・Lv200前提で評価し直し、推奨順の採点
+             （全タイプ平均）と同じ物差しで比べる。最後に見た部隊を基準にすると
+             弱い部隊（第4部隊等）を見た後に番外編を開いた時、分母の評価点が
+             小さくなって +4253% のような異常値になるため、基準は最強部隊に固定する */
+          var curSquadIdxForDelta = 0;
+          squads.forEach(function (sq, i) {
+            if ((sq.total || 0) > (squads[curSquadIdxForDelta].total || 0)) curSquadIdxForDelta = i;
+          });
+          var curSquadForDelta = squads[curSquadIdxForDelta];
           var curScoreForDelta = null;
           if (curSquadForDelta && curSquadForDelta.chars && curSquadForDelta.chars.length) {
             var poolForDelta = recoPool(), poolByCardForDelta = {};
@@ -9782,14 +9788,15 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             }
           }
           /* 既存比の意味はⓘポップアップで説明（平井さん 2026-12-26） */
-          var deltaWhyHtml = '<p><strong class="diag-key">既存比</strong>は、今見ている部隊をそのまま全員完凸・Lv200まで育てた状態と、この案の最終形態（同じく全員完凸・Lv200前提）を、同じ物差しで評価して比べた差です。</p>'
+          var deltaWhyHtml = '<p><strong class="diag-key">既存比</strong>は、一番強い部隊（第' + (curSquadIdxForDelta + 1) + '部隊）をそのまま全員完凸・Lv200まで育てた状態と、この案の最終形態（同じく全員完凸・Lv200前提）を、同じ物差しで評価して比べた差です。</p>'
             + '<p>評価は戦力の数字そのものではなく、スキルの噛み合い・役割のカバー・属性の弱点補完などを点数化したもので、全タイプの平均で比べています。推奨順もこの評価の順です。</p>'
             + '<p>たとえば<strong class="diag-key">既存比 +75%</strong>なら、今の部隊を完凸まで育て切るより、この案の編成の方が評価で75%高い、という目安です。</p>'
             + '<p>両方とも完凸・Lv200前提で揃えた比較なので、今のLv・★のまますぐその分強くなる、という意味ではありません。育て切った時の編成としての伸びしろを見てください。</p>';
           html += shown.map(function (item, i) {
             var r = item.rec, diag = item.diag;
-            var deltaPct = curScoreForDelta == null ? null
-              : Math.round((item.score - curScoreForDelta) / Math.max(1, Math.abs(curScoreForDelta)) * 100);
+            /* 基準の評価点が小さすぎる時は%が暴れるので出さない */
+            var deltaPct = (curScoreForDelta == null || curScoreForDelta < 100) ? null
+              : Math.round((item.score - curScoreForDelta) / curScoreForDelta * 100);
             return '<div class="diag-all-squad"><h4>案' + (i + 1) + ' ' + escHtml(r.profile.label)
               + (deltaPct == null ? "" : '<span class="diag-best-delta">（既存比 ' + (deltaPct >= 0 ? "+" : "") + deltaPct + '%）</span>'
                 + diagInfoBtnHtml("既存比とは", deltaWhyHtml))
