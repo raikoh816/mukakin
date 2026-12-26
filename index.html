@@ -500,6 +500,13 @@
       .diag-ideal-stars { letter-spacing: 1px; font-size: .6rem; }
       .diag-ideal-stars .on { color: #d9a441; }
       .diag-ideal-stars .off { color: rgba(120, 84, 50, .35); }
+      /* この段階の部隊は最低ライン方式（平井さん 2026-12-26）:
+         帯＝最低ライン、下は今→最低ラインの不足だけを短く出す */
+      .diag-min-gap { font-size: .56rem; font-weight: 800; line-height: 1.4; color: var(--ink-soft); overflow-wrap: anywhere; }
+      .diag-min-gap .is-clear { color: #2e7d46; }
+      .diag-min-gap .is-short { color: #b3543f; }
+      .diag-min-clear { margin: 8px 0 0; font-size: .86rem; font-weight: 900; color: #2e7d46; }
+      .diag-min-warn { margin: 8px 0 0; font-size: .82rem; font-weight: 800; color: #b3543f; }
       .diag-swap-fight { margin: 8px 0 0; font-size: .84rem; line-height: 1.7; color: var(--ink-soft); }
       /* 交換候補を全部取った場合の理想部隊（平井さん 2026-12-20） */
       .diag-all-taken { border: 2px solid #d9a441; background: rgba(217,164,65,.07); }
@@ -8434,12 +8441,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             seen[key] = 1;
             var lv = member.ch.lv || 0;
             var stars = member.ch.stars == null ? 0 : member.ch.stars;
-            /* 相手の入場・オート系発動率が★0で低い場合は★2も前提に含める */
-            var starNeed = 0;
+            /* 相手の入場・オート系発動率が★0で低い場合は★2も前提に含める。
+               最低ライン表示用に、現在★が足りていても必要★そのものを保持する */
+            var requiredStars = 0;
             (member.info && member.info.skills ? member.info.skills : []).forEach(function (sk) {
               var mm = (sk.desc || "").match(/0凸(\d+)%／1凸(\d+)%／2凸(\d+)%/);
-              if (mm && +mm[1] < 50 && stars < 2) starNeed = 2;
+              if (mm && +mm[1] < 50) requiredStars = 2;
             });
+            var starNeed = stars < requiredStars ? requiredStars : 0;
             var name = diagDispName(member, diag.cands.concat(sw.trial || []));
             var cleared = lv >= targetLv && !starNeed;
             var text;
@@ -8453,7 +8462,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + "育てておくのが前提です（今Lv" + lv + "・" + recoStarLabel(stars)
                 + "／部隊総戦力" + fmtNum(Math.round(totalPow)) + "万）";
             }
-            out.push({ key: key, cleared: cleared, text: text });
+            out.push({ key: key, cleared: cleared, text: text,
+              card: member.card || null, targetLv: targetLv, requiredStars: requiredStars });
           }
           /* 連携：回収役には撒く役、撒く役には回収役がキーポイント。
              相手が今の部隊にいない場合は、影響小さい扱いにせずその旨を前提に書く */
@@ -8505,12 +8515,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }
           return out;
         }
-        function diagSwapScheduleHtml(sw, diag, isLast) {
-          var c = sw.cand;
-          var owned = !(sw.takenCards && sw.takenCards[c.card]);
-          var curLv = owned && sw.placed && sw.placed.ch ? (sw.placed.ch.lv || 0) : 0;
-          var curStars = owned && sw.placed && sw.placed.ch && sw.placed.ch.stars != null ? sw.placed.ch.stars : 0;
-          var name = diagDispName(c, diag.cands.concat([c]));
+        /* 交換候補そのものの最低ライン（次へ進む条件と共通）:
+           解放節目のLv（101優先、なければ76、どちらもなければ101）と、
+           主スキル発動率が★0で50%未満なら★2目安 */
+        function diagCandMinimum(c) {
           var unlocks = [], ladders = [];
           (c.info && c.info.skills ? c.info.skills : []).forEach(function (sk) {
             if (sk.unlock === 76 || sk.unlock === 101) unlocks.push(sk);
@@ -8519,8 +8527,21 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           });
           var entryLadder = ladders.filter(function (l) { return /^入場/.test(l.name); })[0] || null;
           var mainLadder = entryLadder || ladders[0] || null;
-          var targetLv = unlocks.some(function (sk) { return sk.unlock === 101; }) ? 101
-            : unlocks.length ? 76 : 101;
+          return {
+            unlocks: unlocks, mainLadder: mainLadder,
+            targetLv: unlocks.some(function (sk) { return sk.unlock === 101; }) ? 101
+              : unlocks.length ? 76 : 101,
+            requiredStars: (mainLadder && mainLadder.p0 < 50) ? 2 : 0
+          };
+        }
+        function diagSwapScheduleHtml(sw, diag, isLast) {
+          var c = sw.cand;
+          var owned = !(sw.takenCards && sw.takenCards[c.card]);
+          var curLv = owned && sw.placed && sw.placed.ch ? (sw.placed.ch.lv || 0) : 0;
+          var curStars = owned && sw.placed && sw.placed.ch && sw.placed.ch.stars != null ? sw.placed.ch.stars : 0;
+          var name = diagDispName(c, diag.cands.concat([c]));
+          var candMin = diagCandMinimum(c);
+          var unlocks = candMin.unlocks, mainLadder = candMin.mainLadder, targetLv = candMin.targetLv;
           var unlockText = unlocks.length
             ? unlocks.map(function (sk) { return "Lv" + sk.unlock + "で「" + sk.name + "」解放"; }).join("、")
             : "解放スキルの節目はLv101目安";
@@ -8561,15 +8582,36 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<br><strong class="diag-key">次へ進む条件：</strong>'
             + diagNumHtml(next.join("。") + "。") + '</p>';
         }
-        /* 交換案カードの下に出す「取った場合の理想6人並び」（平井さん 2026-12-20）。
-           理想部隊は最終形なので、既存キャラも新規と同じく完凸★4 Lv200の姿で出す
-           （平井さん 2026-12-22）。新規は金枠＋「新規」、既存は属性色枠＋「所持」で
-           区別し、所持キャラは現在Lv・★からLv200・完凸までの差分をバーと数字で出す。
-           想定戦力（完凸・Lv200前提の評価用数字）は実戦力と誤解されないよう出さない。 */
-        function diagSwapLineupHtml(sw) {
+        /* 交換案カードの下に出す「この段階の部隊」（平井さん 2026-12-20／最低ライン方式
+           2026-12-26）: アイコン帯は完凸Lv200想定ではなく、この段階の最低ライン
+           （前提条件・次へ進む条件の★・Lv。言及のない人は現在値＝そのままでクリア）。
+           下は現在→最低ラインの不足だけを短い単語とバーで出し、届いていれば
+           ✓クリア、全員クリアなら次へ進んでよいと出す。縦長にしない。
+           最終形の理想部隊（diagAllTakenHtml）は完凸想定のまま変えない。 */
+        function diagSwapLineupHtml(sw, diag, isLast) {
           var members = (sw.ideal && sw.ideal.length) ? sw.ideal : sw.trial;
+          var byCard = {}, blocked = false;
+          function raise(card, lv, stars) {
+            if (!card) return;
+            var cur = byCard[card] || { lv: 0, stars: 0 };
+            cur.lv = Math.max(cur.lv, lv || 0);
+            cur.stars = Math.max(cur.stars, stars || 0);
+            byCard[card] = cur;
+          }
+          /* この段階までに言及された前提（入れる前の育成）と、各段階の候補本人の
+             最低ラインを累積する。同じ前提は段階をまたいでも下がらない */
+          (diag && diag.swaps ? diag.swaps : [sw]).forEach(function (prev) {
+            if (prev.step > sw.step) return;
+            var cm = diagCandMinimum(prev.cand);
+            raise(prev.cand.card, cm.targetLv, cm.requiredStars);
+            diagSwapPrereqs(prev, diag).forEach(function (p) {
+              if (p.card) raise(p.card, p.targetLv, p.requiredStars);
+              else if (!p.cleared) blocked = true; /* 連携相手不在は全クリア扱いにしない */
+            });
+          });
           return diagLineupHtml(members, function (m) { return !!(m.card && sw.takenCards && sw.takenCards[m.card]); },
-            'この段階の部隊（全員完凸★4 Lv200想定・<span class="diag-swap-new-note">金枠＝新規</span>／属性色枠＝所持／前衛1〜4・控え5〜6）');
+            'この段階の部隊（帯＝最低ライン・下＝今との差／<span class="diag-swap-new-note">金枠＝新規</span>／属性色枠＝所持／前衛1〜4・控え5〜6）',
+            { byCard: byCard, blocked: blocked, isLast: !!isLast });
         }
         /* 「この段階の部隊」の下の説明（平井さん 2026-12-26）:
            並び順はアイコンを見れば分かるので文章では繰り返さず、その部隊の
@@ -8717,9 +8759,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }
           return parts.slice(0, 4).join("。") + "。";
         }
-        function diagLineupHtml(members, isNewFn, headingHtml) {
+        function diagLineupHtml(members, isNewFn, headingHtml, minInfo) {
           if (!members || !members.length) return "";
           var attrCls = { "闇": "attr-dark", "緑": "attr-green", "光": "attr-light" };
+          var minCleared = 0;
           var thumbs = members.map(function (m, idx) {
             var ch = m.ch || {};
             var isNew = isNewFn(m);
@@ -8730,7 +8773,40 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               for (var si = 0; si < 4; si++) pips += '<span class="' + (si < cur ? "on" : "off") + '">★</span>';
               return '<span class="diag-ideal-stars">' + pips + '</span>';
             }
-            if (isNew) {
+            if (minInfo) {
+              /* 最低ライン方式: 帯＝最低ライン（言及なしは現在値）、
+                 下は不足だけを短く。未所持は入手も不足に入れる */
+              var req = (m.card && minInfo.byCard[m.card]) || null;
+              var nowLv = isNew ? 0 : Math.max(0, ch.lv || 0);
+              var nowStars = isNew ? 0 : Math.max(0, Math.min(4, ch.stars == null ? 0 : ch.stars));
+              var minLv = req ? req.lv : nowLv;
+              var minStars = req ? req.stars : nowStars;
+              meta = "★" + minStars + ' <span class="ace-thumb-lv">Lv' + minLv + '</span>';
+              var lvShort = Math.max(0, minLv - nowLv);
+              var starShort = Math.max(0, minStars - nowStars);
+              var cleared = !isNew && !lvShort && !starShort;
+              if (cleared) minCleared++;
+              var lvRatio = minLv > 0 ? Math.min(1, nowLv / minLv) : 1;
+              var starRatio = minStars > 0 ? Math.min(1, nowStars / minStars) : 1;
+              var minPct = cleared ? 100 : Math.round((lvRatio + starRatio) / 2 * 100);
+              var minLines;
+              if (cleared) {
+                minLines = '<span class="is-clear">✓クリア</span>';
+              } else if (isNew) {
+                minLines = '<span class="is-short">未所持</span><br>あと入手'
+                  + (minLv ? '<br>Lv' + minLv : '')
+                  + (minStars ? '・★' + minStars : '');
+              } else {
+                var shortParts = [];
+                if (lvShort) shortParts.push('Lv+' + lvShort);
+                if (starShort) shortParts.push('★+' + starShort);
+                minLines = '今 Lv' + nowLv + '・★' + nowStars
+                  + '<br><span class="is-short">あと ' + shortParts.join('・') + '</span>';
+              }
+              gapHtml = '<div class="diag-ideal-bar"><div class="diag-ideal-bar-fill'
+                + (isNew ? ' is-new' : '') + '" style="width:' + minPct + '%"></div></div>'
+                + '<div class="diag-min-gap">' + minLines + '</div>';
+            } else if (isNew) {
               gapHtml = '<div class="diag-ideal-bar"><div class="diag-ideal-bar-fill is-new" style="width:100%"></div></div>'
                 + '<div class="diag-ideal-gap">完凸前提<br>' + starPips(4) + '</div>';
             } else if (ch.lv || ch.stars != null) {
@@ -8754,15 +8830,26 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + (m.card ? charIconHtml(m.card, "ace-thumb-icon") : '<span class="ace-thumb-empty">?</span>')
               + '<span class="ace-thumb-stars">' + meta + '</span>'
               + '</div>'
-              + '<div class="ace-thumb-power">' + (isNew ? "新規" : "所持") + '</div>'
+              + '<div class="ace-thumb-power">' + (isNew ? "新規" : "所持")
+              + (minInfo ? '・' + (idx + 1) + (idx >= 4 ? '控え' : '') : '') + '</div>'
               + '<div class="ace-thumb-name">' + escHtml(diagDispName(m, members)) + '</div>'
               + gapHtml
-              + '<div class="ace-thumb-pos">' + (idx + 1) + (idx >= 4 ? "・控え" : "") + '</div>'
+              + (minInfo ? '' : '<div class="ace-thumb-pos">' + (idx + 1) + (idx >= 4 ? "・控え" : "") + '</div>')
               + '</div>';
           }).join("");
+          var minBanner = "";
+          if (minInfo) {
+            if (minCleared === members.length && !minInfo.blocked) {
+              minBanner = '<p class="diag-min-clear">✓ 全員クリア：'
+                + (minInfo.isLast ? '完凸・メモリー・装備へ進んで大丈夫です' : '次へ進んで大丈夫です') + '</p>';
+            } else if (minInfo.blocked) {
+              minBanner = '<p class="diag-min-warn">連携相手が不足しています（上の前提を確認）</p>';
+            }
+          }
           return '<div class="diag-swap-lineup">'
             + '<div class="diag-swap-lineup-h">' + headingHtml + '</div>'
             + '<div class="ace-thumbs">' + thumbs + '</div>'
+            + minBanner
             + '<p class="diag-swap-fight">' + diagTermHtml(diagLineupFightText(members)) + '</p></div>';
         }
         /* 育成順の2分割表示（平井さん 2026-12-21）:
@@ -9264,7 +9351,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
                 + diagSwapScheduleHtml(sw, diag, i === diag.swaps.length - 1)
-                + diagSwapLineupHtml(sw) + '</div>';
+                + diagSwapLineupHtml(sw, diag, i === diag.swaps.length - 1) + '</div>';
             }).join("");
           } else {
             html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>';
@@ -9558,7 +9645,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + '<span class="combo-rank-meta">' + escHtml(c.rarity + "・" + c.attr + "・" + c.role) + '／' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
                 + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
                 + diagSwapScheduleHtml(sw, diag, i === diag.swaps.length - 1)
-                + diagSwapLineupHtml(sw) + '</div>';
+                + diagSwapLineupHtml(sw, diag, i === diag.swaps.length - 1) + '</div>';
             }).join("");
           } else {
             html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>';
