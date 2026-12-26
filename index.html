@@ -10727,10 +10727,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
 (function () {
   var KEY = "shrineSelectStateV1";
   /* 最強キャラ・組合せ・AI推奨の属性／キャラは、デフォルト閉じ（平井さん 2026-12-20）のため
-     更新時の選択復元から外す（開いたまま長くならないように）。軸星数だけ保持する */
+     更新時の選択復元から外す（開いたまま長くならないように）。軸星数だけ保持する。
+     ティア表キャラ（data-tier-char）も外す: タップでポップアップを開くボタンなので、
+     復元で再クリックすると更新のたびにポップアップが復活してしまう（2026-12-26） */
   var TOGGLES = ["data-pred-side", "data-rev-side", "data-fwd-event", "data-fwd-side", "data-timer-star",
     "data-reco-star",
-    "data-chie-tab", "data-chie-sub", "data-diag-mode", "data-diag-squad", "data-tier-char"];
+    "data-chie-tab", "data-chie-sub", "data-diag-mode", "data-diag-squad"];
   var state = { forms: {}, toggles: {} };
   try {
     var raw = JSON.parse(localStorage.getItem(KEY) || "null");
