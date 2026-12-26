@@ -5920,8 +5920,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
           }
           var byDate = {}; // dateKey -> { name -> latest row that day }
+          /* 集計日の判定は当時の投稿人数で行う。現名簿だけで数えると、
+             加入・退会のたびに過去の集計日が9割を割って消え、全員「初記録」に
+             なってしまう（2026-12-26）。表示対象の絞り込みは下のlist側で行う。 */
           rows.forEach(function (r) {
-            if (!rosterSet[r.name]) return;
             var k = jstDateKey(r.t);
             if (!byDate[k]) byDate[k] = {};
             if (!byDate[k][r.name] || r.t > byDate[k][r.name].t) byDate[k][r.name] = r;
@@ -5937,7 +5939,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           var prevKey = qualDates.length > 1 ? qualDates[qualDates.length - 2] : null;
           var latestDay = byDate[latestKey];
           var prevDay = prevKey ? byDate[prevKey] : {};
-          var list = Object.keys(latestDay).map(function (name) {
+          var list = Object.keys(latestDay).filter(function (name) { return rosterSet[name]; }).map(function (name) {
             var latest = latestDay[name];
             var prev = prevDay[name] || null;
             return { name: name, power: latest.power, t: latest.t, delta: prev ? latest.power - prev.power : null };
