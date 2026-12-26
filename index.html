@@ -481,6 +481,13 @@
       .combo-rank-no { font-weight: 900; color: #b3543f; font-size: 1.05rem; margin-right: 8px; }
       .combo-rank-name { font-weight: 900; font-size: 1.06em; color: var(--ink); }
       .combo-rank-meta { display: block; margin-top: 2px; font-size: .82rem; color: var(--ink-soft); }
+      /* 交換案見出し（平井さん 2026-12-26）: 1行目「○人目 名前を取る」、
+         肩書きは途中で折り返さず2行目に置く。2人目以降は見出しだけ出して
+         詳細はアコーディオンでデフォルト閉じ（1人目が終わるまで目移りしない） */
+      .diag-swap-title { display: block; font-weight: 700; font-size: .92em; color: var(--ink-soft); }
+      .diag-swap-acc { clear: both; }
+      .diag-swap-acc .sub-acc-head { min-height: 36px; }
+      .diag-swap-acc .sub-acc-body { margin-top: 0; }
       .combo-rank-why { margin: 8px 0 0; font-size: .88rem; line-height: 1.75; }
       /* 取るタイミング／次へ進む条件は長文にせず箇条書き（平井さん 2026-12-26）:
          見出し太字、項目は短文。状態は✓/△ではなく左の縦書きバッジ
@@ -9094,6 +9101,29 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + minBanner
             + '<p class="diag-swap-fight">' + diagTermHtml(diagLineupFightText(members)) + '</p></div>';
         }
+        /* 交換案カード（平井さん 2026-12-26）: 見出しは1行目「○人目 名前を取る」、
+           肩書きは2行目。2人目以降は見出しのみ＋詳細アコーディオン（デフォルト閉じ） */
+        function diagSwapCardHtml(sw, diag, i, total) {
+          var attrIcon = { "闇": "🌑", "緑": "🌿", "光": "✨" };
+          var c = sw.cand;
+          var titleM = String(c.name || "").match(/「[^」]*」/);
+          var baseName = c.base || String(c.name || "").replace(/「.*」$/, "");
+          var head = '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
+            + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(baseName) + 'を取る</span>'
+            + (titleM ? '<span class="diag-swap-title">' + escHtml(titleM[0]) + '</span>' : "")
+            + '</span>';
+          var detail = '<span class="combo-rank-meta">' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span>'
+            + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
+            + diagSwapScheduleHtml(sw, diag, i === total - 1)
+            + diagSwapLineupHtml(sw, diag, i === total - 1);
+          var icon = charIconHtml(c.card, "combo-rank-icon", cardPopAttrsFor(c, c.rarity + "・" + c.role));
+          if (i === 0) return '<div class="combo-rank-item diag-swap-item">' + icon + head + detail + '</div>';
+          return '<div class="combo-rank-item diag-swap-item">' + icon + head
+            + '<div class="diag-swap-acc sub-acc closed">'
+            + '<button type="button" class="sub-acc-head" aria-expanded="false">'
+            + '<span class="record-acc-title">詳細を見る</span><span class="acc-mark">▾ 開く</span></button>'
+            + '<div class="sub-acc-body">' + detail + '</div></div></div>';
+        }
         /* 育成順の2分割表示（平井さん 2026-12-21）:
            ①今の部隊を強くする順（短期）と ②理想部隊に残るキャラ優先（長期）を分ける。
            理想部隊＝下の交換候補を全部取った場合の最終形（新規は完凸前提）で、
@@ -9597,14 +9627,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + diagSwapIntroHtml("軸");
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
-              var c = sw.cand;
-              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon", cardPopAttrsFor(c, c.rarity + "・" + c.role))
-                + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
-                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
-                + '<span class="combo-rank-meta">' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
-                + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
-                + diagSwapScheduleHtml(sw, diag, i === diag.swaps.length - 1)
-                + diagSwapLineupHtml(sw, diag, i === diag.swaps.length - 1) + '</div>';
+              return diagSwapCardHtml(sw, diag, i, diag.swaps.length);
             }).join("");
           } else {
             html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>';
@@ -9845,7 +9868,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (diagBestSel) {
             diagResultSync("番外編 最強部隊を見る");
             detailEl.innerHTML = diagBestHtml(squads);
-            diagBindAccordions(detailEl, ".diag-best-acc, .diag-best-info-acc, .diag-points-acc");
+            diagBindAccordions(detailEl, ".diag-best-acc, .diag-best-info-acc, .diag-points-acc, .diag-swap-acc");
             var axisSel = detailEl.querySelector("#diagBestAxisSel");
             if (axisSel) axisSel.addEventListener("change", function () {
               diagBestAxisCard = axisSel.value;
@@ -9891,14 +9914,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + diagSwapIntroHtml("軸（エース）");
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
-              var c = sw.cand;
-              return '<div class="combo-rank-item">' + charIconHtml(c.card, "combo-rank-icon", cardPopAttrsFor(c, c.rarity + "・" + c.role))
-                + '<span class="combo-rank-head"><span class="combo-rank-no">' + sw.step + '人目</span>'
-                + '<span class="combo-rank-name">' + (attrIcon[c.attr] || "") + ' ' + escHtml(c.name) + 'を取る</span>'
-                + '<span class="combo-rank-meta">' + escHtml(diagDispName(sw.cur, diag.cands)) + 'と交換／この段階の評価アップ目安 <strong class="diag-key">' + (sw.deltaPct >= 0 ? '+' : '') + sw.deltaPct + '%</strong>（累計 ' + (sw.cumDeltaPct >= 0 ? '+' : '') + sw.cumDeltaPct + '%）</span></span>'
-                + '<p class="combo-rank-why">' + diagNumHtml(sw.reason) + '</p>'
-                + diagSwapScheduleHtml(sw, diag, i === diag.swaps.length - 1)
-                + diagSwapLineupHtml(sw, diag, i === diag.swaps.length - 1) + '</div>';
+              return diagSwapCardHtml(sw, diag, i, diag.swaps.length);
             }).join("");
           } else {
             html += '<p class="ace-empty">既存の並びがそのまま最終形態です。</p>';
@@ -9936,7 +9952,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<p style="margin:10px 0 0"><button class="btn-sub diag-detail-btn" type="button" data-diag-detail-upload="1"><span class="diag-detail-btn-main">🙋 この3枚を送る</span><span class="diag-detail-btn-sub">（アップロード画面を開く）</span></button></p>';
           }
           detailEl.innerHTML = html;
-          diagBindAccordions(detailEl, ".diag-best-acc, .diag-points-acc");
+          diagBindAccordions(detailEl, ".diag-best-acc, .diag-points-acc, .diag-swap-acc");
         }
         (function () {
           var sel = document.getElementById("diagName");
