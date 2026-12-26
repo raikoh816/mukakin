@@ -4861,6 +4861,32 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           return ' <button type="button" class="diag-info-btn" data-diag-info="' + id
             + '" aria-label="理由を見る">ⓘ</button>';
         }
+        /* 編成タイプ・属性・既存との違いは箇条書きで短く（平井さん 2026-12-26）。
+           長い解説はⓘポップアップへ回し、縦幅を短くする */
+        function diagMetaBulletsHtml(type, comp, diffItems) {
+          var items = [
+            '<li><strong>編成タイプ</strong>：' + escHtml(type) + '</li>',
+            '<li><strong>属性内訳</strong>：' + escHtml(attrBreakdown(comp)) + '</li>'
+          ];
+          (diffItems || []).forEach(function (d) { items.push(d); });
+          return '<div class="diag-schedule" style="margin-top:8px"><ul>' + items.join("") + '</ul></div>';
+        }
+        function diagDiffItemsHtml(squadNo, inNames, outNames, sameText) {
+          if (sameText) return ['<li><strong>既存部隊との違い</strong>：' + escHtml(sameText) + '</li>'];
+          var items = ['<li><strong>既存部隊との違い</strong>（第' + squadNo + '部隊）</li>'];
+          if (inNames && inNames.length) items.push('<li>入る：' + escHtml(inNames.join("・")) + '</li>');
+          if (outNames && outNames.length) items.push('<li>外れる：' + escHtml(outNames.join("・")) + '</li>');
+          return items;
+        }
+        function diagSwapIntroHtml(axisLabel) {
+          var why = '<p>最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。</p>'
+            + '<p>最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、' + axisLabel + '以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。</p>'
+            + '<p>各段階に<strong class="diag-key">取るタイミング</strong>と<strong class="diag-key">次へ進む条件</strong>（Lv・★の目安）を付けました。</p>';
+          return '<div class="diag-schedule" style="margin:0 0 4px"><ul>'
+            + '<li>最終形態へ向かう順に、1人ずつ交換' + diagInfoBtnHtml("交換案の読み方", why) + '</li>'
+            + '<li>各段階に取るタイミング／次へ進む条件付き</li>'
+            + '</ul></div>';
+        }
         function diagLineupHeadHtml(summaryInnerHtml) {
           var id = "ds" + (++diagSummarySeq);
           diagSummaryStore[id] = summaryInnerHtml;
@@ -9139,7 +9165,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<span class="record-acc-title">並び順・説明を見る</span><span class="acc-mark">▾ 開く</span></button>'
               + '<div class="sub-acc-body">'
               + '<p class="ace-empty" style="margin:8px 0 0">並び順：<b>' + r.members.map(function (c, i) { return (i + 1) + "番目 " + escHtml(shortName(c.name)); }).join(" → ") + '</b></p>'
-              + '<p class="ace-empty" style="margin:4px 0 0">編成タイプ：' + escHtml(archetype(r.members.map(function (c) { return c.info; }))) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
+              + diagMetaBulletsHtml(archetype(r.members.map(function (c) { return c.info; })), comp, null)
               + '<p style="margin:8px 0 0;line-height:1.75;font-size:.92rem">' + escHtml(diagAllExplain(r, squads)) + '</p>'
               + '</div></div></div>';
           }).join("");
@@ -9353,10 +9379,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               '<p><span class="diag-summary-label">この案：</span>' + diagTermHtml(rec.profile.intent + "です。") + '</p>'
               + '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
               + '<p><span class="diag-summary-label">次の一手：</span>' + diagNumHtml(nextText) + '</p>')
-            + aceSquadThumbsHtml(comp)
-            + '<p class="ace-empty" style="margin:10px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>';
+            + aceSquadThumbsHtml(comp);
           if (rec.sameSquad >= 0) {
-            html += '<p class="ace-empty" style="margin:10px 0 0">今の第' + (rec.sameSquad + 1) + '部隊と同じメンバーです。この案のまま育てていけば大丈夫です。</p>';
+            html += diagMetaBulletsHtml(diag.type, comp,
+              diagDiffItemsHtml(rec.sameSquad + 1, null, null, "今の第" + (rec.sameSquad + 1) + "部隊と同じメンバー。このまま育てて大丈夫です"));
           } else {
             var cur = squads[diagSquadIdx];
             if (cur && cur.chars) {
@@ -9367,10 +9393,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 .map(function (c) { return shortName(c.name) + "（第" + (c.origSquad + 1) + "部隊から・" + fmtNum(Math.round(c.ch.power || 0)) + "万）"; });
               var outNames = cur.chars.filter(function (c) { return !recKeys[c.card || c.name]; })
                 .map(function (c) { return shortName(c.name) + "（" + fmtNum(Math.round(c.power || 0)) + "万）"; });
-              if (inNames.length || outNames.length) {
-                html += '<p class="ace-empty" style="margin:10px 0 0">今見ている第' + (diagSquadIdx + 1) + '部隊との違いは、'
-                  + escHtml((inNames.length ? inNames.join("・") + "が入って" : "") + (outNames.length ? outNames.join("・") + "が外れる" : "")) + '点です。</p>';
-              }
+              html += diagMetaBulletsHtml(diag.type, comp,
+                (inNames.length || outNames.length)
+                  ? diagDiffItemsHtml(diagSquadIdx + 1, inNames, outNames)
+                  : diagDiffItemsHtml(diagSquadIdx + 1, null, null, "今見ている第" + (diagSquadIdx + 1) + "部隊と同じメンバーです"));
+            } else {
+              html += diagMetaBulletsHtml(diag.type, comp, null);
             }
           }
           html += diagPointsAccHtml("既存の強み", strengths)
@@ -9378,7 +9406,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           /* 順番（平井さん 2026-12-23）: 交換案を先に出し、その後に既存キャラの
              育てる順を説明する。最終形態の説明は最後に置く */
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。各段階に<strong class="diag-key">取るタイミング</strong>と<strong class="diag-key">次へ進む条件</strong>（Lv・★の目安）を付けました。</p>';
+            + diagSwapIntroHtml("軸");
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
@@ -9657,7 +9685,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 '<p><span class="diag-summary-label">勝ち筋：</span>' + diagTermHtml(diag.summary.win) + '</p>'
                 + '<p><span class="diag-summary-label">次の一手：</span>' + diagNumHtml(diag.summary.next) + '</p>')
             + aceSquadThumbsHtml(comp)
-            + '<p class="ace-empty" style="margin:10px 0 0">編成タイプ：' + escHtml(diag.type) + '／属性内訳：' + escHtml(attrBreakdown(comp)) + '</p>'
+            + diagMetaBulletsHtml(diag.type, comp, null)
             + diagPointsAccHtml("既存の強み", diag.strengths)
             + diagPointsAccHtml("既存の弱点・注意点", diag.weaknesses);
           html += '<h4 class="diag-sec-h">並び順の推奨' + (diagSquadIdx >= 4 ? "（第5部隊以降も診断対象です）" : "") + '</h4>';
@@ -9672,7 +9700,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           /* 順番（平井さん 2026-12-23）: 交換案を先に出し、その後に既存キャラの
              育てる順を説明する。最終形態の説明は最後に置く */
           html += '<h4 class="diag-sec-h">次に取るべき推奨キャラ（交換案）</h4>'
-            + '<p class="ace-empty" style="margin:0 0 4px">最初に見せた最終形態へ向かう順です。<strong class="diag-key">1人目</strong>は既存の並びから一番良くなる交換、<strong class="diag-key">2人目</strong>は1人目が入った状態で一番良くなる交換、という段階で出します。最終形態は完凸・Lv200前提で現在の戦力に引っ張られずに組んでいるため、軸（エース）以外は今育っているキャラでも外れる場合があります。最後の段階が最終形態です。各段階に<strong class="diag-key">取るタイミング</strong>と<strong class="diag-key">次へ進む条件</strong>（Lv・★の目安）を付けました。</p>';
+            + diagSwapIntroHtml("軸（エース）");
           if (diag.swaps.length) {
             html += diag.swaps.map(function (sw, i) {
               var c = sw.cand;
