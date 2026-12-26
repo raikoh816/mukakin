@@ -1527,7 +1527,7 @@
           <div class="rule"></div>
         </div>
         <div class="card rev-card">
-          <p class="pred-desc" id="fwdDesc">自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「疲労度なしの勝率」と「勝率80%以上になる相手疲労度」を出します。<strong class="diag-key">攻め＝自ギルドが攻める側（先行）</strong>、<strong class="diag-key">敵が守る側（後攻）</strong>です。味方の疲労度は0%です。どこを攻めれば勝てるか、攻め先を探すための機能です。下の切替で守り版にもできます（逆引き・勝負予想とは連動しません）。</p>
+          <p class="pred-desc" id="fwdDesc">自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「疲労度なしの勝率」と「勝率80%以上になる相手疲労度」を出します。<strong class="diag-key">攻め＝自ギルドが攻める側（先行）</strong>、<strong class="diag-key">敵が守る側（後攻）</strong>です。味方の疲労度は0%です。どこを攻めれば勝てるか、攻め先を探すための機能です。敵ギルドを選ぶとそのギルド分だけ計算するので速くなります（「全部」も選べます）。下の切替で守り版にもできます（逆引き・勝負予想とは連動しません）。</p>
           <div class="pred-side" role="group" aria-label="順引き攻め守り">
             <button type="button" class="pred-side-btn is-active" data-fwd-side="attack">⚔️ 攻め（先行）</button>
             <button type="button" class="pred-side-btn" data-fwd-side="defense">🛡️ 守り（後攻）</button>
@@ -1538,6 +1538,7 @@
           </div>
           <div class="pred-row"><label for="fwdOwnName">自ギルド 名前</label><select id="fwdOwnName"></select></div>
           <div class="pred-row"><label for="fwdOwnPower">自ギルド 戦力</label><select id="fwdOwnPower"></select></div>
+          <div class="pred-row"><label for="fwdEnemyGuild">敵ギルド</label><select id="fwdEnemyGuild"></select></div>
           <button type="button" class="rev-btn" id="fwdCalcBtn">この部隊で順引き計算する</button>
           <p class="rev-status" id="fwdStatus">自ギルドの2,000万以上部隊を選ぶと計算します</p>
           <div id="fwdList"></div>
@@ -4198,6 +4199,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         逆引き・順引きは一覧で探す用。結果はギルチャ用コピー可。 */
         var fwdOwnNameEl = document.getElementById("fwdOwnName");
         var fwdOwnPowerEl = document.getElementById("fwdOwnPower");
+        var fwdEnemyGuildEl = document.getElementById("fwdEnemyGuild");
         var fwdStatusEl = document.getElementById("fwdStatus");
         var fwdListEl = document.getElementById("fwdList");
         if (fwdListEl) fwdListEl.addEventListener("click", guildCopyClick);
@@ -4208,16 +4210,45 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         function fwdUpdateDesc() {
         if (!fwdDescEl) return;
         fwdDescEl.innerHTML = fwdSide === "defense"
-        ? '自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「そのままの勝率」と「敵が何部隊分疲れていれば80%勝てるか」を出します。<strong class="diag-key">守り＝自ギルドが守る側（後攻）</strong>、<strong class="diag-key">敵が攻める側（先行）</strong>です。味方の疲労度は0%です。どの相手なら守り切れるか、防衛の置き先を探すための機能です。下の切替で攻め版にもできます（逆引き・勝負予想とは連動しません）。'
-        : '自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「疲労度なしの勝率」と「勝率80%以上になる相手疲労度」を出します。<strong class="diag-key">攻め＝自ギルドが攻める側（先行）</strong>、<strong class="diag-key">敵が守る側（後攻）</strong>です。味方の疲労度は0%です。どこを攻めれば勝てるか、攻め先を探すための機能です。下の切替で守り版にもできます（逆引き・勝負予想とは連動しません）。';
+        ? '自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「そのままの勝率」と「敵が何部隊分疲れていれば80%勝てるか」を出します。<strong class="diag-key">守り＝自ギルドが守る側（後攻）</strong>、<strong class="diag-key">敵が攻める側（先行）</strong>です。味方の疲労度は0%です。どの相手なら守り切れるか、防衛の置き先を探すための機能です。敵ギルドを選ぶとそのギルド分だけ計算するので速くなります（「全部」も選べます）。下の切替で攻め版にもできます（逆引き・勝負予想とは連動しません）。'
+        : '自分の部隊を選ぶと、直近の野望・統一の対戦ギルドごとに、相手の2,000万以上部隊全部に対して「疲労度なしの勝率」と「勝率80%以上になる相手疲労度」を出します。<strong class="diag-key">攻め＝自ギルドが攻める側（先行）</strong>、<strong class="diag-key">敵が守る側（後攻）</strong>です。味方の疲労度は0%です。どこを攻めれば勝てるか、攻め先を探すための機能です。敵ギルドを選ぶとそのギルド分だけ計算するので速くなります（「全部」も選べます）。下の切替で守り版にもできます（逆引き・勝負予想とは連動しません）。';
         }
         var fwdEventInit = false;
         var fwdOwnMembers = [];
         var fwdComputed = false;
         var fwdPending = false;
+        var fwdEnemyGuild = null; // null=未選択（最初の敵ギルドを初期値）／"__all__"=全部（平井さん 2026-12-26）
         var fwdCache = {};
         var fwdJob = null;
         var fwdTimer = null;
+        function fwdSyncEnemyGuilds() {
+        if (!fwdEnemyGuildEl) return;
+        var seen = {}, opts = [], total = 0;
+        predData.enemyGuilds.forEach(function (g) {
+        if (!(g.event === fwdEvent || g.event === "野望＆統一")) return;
+        var cnt = 0;
+        g.members.forEach(function (m) { m.squads.forEach(function (sq) { if (sq.total >= 2000) cnt++; }); });
+        if (!cnt) return;
+        total += cnt;
+        if (seen[g.guild]) { seen[g.guild].cnt += cnt; return; }
+        var o = { guild: g.guild, updated: g.updated || 0, cnt: cnt };
+        seen[g.guild] = o; opts.push(o);
+        });
+        if (!opts.length) {
+        fwdEnemyGuildEl.innerHTML = "<option value=\"\">" + fwdEvent + "の対戦相手データなし</option>";
+        return;
+        }
+        if (fwdEnemyGuild === null || (fwdEnemyGuild !== "__all__" && !seen[fwdEnemyGuild])) {
+        fwdEnemyGuild = opts[0].guild;
+        }
+        var html = "<option value=\"__all__\">全部（" + total + "部隊）</option>";
+        opts.forEach(function (o) {
+        html += "<option value=\"" + escHtml(o.guild) + "\">" + escHtml(o.guild) + "（" + o.cnt + "部隊"
+        + (guildUpdLabel(o.updated) ? "・" + guildUpdLabel(o.updated) : "") + "）</option>";
+        });
+        fwdEnemyGuildEl.innerHTML = html;
+        fwdEnemyGuildEl.value = fwdEnemyGuild;
+        }
         function fwdSyncOptions() {
         if (!fwdOwnNameEl) return;
         if (!fwdEventInit && predData.enemyGuilds.length) {
@@ -4252,6 +4283,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         if (m2 && keepTotal !== "") {
         m2.squads.forEach(function (sq, i) { if (sq.total === keepTotal) fwdOwnPowerEl.value = i; });
         }
+        fwdSyncEnemyGuilds();
         }
         function fwdOnDataReady() {
         if (fwdPending) { fwdPending = false; fwdScheduleCalc(50); }
@@ -4280,6 +4312,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         var guilds = [];
         predData.enemyGuilds.forEach(function (g) {
         if (!(g.event === fwdEvent || g.event === "野望＆統一")) return;
+        if (fwdEnemyGuild && fwdEnemyGuild !== "__all__" && g.guild !== fwdEnemyGuild) return;
         var entries = [];
         g.members.forEach(function (m) {
         m.squads.forEach(function (sq) {
@@ -4293,7 +4326,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         var flat = [];
         guilds.forEach(function (g) { g.entries.forEach(function (e) { flat.push({ guild: g.guild, updated: g.updated || 0, entry: e }); }); });
         if (!flat.length) {
-        fwdStatusEl.textContent = fwdEvent + "の対戦相手データがありません";
+        fwdStatusEl.textContent = (fwdEnemyGuild && fwdEnemyGuild !== "__all__" ? fwdEnemyGuild : fwdEvent) + "の対戦相手データがありません";
         return;
         }
         fwdJob = { own: own, infosA: compA.chars.map(charInfo), guilds: guilds, flat: flat,
@@ -4421,6 +4454,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         for (var j = 0; j < fwdEventBtns.length; j++) {
         fwdEventBtns[j].classList.toggle("is-active", fwdEventBtns[j] === this);
         }
+        fwdSyncEnemyGuilds();
         if (fwdComputed) fwdScheduleCalc(50);
         });
         }
@@ -4442,6 +4476,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         });
         fwdOwnPowerEl.addEventListener("change", function () {
         if (fwdComputed) fwdScheduleCalc(300);
+        });
+        if (fwdEnemyGuildEl) fwdEnemyGuildEl.addEventListener("change", function () {
+        fwdEnemyGuild = fwdEnemyGuildEl.value;
+        if (fwdComputed) fwdScheduleCalc(50);
         });
         fwdCalcBtnEl.addEventListener("click", function () { fwdScheduleCalc(50);});
         }
@@ -10324,7 +10362,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         predOwnName:['prediction','own_member'],predOwnPower:['prediction','own_power'],
         predEnemyGuild:['prediction','enemy_guild'],predEnemyName:['prediction','enemy_member'],predEnemyPower:['prediction','enemy_power'],
         revEnemyGuild:['reverse','enemy_guild'],revEnemyName:['reverse','enemy_member'],revEnemyPower:['reverse','enemy_power'],
-        fwdOwnName:['forward','own_member'],fwdOwnPower:['forward','own_power']
+        fwdOwnName:['forward','own_member'],fwdOwnPower:['forward','own_power'],fwdEnemyGuild:['forward','enemy_guild']
       };
       document.addEventListener('change',function(e){
         var el=e.target;
