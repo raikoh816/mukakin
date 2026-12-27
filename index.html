@@ -2304,8 +2304,8 @@
 
         /* ---------- 名簿（41名＋盟主で全42名。太鼓人は2026-12-21脱退、ヤン・ここ弱点？は2026-12-23退会、ぱくぱくは2026-12-26退会のため除外。マルは2026-12-16引退のため名簿・予想・成長記録から除外、殿堂入りとおみくじのみ永久参加。新規加入：おねしゃす！・星崎・ここ弱点？ 2026-12-16追加、ギャロップ・MUGENmadice 2026-12-21追加、y.m.y.m・NaO 2026-12-21追加、うらっち 2026-12-26追加） ---------- */
         var members = [
-          "RAIKOH", "NOIR", "優蒼", "トウカ", "ちょす", "kajin1116", "河田陽菜",
-          "鶴鴿眼の刹那", "アノリュー", "無一郎", "738", "ocean822839", "茉莉花",
+          "RAIKOH", "NOIR", "優蒼", "トウカ", "2ちょすのちょす", "kajin1116", "河田陽菜",
+          "鶴鴿眼の刹那", "アノリュー", "無一郎", "安室奈美恵", "ocean822839", "茉莉花",
           "むー", "ひろ", "HIRO", "こき", "ちあ", "ろっく", "Anne",
           "りょうせい", "sim", "ここあ", "レガーレ", "かなた",
           "ケン", "たにちゃん", "ナツトラ", "なまけもの",
@@ -2315,6 +2315,10 @@
           "ギャロップ", "MUGENmadice",
           "y.m.y.m", "NaO", "うらっち"
         ];
+        /* 改名対応（2026-12-27）: 旧名で登録された編成・成長記録を現名に寄せ、
+           自ギルド表示フィルタや診断・成長記録で隠れないようにする。 */
+        var RENAMED = { "ちょす": "2ちょすのちょす", "738": "安室奈美恵" };
+        function currentName(n) { return RENAMED[n] || n; }
         var tags = {};
 
         /* ---------- メンバーアイコン（ゲーム内アイコンの再現） ---------- */
@@ -2322,7 +2326,7 @@
           "湖柳": "penguin-dark",
           "NOIR": "anime-purple",
           "優蒼": "anime-green",
-          "ちょす": "anime-blackred",
+          "2ちょすのちょす": "anime-blackred",
           "茉莉花": "blob",
           "ナツトラ": "cat",
           "藤次郎": "blackcat",
@@ -3214,9 +3218,18 @@ analysisDataReady();
 loadCompDelta(res[1].updatedAt || 0);
 }).catch(function () { analysisLoading = false;});
 }
-function findComp(guild, member, total) {
+function compSquadsFor(guild, member) {
 if (!analysisData) return null;
-var list = analysisData.squads[guild + "|" + member];
+var cur = currentName(member);
+var list = analysisData.squads[guild + "|" + cur];
+if (list) return list;
+for (var old in RENAMED) {
+if (RENAMED[old] === cur && analysisData.squads[guild + "|" + old]) return analysisData.squads[guild + "|" + old];
+}
+return null;
+}
+function findComp(guild, member, total) {
+var list = compSquadsFor(guild, member);
 if (!list) return null;
 var best = null, bestDiff = 1e18;
 list.forEach(function (sq) {
@@ -5360,6 +5373,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
              マルは永久欠番のため自ギルド表示・予想には出さない（殿堂入り・おみくじのみ）。 */
           var ROSTER = { "湖柳": 1 };
           members.forEach(function (n) { ROSTER[n] = 1; });
+          (rows || []).forEach(function (r) {
+            if (r && r.member) r.member = currentName(r.member);
+            if (r && r.short && RENAMED[r.short]) r.short = RENAMED[r.short];
+          });
           rows = (rows || []).filter(function (r) { return r && r.squads && r.squads.length && !(r.event === "自ギルド" && !ROSTER[r.member]); });
           // 表示名の個別指定（平井さん指示 2026-12-12）: ひまわり「らくしゅみー」は「らく」ではなく「らくしゅみ」
           rows.forEach(function (r) {
@@ -5815,7 +5832,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
            「2026年12月以降」のすぐ下に直近に釣った人（配列の最後）を中央に大きく、
            その下に新しい順でそれ以前の人を小さめで左寄せ表示。
            全員を盾の中に表示し、人数が増えたら文字と行間を自動で縮めて収める。 */
-        var WHALE_ENTRIES = [{ date: "2026-12-06", name: "ちあ" }, { date: "2026-12-08", name: "あきら" }, { date: "2026-12-12", name: "こき" }, { date: "2026-12-14", name: "ここあ" }, { date: "2026-12-23", name: "738" }];
+        var WHALE_ENTRIES = [{ date: "2026-12-06", name: "ちあ" }, { date: "2026-12-08", name: "あきら" }, { date: "2026-12-12", name: "こき" }, { date: "2026-12-14", name: "ここあ" }, { date: "2026-12-23", name: "安室奈美恵" }];
         (function renderWhale() {
           var box = document.getElementById("whaleEntries");
           if (!box) return;
@@ -5909,6 +5926,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         function renderGrowth(rows) {
           var REMOVED_G = { "シーサー":1, "た":1, "みふぁ（無課金）":1, "みふぁ":1, "B2スピリット":1, "シンディ":1, "マル":1, "カジノ":1 };
           rows = (rows || []).filter(function (r) { return r && !REMOVED_G[r.name]; });
+          rows.forEach(function (r) { r.name = currentName(r.name); });
           /* 伸び率は皆同じ期間で比べる（平井さん 2026-12-18）:
              個別アップロードではランキングに反映せず、現メンバーの9割以上の
              投稿が同日（JST）にあった日だけを集計日として、前回の集計日と比べる。 */
@@ -9852,7 +9870,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             if (typeof loadAnalysisData === "function") loadAnalysisData();
             return;
           }
-          var squads = analysisData.squads["無課金の逆襲|" + diagMemberSel] || [];
+          var squads = compSquadsFor("無課金の逆襲", diagMemberSel) || [];
           if (!squads.length) {
             squadsEl.innerHTML = "";
             detailEl.innerHTML = '<p class="ace-empty">' + escHtml(diagMemberSel) + 'さんの編成データがまだ登録されていません。対戦相手データの「自分の部隊アップ」から自分のチーム画面を送ると、ここで診断できるようになります。</p>';
