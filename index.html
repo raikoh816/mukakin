@@ -1595,7 +1595,7 @@
           <button type="button" class="rev-btn" id="revCalcBtn">この敵で逆引き計算する</button>
           <p class="rev-status" id="revStatus">敵の部隊を選ぶと計算します</p>
           <div id="revList"></div>
-          <p class="rev-note">※1 石橋の部隊分は、通常の部隊分と違う場合だけ表示します<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。疲労度は0前提で、必要な敵疲労度を部隊分で出します。結果は短くまとめてギルチャ用にコピーできます。試合中に攻めて来られたり守りに入られた時に、どうするかをすぐ報告するためのものです。</p>
+          <p class="rev-note">※1 石橋の部隊分は、通常の部隊分と違う場合だけ表示します<br>※2 サバイバー・HP反転・根性連鎖のある敵は、表示勝率より粘ることがあります<br>※各部隊1,000回試行のシミュレーション勝率です。「80%到達」は敵疲労度を1.25%（1部隊分）刻みで上げた時に勝率80%以上になる目安で、試行のばらつきで前後します。疲労度は0前提で、必要な敵疲労度を部隊分で出します。結果は短くまとめてギルチャ用にコピーできます。試合中に攻めて来られたり守りに入られた時に、どうするかをすぐ報告するためのものです。</p>
         </div>
       </section>
 
@@ -1657,7 +1657,7 @@
               <div class="pred-logic" id="predLogic" style="margin-top:0"></div>
             </div>
           </div>
-          <p class="rev-note">※1 石橋の部隊分は、通常の部隊分と違う場合だけ表示します</p>
+          <p class="rev-note">※1 石橋の部隊分は、通常の部隊分と違う場合だけ表示します<br>※2 サバイバー・HP反転・根性連鎖のある敵は、表示勝率より粘ることがあります</p>
         </div>
       </section>
 
@@ -2888,6 +2888,29 @@
           if (normalNeed !== null && normalNeed !== undefined && Number(normalNeed) === Number(safeNeed)) return "";
           return "※1 " + (side === "defense" ? "味方" : "敵") + "に回復・根性スキルがあるため、石橋を叩くなら" + safeNeed + "部隊分";
         }
+        /* ※2 生存連鎖注釈（平井さん 2026-12-28）: サバイバー／HP反転／根性連鎖（控えエース含む）は
+           simが粘りを割り引き勝率を過大評価し得る（トウカ対前原 98.8%予想で敗北）。
+           係数では直せないため注釈で注意喚起する。※1石橋とは別行で重複させない。 */
+        function survivalChainNote(infos) {
+          if (!infos || !infos.length) return "";
+          var survivor = 0, flip = 0, konjo = 0, benchAce = false;
+          infos.forEach(function (inf, i) {
+            var names = (inf.live || []).map(function (s) { return s.name; }).join(" ");
+            var sv = /サバイバー/.test(names), fl = /HP反転/.test(names), kj = /根性/.test(names);
+            if (sv) survivor++;
+            if (fl) flip++;
+            if (kj) konjo++;
+            if (i >= 4 && (inf.ch.power || 0) >= 500 && (sv || fl || kj || /入場/.test(names))) benchAce = true;
+          });
+          var chain = (survivor && (flip || konjo)) || konjo >= 3 || (benchAce && (survivor || flip || konjo >= 2));
+          if (!chain) return "";
+          var parts = [];
+          if (survivor) parts.push("サバイバー");
+          if (flip) parts.push("HP反転");
+          if (konjo) parts.push("根性");
+          if (benchAce) parts.push("控えエース");
+          return "※2 " + parts.join("・") + "連鎖あり。表示勝率より粘ることがあるため、石橋を叩くなら多めに積んでください";
+        }
         function predNeed80(a, b, an) {
           // ※1 石橋叩くなら○部隊分: 勝率80%以上になる敵疲労（部隊分）をsim二分探索。
           // 逆引き・順引きと同じ80%到達の考え方。探索は400回試行の目安で、結果はキャッシュする。
@@ -3076,7 +3099,7 @@
                 var need80 = predNeed80(a, b, an);
                 var normalNeed = (an.aceA < an.aceB && an.winRate < 50)
                   ? Math.ceil(Math.max(0, (1 - an.aceA / an.aceRawB) * 100 - predFatigue) / 1.25) : 0;
-                predSafeEl.textContent = safeNoteText(normalNeed, need80, predSide);
+                predSafeEl.textContent = [safeNoteText(normalNeed, need80, predSide), survivalChainNote(an.infosB)].filter(Boolean).join("\n");
               }
               if (an.aceA >= an.aceB) {
                 predResultEl.textContent = "予想: " + (an.winRate >= 70 ? "勝ち濃厚" : an.winRate >= 55 ? "勝ち寄り" : an.winRate > 45 ? "五分" : an.winRate > 30 ? "負け寄り" : "負け濃厚") + "\n単騎実効\n" + fmtNum(Math.round(an.aceA)) + "万 vs " + fmtNum(Math.round(an.aceB)) + "万\n勝率 " + an.winRate.toFixed(0) + "% : " + (100 - an.winRate).toFixed(0) + "%";
@@ -4119,7 +4142,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           var rows = job.results.slice().sort(function (a, b) { return b.win - a.win; });
           revStatusEl.textContent = job.enemy.guild + (guildUpdLabel(job.enemyUpdated) ? "（" + guildUpdLabel(job.enemyUpdated) + "）" : "") + " " + job.enemy.name + " " + fmtNum(job.enemy.total) + "万（" + job.enemy.attr + "）に対して"
             + (job.side === "defense" ? "自ギルドが守る場合" : "自ギルドが攻める場合") + "・疲労なしの勝率（各" + REV_TRIALS + "回試行）";
-          revListEl.innerHTML = rows.map(function (r) {
+          var chainTxt = survivalChainNote(job.infosB);
+          revListEl.innerHTML = (chainTxt ? "<p class=\"safe-note\">" + escHtml(chainTxt) + "</p>" : "") + rows.map(function (r) {
             var head = "<div class=\"rev-name\">" + escHtml(r.entry.name)
               + "<small>" + escHtml(r.entry.label) + "</small></div>";
             if (r.noComp) {
