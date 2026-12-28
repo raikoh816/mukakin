@@ -714,6 +714,11 @@
       .diag-party-icons .ace-thumb-frame { cursor: pointer; }
       .diag-all-acc .sub-acc-body { margin-top: 0; }
       .diag-all-acc .record-acc-title { font-size: .92rem; }
+      /* 部隊説明は箇条書き＋太字色ラベルでパッと読める形（平井さん 2026-12-29） */
+      .diag-explain-list { margin: 8px 0 0; padding: 0; list-style: none; font-size: .92rem; line-height: 1.6; color: var(--ink-soft); }
+      .diag-explain-list li { margin: 0 0 7px; padding-left: 1.35em; text-indent: -1.35em; }
+      .diag-explain-list li:last-child { margin-bottom: 0; }
+      .diag-explain-list .diag-key { color: var(--gold); }
       /* 番外編：最強の推奨部隊（平井さん 2026-12-20） */
       /* 部隊ボタンの末尾（第4部隊まででも第10部隊でも、その次）に置くタグ。
          診断結果を開かなくても番外編があると分かるようにする（平井さん 2026-12-20） */
@@ -9774,7 +9779,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         }
         function diagAllExplain(rec, squads) {
           var members = rec.members;
-          if (!members.length) return "登録済みカードが足りないため、この部隊は作れませんでした。";
+          if (!members.length) return '<ul class="diag-explain-list"><li>⚠️ <strong class="diag-key">注意点</strong>：登録済みカードが足りないため、この部隊は作れませんでした。</li></ul>';
           function cnt(key) { return members.filter(function (c) { return c.flags[key]; }).length; }
           function names(list) { return list.map(function (c) { return shortName(c.name); }).join("・"); }
           var totalPow = rec.total || 1;
@@ -9790,14 +9795,15 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           else fight = "エースの戦力と役割で押し切る";
           if (diagAllMode === "arena" && diagAllSide === "defense" && rec.idx === 0) {
             var acePos2 = members.indexOf(rec.ace);
-            lines.push("守り前提では相手が先攻で第1部隊前衛に強い初撃が来るため、メインの" + shortName(rec.ace.name) + "は" + (acePos2 >= 4 ? "控え" + (acePos2 + 1) + "番目に置いて、初撃を受けた後にノーダメージで入場して反撃する形" : "前衛に置いています") + "です。前衛はかばい・根性・復讐など初撃を受ける役を優先しています。");
+            lines.push(["🛡️", "守り前提", "相手先攻で第1部隊前衛に強い初撃が来るため、メインの" + shortName(rec.ace.name) + "は" + (acePos2 >= 4 ? "控え" + (acePos2 + 1) + "番目に置いて、初撃を受けた後にノーダメージで入場して反撃する形" : "前衛に置いています") + "です。前衛はかばい・根性・復讐など初撃を受ける役を優先しています。"]);
           }
-          lines.push("戦い方は「" + fight + "」という形です。エースは" + shortName(rec.ace.name) + "（" + fmtNum(Math.round(rec.ace.ch.power || 0)) + "万・部隊の" + aceShare + "%）で、同じ合計なら戦力を分散させるより1体に寄せた方が強い前提で組んでいます。");
+          lines.push(["⚔️", "戦い方", "「" + fight + "」という形です。"]);
+          lines.push(["👑", "エース", shortName(rec.ace.name) + "（" + fmtNum(Math.round(rec.ace.ch.power || 0)) + "万・部隊の" + aceShare + "%）。同じ合計なら戦力を分散させるより1体に寄せた方が強い前提で組んでいます。"]);
           var chains = [];
           if (cnt("poison") && cnt("eater")) chains.push("毒撒き（" + names(members.filter(function (c) { return c.flags.poison; })) + "）→イーター（" + names(members.filter(function (c) { return c.flags.eater; })) + "）");
           if (cnt("sleep") && cnt("dream")) chains.push("眠らせ（" + names(members.filter(function (c) { return c.flags.sleep; })) + "）→ドリームハンター（" + names(members.filter(function (c) { return c.flags.dream; })) + "）");
           if (cnt("flip")) chains.push("再行動付与（" + names(members.filter(function (c) { return c.flags.flip; })) + "）で決め技をもう1回");
-          if (chains.length) lines.push("連鎖は " + chains.join("／") + " が成立しています。並び順も、撒く役が回収役より前になるよう置いています。");
+          if (chains.length) lines.push(["🔗", "連鎖", chains.join("／") + " が成立しています。並び順も、撒く役が回収役より前になるよう置いています。"]);
           var cover = [];
           if (cnt("guard")) cover.push("かばい");
           if (cnt("cleanse")) cover.push("浄化");
@@ -9805,14 +9811,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (cnt("konjo")) cover.push("根性" + cnt("konjo") + "体");
           var benchEntry = members.filter(function (c) { return (c.pos >= 4 || (diagAllMode === "arena" && rec.idx >= 1)) && c.flags.entry; });
           if (benchEntry.length) cover.push("控えの入場スキル（" + names(benchEntry) + "）");
-          if (cover.length) lines.push("守り・後半は " + cover.join("・") + " で支えます。");
+          if (cover.length) lines.push(["🧱", "守り・後半", cover.join("・") + " で支えます。"]);
           var holes = [];
           if (!cnt("cleanse")) holes.push("浄化がいないので毒・睡眠連鎖には弱め");
           if (!cnt("guard")) holes.push("かばいがいないので要を初手で止められると崩れやすい");
           if (cnt("poison") && !cnt("eater")) holes.push("毒の回収役がいない");
           if (cnt("sleep") && !cnt("dream")) holes.push("眠った敵を落とす役がいない");
           if (members.length < 6) holes.push("登録済みカードが足りず" + members.length + "人部隊");
-          if (holes.length) lines.push("注意点は、" + holes.join("、") + "ことです。所持カードの範囲ではこれが一番バランスの取れた組み方です。");
+          if (holes.length) lines.push(["⚠️", "注意点", holes.join("、") + "ことです。所持カードの範囲ではこれが一番バランスの取れた組み方です。"]);
           var cur = squads[rec.idx];
           if (cur && cur.chars) {
             var curKeys = {}, recKeys = {};
@@ -9820,10 +9826,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             members.forEach(function (c) { recKeys[c.card || c.name] = c; });
             var inNames = members.filter(function (c) { return !curKeys[c.card || c.name]; }).map(function (c) { return shortName(c.name) + "（" + fmtNum(Math.round(c.ch.power || 0)) + "万）"; });
             var outNames = cur.chars.filter(function (c) { return !recKeys[c.card || c.name]; }).map(function (c) { return shortName(c.name) + "（" + fmtNum(Math.round(c.power || 0)) + "万）"; });
-            if (!inNames.length && !outNames.length) lines.push("今の第" + (rec.idx + 1) + "部隊と同じメンバーで、並び順だけ整えた形です。");
-            else lines.push("今の第" + (rec.idx + 1) + "部隊との違いは、" + (inNames.length ? inNames.join("・") + "が入って" : "") + (outNames.length ? outNames.join("・") + "が他の部隊へ回る" : "") + "点です。");
+            if (!inNames.length && !outNames.length) lines.push(["🔀", "今との違い", "今の第" + (rec.idx + 1) + "部隊と同じメンバーで、並び順だけ整えた形です。"]);
+            else lines.push(["🔀", "今との違い", "今の第" + (rec.idx + 1) + "部隊から、" + (inNames.length ? inNames.join("・") + "が入って" : "") + (outNames.length ? outNames.join("・") + "が他の部隊へ回る" : "") + "点です。"]);
           }
-          return lines.join("");
+          return '<ul class="diag-explain-list">' + lines.map(function (l) { return "<li>" + l[0] + ' <strong class="diag-key">' + escHtml(l[1]) + "</strong>：" + escHtml(l[2]) + "</li>"; }).join("") + "</ul>";
         }
         /* 実戦目安（平井さん 2026-12-29）: 無課金勢はメイン1部隊＋他はデバフが前提。
            第1部隊について、同編成の相手を属性変更＋戦力換算した鏡像編成とのsimで、
@@ -10045,7 +10051,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + '<span class="record-acc-title">並び順・説明を見る</span><span class="acc-mark">▾ 開く</span></button>'
               + '<div class="sub-acc-body">'
               + diagMetaBulletsHtml(archetype(r.members.map(function (c) { return c.info; })), comp, null)
-              + '<p style="margin:8px 0 0;line-height:1.75;font-size:.92rem">' + escHtml(diagAllExplain(r, squads)) + '</p>'
+              + diagAllExplain(r, squads)
               + '</div></div></div>';
           }).join("") + (diagAllMode === "arena" ? "</div>" : "");
           if (diagAllMode === "arena") html += diagAllArenaPartyHtml(rec);
