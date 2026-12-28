@@ -7415,7 +7415,9 @@ return members.filter(function (m) { return m.flags[key];}).length;
 /* 同点タイブレーク: エースが前衛・前衛総戦力が大きい並びを優先
    （カード名順の偶然でエースが最後にならないように。平井さん 2026-12-29。
     ただしエース1番目固定にはしない: 眠らせ役→エースの形も同等に扱う） */
-function recoOrderTieScore(members) {
+function recoOrderTieScore(members, ctx) {
+ctx = ctx || diagOrderCtx || {};
+var arenaDefFirst = ctx.mode === "arena" && ctx.side === "defense" && (ctx.squadIdx || 0) === 0;
 var total = members.reduce(function (a, m) { return a + (m.ch && m.ch.power || 0); }, 0) || 1;
 var acePos = 0, acePow = -1;
 members.forEach(function (m, i) {
@@ -7423,6 +7425,7 @@ var p = m.ch && m.ch.power || 0;
 if (p > acePow) { acePow = p; acePos = i; }
 });
 var frontPow = members.slice(0, 4).reduce(function (a, m) { return a + (m.ch && m.ch.power || 0); }, 0);
+if (arenaDefFirst) return (acePos === 4 ? 2000 : acePos === 5 ? 1500 : -acePos * 100) - frontPow / total * 100;
 return -(acePos >= 4 ? (acePos - 3) * 1000 : 0) + frontPow / total * 100;
 }
 /* 並び順スコア: 前衛4人（初期TU 0/10/20/30）・控え2人（入場+10）の前提で順番を評価 */
@@ -7430,6 +7433,11 @@ var diagOrderCtx = null; /* 全部隊推奨の {mode, side, squadIdx}。未設�
 function recoOrderScore(members, profile, ctx) {
 ctx = ctx || diagOrderCtx || {};
 var sideDef = ctx.side === "defense";
+/* 闘技場・遺跡の守り（平井さん 2026-12-29）: 相手先攻で第1部隊前衛が
+   強い初撃を受けるため、メイン（エース）は前衛に置かず控え5番目から
+   ノーダメージで入場して反撃する形を評価する。前衛は初撃を受ける役
+   （かばい・根性・復讐・浄化/回復）で固める。攻め・野望統一とは分ける */
+var arenaDefFirst = ctx.mode === "arena" && sideDef && (ctx.squadIdx || 0) === 0;
 var s = 0;
 /* 戦力加重: 役割点だけだと戦力の大きさが入らず、部隊の6割を占める
    エースが控え最後でも減点ゼロだった（平井さん 2026-12-29指摘）。
@@ -7445,8 +7453,12 @@ members.forEach(function (m, i) {
 var p = m.ch && m.ch.power || 0;
 if (p > acePow) { acePow = p; aceIdx = i; }
 });
-if (aceIdx >= 4 && acePow / totalPow >= 0.25 && !members[aceIdx].flags.entry) s -= 16;
-var posCoef = [18, 17, 16, 14, 4, 0];
+if (arenaDefFirst && acePow / totalPow >= 0.2) {
+  /* メインは控え先頭（5番目）が最良、6番目も可。前衛は早いほど初撃の的 */
+  s += [ -34, -28, -20, -12, 30, 22 ][aceIdx] || 0;
+  if (members[aceIdx].flags.entry && aceIdx >= 4) s += 10;
+} else if (aceIdx >= 4 && acePow / totalPow >= 0.25 && !members[aceIdx].flags.entry) s -= 16;
+var posCoef = arenaDefFirst ? [4, 6, 8, 10, 18, 14] : [18, 17, 16, 14, 4, 0];
 members.forEach(function (m, i) {
 if (m.flags.revenge || m.flags.selfbomb || m.flags.entry) return;
 s += (m.ch && m.ch.power || 0) / totalPow * (posCoef[i] || 0);
@@ -7460,13 +7472,13 @@ return i !== aceIdx && i < 4 && (m.flags.sleep || m.flags.poison) &&
 (m.flags.statusAttack || m.flags.statusSelf || m.flags.statusRevenge);
 });
 var enablerBeforeAce = enablers.some(function (m) { return members.indexOf(m) < aceIdx; });
-if (aceIdx < 4 && enablerBeforeAce) {
+if ((aceIdx < 4 || arenaDefFirst) && enablerBeforeAce) {
 s += 6;
 if (enablers.some(function (m) {
 return members.indexOf(m) < aceIdx &&
 ((m.flags.sleep && aceM.flags.dream) || (m.flags.poison && aceM.flags.eater));
 })) s += 8;
-} else if (aceIdx < 4 && enablers.length) s -= 6;
+} else if (aceIdx < 4 && enablers.length && !arenaDefFirst) s -= 6;
 /* SSRの入場・睡眠付与等で押し切れる編成では、自爆役を最優先にしない */
 var ssrAlt = members.some(function (m) {
 return m.rarity === "SSR" && !m.flags.statusSelf &&
@@ -7488,7 +7500,15 @@ if (f.statusSelf) s += sideDef ? (front ? 8 - i * 3 : -12) : (front ? 30 - i * 8
      倒されるリスク＋1人欠ける代償があるため重みを大きく下げる（平井さん 2026-12-29） */
 if (f.statusAttack && front) s += (4 - i) * 2; /* 毒・スタン等の攻撃付与も前衛の早い位置へ */
 if (f.statusRevenge && front) s += 6; /* 復讐デバフは前で倒れて発動 */
-if (f.entry) s += front? -14: 16; /* 入場スキルは控えでこそ活きる */
+if (f.entry) s += front? -14: (arenaDefFirst ? 24 : 16); /* 入場スキルは控えでこそ活きる */
+if (arenaDefFirst && front && i !== aceIdx) {
+  /* 初撃を受ける役を前へ: かばい・根性・復讐・浄化/回復・サバイバー */
+  if (f.guard) s += 16 - i * 2;
+  if (f.konjo) s += 12 - i * 2;
+  if (f.revenge || f.statusRevenge) s += 12 - i * 2;
+  if (f.cleanse || f.heal) s += 6;
+  if (f.survivor) s += 8;
+}
 if (f.exch) s += front? 10 - i * 2: -8;
 if (f.guard) s += front? 10 - Math.abs(i - 1) * 2: -6;
 if (f.flip) s += front? 8 - Math.abs(i - 1) * 2: -4;
@@ -7647,7 +7667,7 @@ function permute(arr, l) {
 if (l === arr.length) {
 var ordered = arr.map(function (i) { return members[i];});
 var sc = recoOrderScore(ordered, profile, ctx) + (target && ordered.indexOf(target) >= 4 && !target.flags.entry ? -48 : 0); /* 軸は控えに回さない */
-var tie = recoOrderTieScore(ordered);
+var tie = recoOrderTieScore(ordered, ctx);
 if (sc > bestScore + 1e-9 || (Math.abs(sc - bestScore) <= 1e-9 && tie > bestTie)) {
 bestScore = sc; bestTie = tie; best = ordered;
 }
@@ -9422,6 +9442,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         function diagAllSquadScore(list, squadIdx) {
           if (!list.length) return 0;
           var reserveSquad = diagAllMode === "arena" && (squadIdx || 0) >= 1;
+          var arenaDefFirst = diagAllMode === "arena" && diagAllSide === "defense" && (squadIdx || 0) === 0;
           var pow = list.reduce(function (a, c) {
             var p = Math.max(0, c.ch.power || 0);
             /* 低戦力の状態異常役は戦力項をほぼ無視し、特殊効果の点で比べる */
@@ -9453,10 +9474,18 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 + ((f.guard || f.cleanse || f.heal) ? 8 : 0) + (f.konjo ? 6 : 0);
             }, 0);
           }
+          /* 闘技場守りの第1部隊は初撃を受ける役（かばい・根性・復讐）を厚く、
+             メインは控え入場で温存する前提で配分も評価する */
+          var absorberVal = arenaDefFirst ? list.reduce(function (a, c) {
+            var f = c.flags;
+            return a + (f.guard ? 20 : 0) + (f.konjo ? 14 : 0)
+              + ((f.revenge || f.statusRevenge) ? 14 : 0)
+              + ((f.cleanse || f.heal) ? 8 : 0) + (f.survivor ? 8 : 0);
+          }, 0) : 0;
           diagOrderCtx = { mode: diagAllMode, side: diagAllSide, squadIdx: squadIdx || 0 };
           var base = diagScore(list);
           diagOrderCtx = null;
-          return base + pow + cover + reserveVal - selfCost;
+          return base + pow + cover + reserveVal + absorberVal - selfCost;
         }
         function diagAllRecommend(squads) {
           var cacheKey = diagMemberSel + "|" + diagAllMode + "|" + diagAllSide + "|" + squads.map(function (sq) {
@@ -9614,6 +9643,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           else if (cnt("stun") >= 2) fight = "スタンで相手の手番を止めて殴り切る";
           else if (cnt("survivor") || cnt("lone")) fight = "後半まで生き残って切り札で捲る";
           else fight = "エースの戦力と役割で押し切る";
+          if (diagAllMode === "arena" && diagAllSide === "defense" && rec.idx === 0) {
+            var acePos2 = members.indexOf(rec.ace);
+            lines.push("守り前提では相手が先攻で第1部隊前衛に強い初撃が来るため、メインの" + shortName(rec.ace.name) + "は" + (acePos2 >= 4 ? "控え" + (acePos2 + 1) + "番目に置いて、初撃を受けた後にノーダメージで入場して反撃する形" : "前衛に置いています") + "です。前衛はかばい・根性・復讐など初撃を受ける役を優先しています。");
+          }
           lines.push("戦い方は「" + fight + "」という形です。エースは" + shortName(rec.ace.name) + "（" + fmtNum(Math.round(rec.ace.ch.power || 0)) + "万・部隊の" + aceShare + "%）で、同じ合計なら戦力を分散させるより1体に寄せた方が強い前提で組んでいます。");
           var chains = [];
           if (cnt("poison") && cnt("eater")) chains.push("毒撒き（" + names(members.filter(function (c) { return c.flags.poison; })) + "）→イーター（" + names(members.filter(function (c) { return c.flags.eater; })) + "）");
@@ -9659,7 +9692,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             : '<strong class="diag-key">野望・統一用</strong>：各部隊が独立に戦う前提で、部隊ごとに前衛4＋控え2で並べています。';
           var sideNote = diagAllSide === "attack"
             ? '<strong class="diag-key">攻め</strong>前提：自爆役は0TU確定発動として高く評価します。'
-            : '<strong class="diag-key">守り</strong>前提：自爆役はターン前に倒されるリスクと1人欠ける代償で低く評価します。';
+            : (diagAllMode === "arena"
+              ? '<strong class="diag-key">守り</strong>前提：相手先攻で第1部隊前衛が初撃を受けるため、メインは控えからノーダメージ入場して反撃する並びにし、前衛はかばい・根性・復讐など初撃を受ける役で固めます。自爆役はターン前に倒されるリスクで低く評価します。'
+              : '<strong class="diag-key">守り</strong>前提：自爆役はターン前に倒されるリスクと1人欠ける代償で低く評価します。');
           var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
             + modeBtns
             + '<p class="ace-empty" style="margin:0">' + modeNote + sideNote + '登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
