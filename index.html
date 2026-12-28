@@ -9551,6 +9551,25 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (tiers.length >= 2) cover += 12 + tiers[1] * 2;
           if (tiers.length >= 3) cover -= (tiers.length - 2) * 18;
           if (reserveSquad) cover *= 0.5; /* 控え部隊は独立戦闘でないためカバー要件を緩める */
+          /* 控え自爆の価値（平井さん 2026-12-29）: 第2部隊以降は全員控えで、
+             入場するまでダメージを受けず、入場直後に0TU自爆でスタン/睡眠を
+             確定で入れられる。低戦力枠は通常攻撃の削りがほぼ無いため、
+             ワンチャンの自爆の方が価値が高い。モフレイム（自爆スタン）・
+             ドレシャット（自爆睡眠）が予備に落ちていたのは、カバー半減＋
+             自爆コスト＋SSR代替減点＋分散減点で低レア低戦力が押し出されたため。
+             控え部隊（野望・統一でも第2部隊以降の低戦力部隊）では明示的に加点し、
+             2体目以降は逓減させる（全体攻撃でまとめて落ちる集中は避ける） */
+          var lowSquad = list.every(function (c) { return (c.ch.power || 0) < 300; });
+          var reserveSelfCtx = reserveSquad || ((squadIdx || 0) >= 1 && lowSquad);
+          var reserveSelfVal = 0;
+          if (reserveSelfCtx) {
+            var selfLow = list.filter(function (c) {
+              return c.flags.statusSelf && (c.ch.power || 0) < 30;
+            }).length;
+            if (selfLow >= 1) reserveSelfVal += diagAllSide === "defense" ? 62 : 78;
+            if (selfLow >= 2) reserveSelfVal += diagAllSide === "defense" ? 28 : 36;
+            if (selfLow >= 3) reserveSelfVal -= (selfLow - 2) * 30;
+          }
           /* 自爆役のコスト: 1人欠ける代償。守りはターン前死亡リスクで大きく、
              SSR入場・睡眠等で押し切れる編成では更に割り引く */
           var ssrAlt2 = list.some(function (c) {
@@ -9558,7 +9577,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               (c.flags.statusEntry || c.flags.statusAttack || c.flags.entry);
           });
           var selfCost = list.filter(function (c) { return c.flags.statusSelf; }).length
-            * ((diagAllSide === "defense" ? 22 : 6) + (ssrAlt2 ? 14 : 0));
+            * (reserveSelfCtx
+              ? (diagAllSide === "defense" ? 4 : 2) /* 控え入場直後の自爆は1人欠ける代償より確定スタン/睡眠が勝る。SSR代替減点も付けない */
+              : ((diagAllSide === "defense" ? 22 : 6) + (ssrAlt2 ? 14 : 0)));
           var reserveVal = 0;
           if (reserveSquad) {
             reserveVal = list.reduce(function (a, c) {
@@ -9604,7 +9625,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           diagOrderCtx = { mode: diagAllMode, side: diagAllSide, squadIdx: squadIdx || 0 };
           var base = diagScore(list);
           diagOrderCtx = null;
-          return base + pow + cover + reserveVal + absorberVal + dispersion - selfCost;
+          return base + pow + cover + reserveVal + reserveSelfVal + absorberVal + dispersion - selfCost;
         }
         function diagAllRecommend(squads) {
           var cacheKey = diagMemberSel + "|" + diagAllMode + "|" + diagAllSide + "|" + squads.map(function (sq) {
@@ -9670,7 +9691,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 var tier = diagStatusTier(cand);
                 if (!tier) return;
                 var tierAdj = tier;
-                if (cand.flags.statusSelf && groups[sgi].some(function (c) {
+                if (cand.flags.statusSelf && !(diagAllMode === "arena" && sgi >= 1) && groups[sgi].some(function (c) {
                   return c.rarity === "SSR" && !c.flags.statusSelf &&
                     (c.flags.statusEntry || c.flags.statusAttack || c.flags.entry);
                 })) tierAdj -= 2; /* SSRで押し切れる部隊では自爆最優先にしない */
@@ -9733,7 +9754,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 return (f.entry ? 40 : 0) + ((f.survivor || f.lone) ? 25 : 0)
                   + (f.statusAttack ? 18 : 0) + ((f.guard || f.cleanse || f.heal) ? 12 : 0)
                   + (f.konjo ? 10 : 0)
-                  + (f.statusSelf ? (diagAllSide === "defense" ? 2 : 15) : 0)
+                  + (f.statusSelf ? ((c.ch.power || 0) < 30 ? (diagAllSide === "defense" ? 38 : 48) : 15) : 0) /* 低戦力自爆は入場直後に0TUで撃つため早めに置く */
                   + Math.sqrt(Math.max(0, c.ch.power || 0));
               }
               function roleKey(c) {
