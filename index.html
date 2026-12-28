@@ -557,7 +557,10 @@
       .diag-min-gap .is-short { color: #b3543f; }
       .diag-min-clear { margin: 8px 0 0; font-size: .86rem; font-weight: 900; color: #2e7d46; }
       .diag-min-warn { margin: 8px 0 0; font-size: .82rem; font-weight: 800; color: #b3543f; }
-      .diag-swap-fight { margin: 8px 0 0; font-size: .84rem; line-height: 1.7; color: var(--ink-soft); }
+      .diag-swap-fight { margin: 10px 0 0; padding: 0; list-style: none; font-size: .88rem; line-height: 1.6; color: var(--ink-soft); }
+      .diag-swap-fight li { margin: 0 0 7px; padding-left: 1.35em; text-indent: -1.35em; }
+      .diag-swap-fight li:last-child { margin-bottom: 0; }
+      .diag-swap-fight .diag-key { color: var(--gold); }
       /* 交換候補を全部取った場合の理想部隊（平井さん 2026-12-20） */
       .diag-all-taken { border: 2px solid #d9a441; background: rgba(217,164,65,.07); }
       .diag-all-taken-h { font-size: 1.02rem; font-weight: 900; color: var(--ink); }
@@ -9278,7 +9281,18 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             parts.push("後半は" + names(late) + "の" + lateLabel
               + "が残るほど強くなり、終盤の捲り手になります");
           }
-          return parts.slice(0, 4).join("。") + "。";
+          /* 箇条書き＋アイコン＋太字ラベルでパッと読める形（平井さん 2026-12-29） */
+          return '<ul class="diag-swap-fight">' + parts.slice(0, 4).map(function (t) {
+            var icon = "⚔️", label = "攻め方", body = t;
+            if (/^控えからは、/.test(t)) { icon = "🪑"; label = "控え"; body = t.replace(/^控えからは、/, ""); }
+            else if (/^殴られても/.test(t)) { icon = "🔁"; label = "反撃"; }
+            else if (/再行動付与が/.test(t)) { icon = "🔄"; label = "再行動"; }
+            else if (/^守り・立て直しは/.test(t)) { icon = "🛡️"; label = "守り・立て直し"; body = t.replace(/^守り・立て直しは/, ""); }
+            else if (/^後半は/.test(t)) { icon = "🌙"; label = "後半"; body = t.replace(/^後半は/, ""); }
+            else if (/^戦い方は、/.test(t)) { label = "戦い方"; body = t.replace(/^戦い方は、/, ""); }
+            else { body = t.replace(/^攻め方は(二本立てで、|、)/, function (m, g) { return g === "二本立てで、" ? "二本立てで、" : ""; }); }
+            return "<li>" + icon + ' <strong class="diag-key">' + label + "</strong>：" + diagTermHtml(body) + "。</li>";
+          }).join("") + "</ul>";
         }
         function diagLineupHtml(members, isNewFn, headingHtml, minInfo) {
           if (!members || !members.length) return "";
@@ -9375,7 +9389,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<div class="diag-swap-lineup-h">' + headingHtml + '</div>'
             + '<div class="ace-thumbs">' + thumbs + '</div>'
             + minBanner
-            + '<p class="diag-swap-fight">' + diagTermHtml(diagLineupFightText(members)) + '</p></div>';
+            + diagLineupFightText(members) + '</div>';
         }
         /* 交換案カード（平井さん 2026-12-26）: 見出しは1行目「○人目 名前を取る」、
            肩書きは2行目。2人目以降は見出しのみ＋詳細アコーディオン（デフォルト閉じ） */
