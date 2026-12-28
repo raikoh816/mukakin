@@ -685,6 +685,10 @@
       .diag-all-side-row .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .diag-all-squad { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 12px; background: var(--bg); }
       .diag-all-squad h4 { margin: 0 0 8px; font-size: 1rem; font-weight: 900; color: var(--ink); }
+      /* 実戦目安（平井さん 2026-12-29）: 第1部隊だけ常時短く。第2以降はデバフ要員 */
+      .diag-all-benchmark { margin: 8px 0 0; font-size: .9rem; font-weight: 700; line-height: 1.6; color: var(--ink); }
+      .diag-all-benchmark .diag-key { color: var(--vermillion); }
+      .diag-all-debuff-note { margin: 12px 0 0; font-size: .9rem; font-weight: 700; line-height: 1.6; color: var(--ink-soft); }
       /* 全部隊推奨の説明アコーディオン（平井さん 2026-12-19）: 最初は部隊見出しと6人アイコンだけ並べ、
          並び順から以下はデフォルト非表示。開状態は保存せず、表示のたびに閉じた状態から始める */
       .diag-all-acc { margin-top: 8px; }
@@ -9695,6 +9699,57 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           }
           return lines.join("");
         }
+        /* 実戦目安（平井さん 2026-12-29）: 無課金勢はメイン1部隊＋他はデバフが前提。
+           第1部隊について、同編成の相手を属性変更＋戦力換算した鏡像編成とのsimで、
+           勝率80%になる相手総戦力を同属性／苦手属性／得意属性で出す（目安）。
+           属性はエース基準（有利1.25倍・不利0.8倍がsim内に反映される）。
+           編成相性・スキル連鎖で前後するため、詳細はⓘに書く */
+        var diagAllBenchCache = {};
+        function diagAllBenchmarkHtml(rec) {
+          if (diagAllMode !== "guild" || rec.idx !== 0 || !rec.members.length || !rec.ace) return "";
+          var mainAttr = rec.ace.ch.attr;
+          if (!ATTR_BEATS[mainAttr]) return "";
+          var weakAttr = Object.keys(ATTR_BEATS).filter(function (a) { return ATTR_BEATS[a] === mainAttr; })[0];
+          var strongAttr = ATTR_BEATS[mainAttr];
+          var key = diagAllSide + "|" + rec.members.map(function (c) {
+            return (c.card || c.name) + ":" + (c.ch.power || 0) + ":" + c.ch.attr + ":" + (c.ch.lv || 0) + ":" + (c.ch.stars || 0);
+          }).join(",");
+          var vals = diagAllBenchCache[key];
+          if (!vals) {
+            var infosA = rec.members.map(function (c, i) { return charInfo(c.ch, i); });
+            var attackSide = diagAllSide === "defense" ? 1 : 0;
+            function threshold(enemyAttr) {
+              function winAt(scale) {
+                var infosB = rec.members.map(function (c, i) {
+                  var ch2 = {}; for (var k in c.ch) ch2[k] = c.ch[k];
+                  ch2.attr = enemyAttr;
+                  ch2.power = Math.max(1, (c.ch.power || 0) * scale);
+                  return charInfo(ch2, i);
+                });
+                return runSimulation(infosA, infosB, attackSide, 200).winRate;
+              }
+              var lo = 0.2, hi = 2.0;
+              if (winAt(hi) >= 80) return hi;
+              if (winAt(lo) < 80) return lo;
+              for (var it = 0; it < 6; it++) {
+                var mid = (lo + hi) / 2;
+                if (winAt(mid) >= 80) lo = mid; else hi = mid;
+              }
+              return lo;
+            }
+            vals = {
+              same: threshold(mainAttr),
+              weak: threshold(weakAttr),
+              strong: threshold(strongAttr)
+            };
+            diagAllBenchCache[key] = vals;
+          }
+          function man(scale) { return fmtNum(Math.max(10, Math.round(rec.total * scale / 10) * 10)); }
+          return '<p class="diag-all-benchmark"><strong class="diag-key">実戦目安（勝率80%）</strong>：'
+            + '同属性（' + mainAttr + '）' + man(vals.same) + '万以下／'
+            + '苦手（' + weakAttr + '）' + man(vals.weak) + '万以下／'
+            + '得意（' + strongAttr + '）' + man(vals.strong) + '万まで</p>';
+        }
         function diagAllHtml(squads) {
           var rec = diagAllRecommend(squads);
           var modeBtns = '<div class="diag-all-tabwrap"><div class="diag-all-mode-row" role="tablist">'
@@ -9718,7 +9773,10 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               ? '<strong class="diag-key">守り</strong>前提：相手先攻で第1部隊前衛が初撃を受けるため、メインは控えからノーダメージ入場して反撃する並びにし、前衛はかばい・根性・復讐など初撃を受ける役で固めます。自爆役はターン前に倒されるリスクで低く評価します。'
               : '<strong class="diag-key">守り</strong>前提：自爆役はターン前に倒されるリスクと1人欠ける代償で低く評価します。');
           /* 説明文は見出し横ⓘポップアップへ（縦長解消、平井さん 2026-12-29） */
-          var allInfoHtml = '<p>' + modeNote + '</p><p>' + sideNote + '</p><p>' + presetNote + '</p>'
+          var benchNote = diagAllMode === "guild"
+            ? '<p><strong class="diag-key">実戦目安</strong>：無課金・微課金ではメインは第1部隊で、第2部隊以降は基本デバフ要員（1.25%ずつ削る役）として考えます。第1部隊の目安は、同編成の相手を属性変更・戦力換算した鏡像編成とのシミュレーションで勝率80%になる相手総戦力です。属性はエース基準で、編成相性やスキル連鎖（毒・睡眠・根性など）で前後します。</p>'
+            : '';
+          var allInfoHtml = '<p>' + modeNote + '</p><p>' + sideNote + '</p>' + benchNote + '<p>' + presetNote + '</p>'
             + '<p>登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
             + (squads.length >= 5 ? "第5部隊以降の登録カードも所持キャラとして含めています。" : "")
             + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて第4部隊まで推奨できるようになります。" : "")
@@ -9740,9 +9798,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               return '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万（デバフ用）</h4>'
                 + aceSquadThumbsHtml(comp, posOpts) + '</div>';
             }
-            return '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万'
+            return (diagAllMode === "guild" && r.idx === 1
+                ? '<p class="diag-all-debuff-note">第2部隊以降はデバフ要員として考えます（勝ち切るより1.25%ずつ削る役）。</p>' : "")
+              + '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万'
               + (diagAllMode === "arena" && r.idx >= 1 ? '（全員控え）' : "") + '</h4>'
               + aceSquadThumbsHtml(comp, posOpts)
+              + diagAllBenchmarkHtml(r)
               + '<div class="diag-all-acc sub-acc closed">'
               + '<button type="button" class="sub-acc-head" aria-expanded="false">'
               + '<span class="record-acc-title">並び順・説明を見る</span><span class="acc-mark">▾ 開く</span></button>'
