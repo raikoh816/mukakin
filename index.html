@@ -916,7 +916,9 @@
       .rank-table td.delta, .rank-table th.delta { text-align: right; font-weight: 700; }
       .delta-up { color: #1d7a3a; }
       .delta-down { color: #b3352c; }
-      .rank-table td.date, .rank-table th.date { text-align: right; opacity: .8; font-size: .82rem; }
+      .growth-dates { margin: 0 0 8px; font-size: .88rem; line-height: 1.6; opacity: .9; }
+      .growth-dates b { color: var(--gold, #d4a017); }
+      .rank-table.growth-table td.name, .rank-table.growth-table th.name { white-space: nowrap; }
 
       /* ---------- 投稿ポスト ---------- */
       .post-card { padding: 24px 18px 26px; text-align: center; }
@@ -6067,20 +6069,20 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           } else {
             list.sort(function (a, b) { return b.power - a.power; });
           }
+          function fmtKey(k) { var p = k.split("-"); return Number(p[1]) + "/" + Number(p[2]); }
           var medals = ["🥇", "🥈", "🥉"];
           var trs = list.map(function (m, i) {
             var rank = medals[i] || String(i + 1);
-            var d = new Date(m.t);
-            var ds = (d.getMonth() + 1) + "/" + d.getDate();
             var delta;
             if (m.delta === null) delta = "<span style=\"opacity:.65\">初記録</span>";
             else if (m.delta > 0) delta = "<span class=\"delta-up\">+" + fmtNum(m.delta) + "</span>";
             else if (m.delta < 0) delta = "<span class=\"delta-down\">" + fmtNum(m.delta) + "</span>";
             else delta = "<span style=\"opacity:.65\">±0</span>";
-            return "<tr><td>" + rank + "</td><td>" + escHtml(m.name) + "</td><td class=\"gain\">" + fmtNum(m.power) + "</td><td class=\"delta\">" + delta + "</td><td class=\"date\">" + ds + "</td></tr>";
+            return "<tr><td>" + rank + "</td><td class=\"name\">" + escHtml(m.name) + "</td><td class=\"gain\">" + fmtNum(m.power) + "</td><td class=\"delta\">" + delta + "</td></tr>";
           }).join("");
           growthEl.innerHTML = "<div class=\"card finance-rank\"><div class=\"growth-rank-head\"><h3>伸び率ランキング</h3><button class=\"btn-sub btn-tips\" id=\"growthTipsBtn\" type=\"button\" aria-label=\"成長記録の説明（Tips）を開く\">ⓘ Tips</button></div>" +
-            "<table class=\"rank-table\"><tr><th>順位</th><th>名前</th><th class=\"gain\">部隊合計</th><th class=\"delta\">前回比</th><th class=\"date\">記録日</th></tr>" + trs + "</table></div>";
+            "<p class=\"growth-dates\">今回 <b>" + fmtKey(latestKey) + "</b>／前回 " + (prevKey ? fmtKey(prevKey) : "なし（初回集計）") + "</p>" +
+            "<table class=\"rank-table growth-table\"><tr><th>順位</th><th class=\"name\">名前</th><th class=\"gain\">部隊合計</th><th class=\"delta\">前回比</th></tr>" + trs + "</table></div>";
         }
         function loadGrowth() {
           var cb = "growthCb" + new Date().getTime();
