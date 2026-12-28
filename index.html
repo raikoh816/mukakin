@@ -665,6 +665,24 @@
       /* 各部隊診断／全部隊推奨タブ（平井さん 2026-12-19） */
       .diag-mode-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
       .diag-mode-tabs .ace-attr-btn { flex: 1; font-size: .95rem; }
+      /* 全部隊推奨: 上段タブ2つ（闘技場・遺跡用／野望・統一用）、
+         下段の攻め／守りは選択中タブに含まれる形（平井さん 2026-12-29） */
+      .diag-all-head { display: flex; align-items: center; gap: 6px; }
+      .diag-all-head .ace-detail-h { margin: 0; }
+      .diag-all-head .diag-info-btn { font-size: 1.15rem; padding: 2px 6px; }
+      .diag-all-tabwrap { margin: 10px 0 4px; }
+      .diag-all-mode-row { display: flex; gap: 8px; }
+      .diag-all-mode-row .ace-attr-btn { flex: 1; font-size: .95rem; white-space: nowrap;
+        background: var(--bg); border: 1.5px solid var(--gold); border-radius: 10px 10px 0 0;
+        border-bottom: none; color: var(--ink); padding: 10px 4px; }
+      .diag-all-mode-row .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
+      .diag-all-side-panel { border: 1.5px solid var(--gold); border-radius: 0 0 12px 12px;
+        padding: 10px; background: rgba(240, 223, 174, .10); }
+      .diag-all-side-panel.is-guild { border-color: #b3543f; }
+      .diag-all-side-row { display: flex; gap: 8px; }
+      .diag-all-side-row .ace-attr-btn { flex: 1; font-size: .95rem; white-space: nowrap;
+        background: var(--bg); border: 1.5px solid var(--gold); border-radius: 8px; color: var(--ink); padding: 10px 4px; }
+      .diag-all-side-row .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .diag-all-squad { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 12px; background: var(--bg); }
       .diag-all-squad h4 { margin: 0 0 8px; font-size: 1rem; font-weight: 900; color: var(--ink); }
       /* 全部隊推奨の説明アコーディオン（平井さん 2026-12-19）: 最初は部隊見出しと6人アイコンだけ並べ、
@@ -9682,11 +9700,13 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         }
         function diagAllHtml(squads) {
           var rec = diagAllRecommend(squads);
-          var modeBtns = '<div class="diag-mode-tabs" style="margin:8px 0">'
-            + '<button type="button" class="ace-attr-btn' + (diagAllMode === "arena" ? " active" : "") + '" data-diag-all-mode="arena">闘技場・遺跡用</button>'
-            + '<button type="button" class="ace-attr-btn' + (diagAllMode === "guild" ? " active" : "") + '" data-diag-all-mode="guild">野望・統一用</button>'
+          var modeBtns = '<div class="diag-all-tabwrap"><div class="diag-all-mode-row" role="tablist">'
+            + '<button type="button" role="tab" aria-selected="' + (diagAllMode === "arena") + '" class="ace-attr-btn' + (diagAllMode === "arena" ? " active" : "") + '" data-diag-all-mode="arena">闘技場・遺跡用</button>'
+            + '<button type="button" role="tab" aria-selected="' + (diagAllMode === "guild") + '" class="ace-attr-btn' + (diagAllMode === "guild" ? " active" : "") + '" data-diag-all-mode="guild">野望・統一用</button></div>'
+            + '<div class="diag-all-side-panel' + (diagAllMode === "guild" ? " is-guild" : "") + '"><div class="diag-all-side-row">'
             + '<button type="button" class="ace-attr-btn' + (diagAllSide === "attack" ? " active" : "") + '" data-diag-all-side="attack">攻め</button>'
-            + '<button type="button" class="ace-attr-btn' + (diagAllSide === "defense" ? " active" : "") + '" data-diag-all-side="defense">守り</button></div>';
+            + '<button type="button" class="ace-attr-btn' + (diagAllSide === "defense" ? " active" : "") + '" data-diag-all-side="defense">守り</button>'
+            + '</div></div></div>';
           /* 平井さん補足 2026-12-29: 野望・統一の守りはリアルタイム参加できない日の
              事前防衛編成。闘技場（同サーバー1日5回）・コロシアム（別サーバー1日10回）は
              攻め特化で回し、終わったら守り編成へ切り替える。編成登録は5〜6種類まで */
@@ -9700,12 +9720,15 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             : (diagAllMode === "arena"
               ? '<strong class="diag-key">守り</strong>前提：相手先攻で第1部隊前衛が初撃を受けるため、メインは控えからノーダメージ入場して反撃する並びにし、前衛はかばい・根性・復讐など初撃を受ける役で固めます。自爆役はターン前に倒されるリスクで低く評価します。'
               : '<strong class="diag-key">守り</strong>前提：自爆役はターン前に倒されるリスクと1人欠ける代償で低く評価します。');
-          var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
-            + modeBtns
-            + '<p class="ace-empty" style="margin:0">' + modeNote + sideNote + presetNote + '登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
+          /* 説明文は見出し横ⓘポップアップへ（縦長解消、平井さん 2026-12-29） */
+          var allInfoHtml = '<p>' + modeNote + '</p><p>' + sideNote + '</p><p>' + presetNote + '</p>'
+            + '<p>登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
             + (squads.length >= 5 ? "第5部隊以降の登録カードも所持キャラとして含めています。" : "")
             + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて第4部隊まで推奨できるようになります。" : "")
-            + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>'
+            + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
+          var html = '<div class="diag-all-head"><h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
+            + diagInfoBtnHtml("全部隊推奨編成の説明", allInfoHtml) + '</div>'
+            + modeBtns
             + (squads.length < 5
               ? '<p class="ace-empty" style="margin:8px 0 0"><strong class="diag-key">所持キャラを増やすなら：</strong>第5部隊以降のスクショも登録すると、所持キャラが増えて、第1〜第4部隊の編成をより正確に行えます。</p>'
                 + '<p style="margin:8px 0 0"><button class="btn-sub" type="button" data-diag-detail-upload="1">🙋 自分の部隊をアップロード</button></p>'
