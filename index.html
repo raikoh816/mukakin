@@ -1219,6 +1219,7 @@
       /* 閉じるは右側（開くボタンが右のため指移動最小、平井さん 2026-12-26） */
       .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; justify-content: flex-end; position: sticky; bottom: 0; background: #fffdf6; padding: 12px 0 18px; border-top: 1px solid rgba(200, 171, 99, .45); z-index: 1; }
       .modal-actions .finance-send-msg { margin-right: auto; }
+      .diag-summary-note { margin-right: auto; font-size: .78rem; opacity: .75; line-height: 1.4; }
       /* 完了メッセージはボタンの上の全幅行（sticky内なので送信直後に必ず見える） */
       .modal-actions .finance-send-msg { order: -1; }
       .up-events { margin: 2px 0 4px; }
@@ -2191,6 +2192,7 @@
           <h3 id="diagSummaryTitle">一言概要</h3>
           <div class="diag-summary-modal-body" id="diagSummaryBody"></div>
           <div class="modal-actions">
+            <span class="diag-summary-note" id="diagSummaryNote"></span>
             <button class="btn-sub" id="btnDiagSummaryClose" type="button">閉じる</button>
           </div>
         </div>
@@ -5003,9 +5005,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         var diagSummaryStore = {}, diagSummarySeq = 0;
         /* 箇条書き各項目のⓘ理由ポップアップも同じモーダルを流用（平井さん 2026-12-26） */
         var diagInfoStore = {}, diagInfoSeq = 0;
-        function diagInfoBtnHtml(title, whyHtml) {
+        function diagInfoBtnHtml(title, whyHtml, footerNote) {
           var id = "di" + (++diagInfoSeq);
-          diagInfoStore[id] = { title: title, html: whyHtml };
+          diagInfoStore[id] = { title: title, html: whyHtml, note: footerNote || "" };
           return ' <button type="button" class="diag-info-btn" data-diag-info="' + id
             + '" aria-label="理由を見る">ⓘ</button>';
         }
@@ -5094,12 +5096,15 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             if (!ev.target.closest) return;
             var btn = ev.target.closest("[data-diag-summary]");
             var infoBtn = ev.target.closest("[data-diag-info]");
+            var noteEl = document.getElementById("diagSummaryNote");
             if (btn) {
+              if (noteEl) noteEl.textContent = "";
               if (titleEl) { titleEl.textContent = "一言概要"; titleEl.style.display = ""; }
               body.innerHTML = diagSummaryStore[btn.getAttribute("data-diag-summary")] || "";
             } else if (infoBtn) {
               var info = diagInfoStore[infoBtn.getAttribute("data-diag-info")] || {};
               if (titleEl) { titleEl.textContent = info.title || "理由"; titleEl.style.display = ""; }
+              if (noteEl) noteEl.textContent = info.note || "";
               body.innerHTML = info.html || "";
             } else return;
             modal.classList.add("open");
@@ -9974,7 +9979,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<div class="diag-all-side-panel"><div class="diag-all-side-row">'
             + '<button type="button" class="ace-attr-btn' + (diagAllSide === "attack" ? " active" : "") + '" data-diag-all-side="attack">攻め</button>'
             + '<button type="button" class="ace-attr-btn' + (diagAllSide === "defense" ? " active" : "") + '" data-diag-all-side="defense">守り</button>'
-            + diagInfoBtnHtml((diagAllMode === "arena" ? "闘技場・遺跡用" : "野望・統一用") + "／" + (diagAllSide === "attack" ? "攻め" : "守り") + "の説明", allInfoHtml)
+            + diagInfoBtnHtml((diagAllMode === "arena" ? "闘技場・遺跡用" : "野望・統一用") + "／" + (diagAllSide === "attack" ? "攻め" : "守り") + "の説明", allInfoHtml, "※選択中の" + (diagAllMode === "arena" ? "闘技場・遺跡用" : "野望・統一用") + "／" + (diagAllSide === "attack" ? "攻め" : "守り") + "の説明です")
             + '</div></div></div>';
           var html = '<div class="diag-all-head"><h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3></div>'
             + modeBtns
