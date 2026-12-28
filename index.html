@@ -9560,7 +9560,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
              控え部隊（野望・統一でも第2部隊以降の低戦力部隊）では明示的に加点し、
              2体目以降は逓減させる（全体攻撃でまとめて落ちる集中は避ける） */
           var lowSquad = list.every(function (c) { return (c.ch.power || 0) < 300; });
-          var reserveSelfCtx = reserveSquad || ((squadIdx || 0) >= 1 && lowSquad);
+          /* 条件分岐（平井さん 2026-12-29）: 完凸SSRが潤沢で2〜3回耐える
+             編成では自爆役を外してよい（通常評価に戻す）。低ステータス中心の
+             編成では、自爆・睡眠/スタン付与・根性で1ターン稼ぐ役を優先する */
+          var durableSquad = list.filter(function (c) {
+            return c.rarity === "SSR" && (c.stars || 0) >= 4;
+          }).length >= 3;
+          var reserveSelfCtx = !durableSquad
+            && (reserveSquad || ((squadIdx || 0) >= 1 && lowSquad));
           var reserveSelfVal = 0;
           if (reserveSelfCtx) {
             var selfLow = list.filter(function (c) {
@@ -9569,6 +9576,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             if (selfLow >= 1) reserveSelfVal += diagAllSide === "defense" ? 62 : 78;
             if (selfLow >= 2) reserveSelfVal += diagAllSide === "defense" ? 28 : 36;
             if (selfLow >= 3) reserveSelfVal -= (selfLow - 2) * 30;
+            /* 1ターン稼ぎ: 低戦力の睡眠/スタン付与・根性も控えでは価値が高い */
+            var stallLow = list.filter(function (c) {
+              return !c.flags.statusSelf && (c.ch.power || 0) < 30
+                && (c.flags.sleep || c.flags.stun || c.flags.konjo);
+            }).length;
+            reserveSelfVal += Math.min(stallLow, 3) * 16;
           }
           /* 自爆役のコスト: 1人欠ける代償。守りはターン前死亡リスクで大きく、
              SSR入場・睡眠等で押し切れる編成では更に割り引く */
