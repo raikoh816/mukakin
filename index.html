@@ -1156,6 +1156,9 @@
       .finance-status { padding: 16px 18px; margin-bottom: 14px; }
       .finance-next { margin: 0 0 8px; font-size: 1.02rem; }
       .finance-desc { margin: 0; font-size: .85rem; line-height: 1.7; opacity: .85; }
+      .up-list { margin: 0; padding-left: 1.2em; font-size: .88rem; line-height: 1.55; }
+      .up-list li { margin: 4px 0; }
+      .up-list strong { color: #7a2e1d; }
       #upEta strong { font-weight: 800; }
       .finance-form { padding: 16px 18px; margin-bottom: 14px; }
       .finance-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
@@ -2093,7 +2096,7 @@
       <div class="modal-overlay" id="scoutModal" aria-hidden="true">
         <div class="modal-card">
           <h3 id="upTitle">🔭 敵データ アップロード</h3>
-          <p class="finance-desc" id="upDesc">対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。</p>
+          <div id="upDesc"></div>
           <div id="upSelfFields" style="display:none">
             <label for="upSelfName">自分の名前（チーム画面に名前が出ないため、必ず選んでください）</label>
             <select id="upSelfName"><option value="">選択してください</option></select>
@@ -2118,7 +2121,7 @@
           </div>
           <label for="upFiles">スクショ画像（複数選択可）</label>
           <input type="file" id="upFiles" accept="image/*" multiple />
-          <p class="finance-desc" id="upEta" style="margin-top:8px">スクショを選ぶと、枚数に応じた反映までの目安時間が表示されます。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong></p>
+          <div id="upEta" style="margin-top:8px"></div>
           <div class="modal-actions">
             <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
             <button class="btn-sub" id="btnUpClose" type="button">閉じる</button>
@@ -5240,22 +5243,27 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
            連絡なしで自動反映されることと、枚数別の目安・更新案内を出す。
            目安は検知（最大約2分）＋読み取り・登録・公開までの実績ベースの幅表示。 */
         function uploadEtaText(n) {
-          if (!n) return "スクショを選ぶと、枚数に応じた反映までの目安時間が表示されます。送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong>";
-          var eta = n <= 3 ? "約5〜10分" : n <= 10 ? "約10〜20分" : n <= 20 ? "約15〜30分" : n <= 40 ? "約25〜45分" : n <= 84 ? "約40〜70分" : "約1時間以上";
-          return "<strong>" + n + "枚選択中：反映までの目安は" + eta + "です。</strong>送信後は自動で読み取って反映しますので、連絡は不要です。目安時間を過ぎたら、画面右下の↻更新ボタンを押して最新データにしてください（更新するのをお忘れなく）。<strong>更新されると、タイトルのDiscordボタンの下に「最終更新（日時）・○○データ更新」と表示されるので、反映されたかどうかの参考にしてください。この更新表示は直近3件まで出て、各々更新から1時間たつと自動で消えます。</strong>混み合っている時は目安より長くかかる場合があります。";
+          var eta = !n ? null : n <= 3 ? "約5〜10分" : n <= 10 ? "約10〜20分" : n <= 20 ? "約15〜30分" : n <= 40 ? "約25〜45分" : n <= 84 ? "約40〜70分" : "約1時間以上";
+          var head = n ? "<li><strong>" + n + "枚選択中：反映目安 " + eta + "</strong></li>" : "<li>スクショを選ぶと<strong>反映目安時間</strong>が出ます</li>";
+          return "<ul class=\"up-list\">" + head
+            + "<li>送信後は<strong>自動反映</strong>（連絡不要）</li>"
+            + "<li>目安を過ぎたら右下の<strong>↻更新ボタン</strong>を押してください</li>"
+            + "<li>反映されるとDiscordボタン下に<strong>「最終更新」</strong>が出ます（直近3件・1時間で消えます）</li>"
+            + (n ? "<li>混み合う時は目安より長くかかる場合があります</li>" : "")
+            + "</ul>";
         }
         function syncUploadEta() { if (upEtaEl) upEtaEl.innerHTML = uploadEtaText(upFilesEl && upFilesEl.files ? upFilesEl.files.length : 0); }
         if (upFilesEl) upFilesEl.addEventListener("change", syncUploadEta);
         var UP_MODES = {
-          enemy: { title: "🔭 敵データ アップロード", desc: "対戦相手の「第1 - 第4部隊」画面のスクショを送ってください。相手の名前はスクショから読み取って反映します。" },
-          guild: { title: "🏠 自ギルド一括アップロード", desc: "無課金の逆襲メンバーの「第1 - 第4部隊」画面のスクショをまとめて送ってください。名前はスクショから読み取って反映します（ギルド名の入力は不要です）。" },
-          self: { title: "🙋 自分の部隊アップロード", desc: "ゲームで「キャラ」→「チーム」を開き、第1部隊から下までスクロールしながら撮ったスクショを送ってください。第5・第6部隊も写っていれば、そのまま送ってください。「自分の部隊診断」で第5部隊以降も診断・並び順の推奨が見られます。任意で、エースなど気になるキャラ1人分の詳細3枚（キャラ詳細トップ／メモリー詳細／能力値画面）も一緒に送れます。この詳細スクショを一緒に送ると、「自分の部隊診断」でメモリー・装備・秘石・潜在能力まで見て、より精度高く「次に何を伸ばすか」を推奨でき、成長を促せます。全キャラ分は不要です。" }
+          enemy: { title: "🔭 敵データ アップロード", desc: "<ul class=\"up-list\"><li>対戦相手の<strong>「第1 - 第4部隊」画面</strong>のスクショを送ってください</li><li>相手の名前はスクショから読み取ります</li></ul>" },
+          guild: { title: "🏠 自ギルド一括アップロード", desc: "<ul class=\"up-list\"><li>メンバーの<strong>「第1 - 第4部隊」画面</strong>をまとめて送ってください</li><li>名前はスクショから読み取ります（ギルド名入力は不要）</li></ul>" },
+          self: { title: "🙋 自分の部隊アップロード", desc: "<ul class=\"up-list\"><li>ゲームで<strong>「キャラ」→「チーム」</strong>を開く</li><li><strong>第1部隊から下まで</strong>スクロールしながら撮る</li><li><strong>第5部隊以降も撮ってください</strong>（所持カードを把握でき、編成提案がしやすくなります）</li><li>第5部隊以降も診断・並び順推奨が見られます</li><li>任意：気になるキャラ<strong>1人分の詳細3枚</strong>（キャラ詳細トップ／メモリー詳細／能力値）</li><li>詳細があると、メモリー・装備・秘石まで見て「次に伸ばすもの」を推奨できます</li><li><strong>全キャラ分は不要</strong>です</li></ul>" }
         };
         function openScoutUpload(mode) {
           upMode = UP_MODES[mode] ? mode : "enemy";
           scoutModal.setAttribute("data-up-mode", upMode);
           document.getElementById("upTitle").textContent = UP_MODES[upMode].title;
-          document.getElementById("upDesc").textContent = UP_MODES[upMode].desc;
+          document.getElementById("upDesc").innerHTML = UP_MODES[upMode].desc;
           document.getElementById("upGuildFields").style.display = upMode === "enemy" ? "" : "none";
           document.getElementById("upEventFields").style.display = upMode === "enemy" ? "" : "none";
           document.getElementById("upDataOnlyWrap").style.display = upMode === "enemy" ? "" : "none";
