@@ -9990,7 +9990,13 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var html = '<div class="diag-all-head"><h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3></div>'
             + modeBtns
             /* 全部隊推奨の近くに常時配置（平井さん 2026-12-29） */
-            + '<p style="margin:10px 0 0"><button class="btn-sub" type="button" data-diag-detail-upload="1">🙋 自分の部隊をアップロード</button></p>'
+            + '<p style="margin:10px 0 0"><button class="btn-sub" type="button" data-diag-detail-upload="1">🙋 自分の部隊をアップロード</button>'
+            + diagInfoBtnHtml("なぜアップロードが必要？",
+              '<ul style="margin:0;padding-left:1.2em"><li>いま把握できているのは<strong>登録済みの部隊だけ</strong>です</li>'
+              + '<li>第4部隊までしか無いと、<strong>第5部隊以降にいる所持カード</strong>を編成提案に使えません</li>'
+              + '<li>SSRを全部持っている人ほど、使えていないカードが埋もれてしまいます</li>'
+              + '<li><strong>所持キャラ全部</strong>のスクショを送ってもらえると、編成提案が正確になります</li></ul>')
+            + '</p>'
             + (squads.length < 5
               ? '<p class="ace-empty" style="margin:8px 0 0"><strong class="diag-key">所持キャラを増やすなら：</strong>第5部隊以降のスクショも登録すると、所持キャラが増えて、第1〜第4部隊の編成をより正確に行えます。</p>'
               : "");
