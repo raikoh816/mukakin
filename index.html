@@ -7412,8 +7412,9 @@ return null;
 function recoCount(members, key) {
 return members.filter(function (m) { return m.flags[key];}).length;
 }
-/* 同点タイブレーク: エースが前・前衛総戦力が大きい並びを優先
-   （カード名順の偶然でエースが最後にならないように。平井さん 2026-12-29） */
+/* 同点タイブレーク: エースが前衛・前衛総戦力が大きい並びを優先
+   （カード名順の偶然でエースが最後にならないように。平井さん 2026-12-29。
+    ただしエース1番目固定にはしない: 眠らせ役→エースの形も同等に扱う） */
 function recoOrderTieScore(members) {
 var total = members.reduce(function (a, m) { return a + (m.ch && m.ch.power || 0); }, 0) || 1;
 var acePos = 0, acePow = -1;
@@ -7422,7 +7423,7 @@ var p = m.ch && m.ch.power || 0;
 if (p > acePow) { acePow = p; acePos = i; }
 });
 var frontPow = members.slice(0, 4).reduce(function (a, m) { return a + (m.ch && m.ch.power || 0); }, 0);
-return -acePos * 1000 + frontPow / total * 100;
+return -(acePos >= 4 ? (acePos - 3) * 1000 : 0) + frontPow / total * 100;
 }
 /* 並び順スコア: 前衛4人（初期TU 0/10/20/30）・控え2人（入場+10）の前提で順番を評価 */
 function recoOrderScore(members, profile) {
@@ -7431,7 +7432,10 @@ var s = 0;
    エースが控え最後でも減点ゼロだった（平井さん 2026-12-29指摘）。
    ①エース（最強・シェア25%以上）が入場スキルなしで控えなら-16
    ②戦力シェア×位置係数の前置ボーナス（自爆・復讐役は前で倒れるのが
-     仕事なので除外。入場役も控えが本領なので除外） */
+     仕事なので除外。入場役も控えが本領なので除外）
+   ただし係数を急にすると戦力順になり、0TU自爆が控え最後・
+   エース1番目固定になる（平井さん 2026-12-29再指摘）。前衛内の差は
+   緩やかにし、状態異常役→エースの順序加点で決める */
 var totalPow = members.reduce(function (a, m) { return a + (m.ch && m.ch.power || 0); }, 0) || 1;
 var aceIdx = -1, acePow = -1;
 members.forEach(function (m, i) {
@@ -7439,11 +7443,27 @@ var p = m.ch && m.ch.power || 0;
 if (p > acePow) { acePow = p; aceIdx = i; }
 });
 if (aceIdx >= 4 && acePow / totalPow >= 0.25 && !members[aceIdx].flags.entry) s -= 16;
-var posCoef = [28, 24, 20, 16, 4, 0];
+var posCoef = [18, 17, 16, 14, 4, 0];
 members.forEach(function (m, i) {
 if (m.flags.revenge || m.flags.selfbomb || m.flags.entry) return;
 s += (m.ch && m.ch.power || 0) / totalPow * (posCoef[i] || 0);
 });
+/* 眠らせ・毒付与役がエースより前なら加点（眠らせてからエースが殴る形。
+   エースがドリームハンター／ポイズンイーター持ちなら更に加点。
+   付与役がいるのにエースが先に殴る並びは減点。平井さん 2026-12-29） */
+var aceM = members[aceIdx];
+var enablers = members.filter(function (m, i) {
+return i !== aceIdx && i < 4 && (m.flags.sleep || m.flags.poison) &&
+(m.flags.statusAttack || m.flags.statusSelf || m.flags.statusRevenge);
+});
+var enablerBeforeAce = enablers.some(function (m) { return members.indexOf(m) < aceIdx; });
+if (aceIdx < 4 && enablerBeforeAce) {
+s += 6;
+if (enablers.some(function (m) {
+return members.indexOf(m) < aceIdx &&
+((m.flags.sleep && aceM.flags.dream) || (m.flags.poison && aceM.flags.eater));
+})) s += 8;
+} else if (aceIdx < 4 && enablers.length) s -= 6;
 function posOf(pred) {
 var r = [];
 members.forEach(function (m, i) { if (pred(m)) r.push(i);});
@@ -7452,7 +7472,7 @@ return r;
 members.forEach(function (m, i) {
 var f = m.flags, front = i < 4;
 if (front && (f.poison || f.sleep || f.stun)) s += (4 - i) * 3; /* 状態異常は早いほど良い */
-if (f.statusSelf) s += front ? 18 - i * 4 : -24; /* 0TU自爆デバフは1番目で即発動が本領 */
+if (f.statusSelf) s += front ? 30 - i * 8 : -36; /* 0TU自爆デバフは1番目級で即発動が本領。控えだと自爆前に倒される */
 if (f.statusAttack && front) s += (4 - i) * 2; /* 毒・スタン等の攻撃付与も前衛の早い位置へ */
 if (f.statusRevenge && front) s += 6; /* 復讐デバフは前で倒れて発動 */
 if (f.entry) s += front? -14: 16; /* 入場スキルは控えでこそ活きる */
