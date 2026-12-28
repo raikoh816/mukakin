@@ -7577,6 +7577,35 @@ if (finisherPos.length && flipPos[0] <= Math.min.apply(null, finisherPos)) s += 
 var enablerPos = poisonPos.concat(sleepPos);
 if (enablerPos.length && flipPos[0] > Math.min.apply(null, enablerPos)) s += 6;
 }
+/* 全体攻撃対策の分散（平井さん 2026-12-29）: 闘技場・遺跡では前衛4人が
+   全体攻撃を同時に受ける。特殊効果要員が同じ属性に寄ると、苦手属性の
+   全体攻撃1発でまとめて削られて仕事前に落ちるため、属性・役割の
+   集中を減点してばらけさせる */
+if (ctx.mode === "arena") {
+var front4 = members.slice(0, 4);
+function isSpecial(m) {
+return m.flags.statusSelf || m.flags.statusEntry || m.flags.statusAttack || m.flags.statusRevenge;
+}
+var attrCnt = {};
+front4.forEach(function (m) { attrCnt[m.attr] = (attrCnt[m.attr] || 0) + 1; });
+Object.keys(attrCnt).forEach(function (a) {
+if (attrCnt[a] >= 3) s -= 18 * (attrCnt[a] - 2);
+});
+for (var di = 0; di < front4.length; di++) for (var dj = di + 1; dj < front4.length; dj++) {
+var ma = front4[di], mb = front4[dj];
+if (ma.attr === mb.attr && isSpecial(ma) && isSpecial(mb)) s -= 12;
+if (ma.attr === mb.attr && ((ma.flags.heal || ma.flags.cleanse) && isSpecial(mb)
+  || (mb.flags.heal || mb.flags.cleanse) && isSpecial(ma))) s -= 6;
+}
+/* 特殊効果が1種類だけに寄ると、その対策（浄化・耐性）で全部止まる */
+var specTypes = ["poison", "sleep", "stun"].filter(function (k) {
+return front4.some(function (m) { return m.flags[k]; });
+});
+if (front4.filter(isSpecial).length >= 2 && specTypes.length === 1) s -= 8;
+/* 控えの入場役同士も同属性だと、入場直後の全体攻撃でまとめて削られる */
+var benchEntry = members.slice(4).filter(function (m) { return m.flags.entry; });
+if (benchEntry.length >= 2 && benchEntry[0].attr === benchEntry[1].attr) s -= 8;
+}
 /* タイプ別並び順（番外編診断用。profile未指定＝各部隊診断は従来どおり） */
 if (profile) {
 var frontM = members.slice(0, 4), benchM = members.slice(4);
@@ -9513,10 +9542,36 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + ((f.revenge || f.statusRevenge) ? 14 : 0)
               + ((f.cleanse || f.heal) ? 8 : 0) + (f.survivor ? 8 : 0);
           }, 0) : 0;
+          /* 全体攻撃対策の分散（平井さん 2026-12-29）: 闘技場・遺跡は24名
+             1パーティで、前衛は全体攻撃を同時に受ける。同じ属性・同じ役割を
+             1つの部隊（入場の節目）に寄せると、苦手属性の全体攻撃や対策で
+             特殊効果要員がまとめて落ちるため、配分段階でも集中を減点する */
+          var dispersion = 0;
+          if (diagAllMode === "arena") {
+            var attrCnt2 = {};
+            list.forEach(function (c) { attrCnt2[c.attr] = (attrCnt2[c.attr] || 0) + 1; });
+            Object.keys(attrCnt2).forEach(function (a) {
+              if (attrCnt2[a] >= 4) dispersion -= 25;
+              else if (attrCnt2[a] === 3) dispersion -= 8;
+            });
+            function isSpec2(c) {
+              return c.flags.statusSelf || c.flags.statusEntry || c.flags.statusAttack || c.flags.statusRevenge;
+            }
+            for (var i3 = 0; i3 < list.length; i3++) for (var j3 = i3 + 1; j3 < list.length; j3++) {
+              if (list[i3].attr === list[j3].attr && isSpec2(list[i3]) && isSpec2(list[j3])) dispersion -= 12;
+            }
+            ["poison", "sleep", "stun"].forEach(function (k) {
+              var n3 = list.filter(function (c) { return c.flags[k]; }).length;
+              if (n3 >= 3) dispersion -= 12;
+            });
+            /* 回復・浄化・かばいは節目ごとに残るよう、1部隊への集中を避ける */
+            if (list.filter(function (c) { return c.flags.heal || c.flags.cleanse; }).length >= 2) dispersion -= 8;
+            if (list.filter(function (c) { return c.flags.guard; }).length >= 2) dispersion -= 6;
+          }
           diagOrderCtx = { mode: diagAllMode, side: diagAllSide, squadIdx: squadIdx || 0 };
           var base = diagScore(list);
           diagOrderCtx = null;
-          return base + pow + cover + reserveVal + absorberVal - selfCost;
+          return base + pow + cover + reserveVal + absorberVal + dispersion - selfCost;
         }
         function diagAllRecommend(squads) {
           var cacheKey = diagMemberSel + "|" + diagAllMode + "|" + diagAllSide + "|" + squads.map(function (sq) {
@@ -9629,23 +9684,54 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             groups[bestSwap[2]][bestSwap[3]] = tmp;
           }
           var unused = owned.filter(function (c) { return !used[c.card || c.name] && !reserved[c.card || c.name]; });
+          var arenaPrevMilestoneAttr = null;
           var result = groups.map(function (members, idx) {
             var ace = members.slice().sort(function (x, y) { return (y.ch.power || 0) - (x.ch.power || 0); })[0];
             var ordered;
             if (!members.length) ordered = [];
             else if (diagAllMode === "arena" && idx >= 1) {
-              /* 第2部隊以降は全員控え（7番目〜）。入場・後半切り札・支援を先に並べる */
-              ordered = members.slice().sort(function (x, y) {
-                function rv(c) {
-                  var f = c.flags;
-                  return (f.entry ? 40 : 0) + ((f.survivor || f.lone) ? 25 : 0)
-                    + (f.statusAttack ? 18 : 0) + ((f.guard || f.cleanse || f.heal) ? 12 : 0)
-                    + (f.konjo ? 10 : 0)
-                    + (f.statusSelf ? (diagAllSide === "defense" ? 2 : 15) : 0)
-                    + Math.sqrt(Math.max(0, c.ch.power || 0));
-                }
-                return rv(y) - rv(x);
-              });
+              /* 第2部隊以降は全員控え（7番目〜）。入場・後半切り札・支援を先に並べる。
+                 全体攻撃対策（平井さん 2026-12-29）: 連続入場する控え同士が
+                 同じ属性・同じ役割だと、入場直後の全体攻撃で特殊効果要員が
+                 まとめて削られるため、隣接の集中を減点して貪欲に並べる。
+                 節目（7・13・19番目＝各部隊の先頭）は前の節目と属性を変える */
+              function rv(c) {
+                var f = c.flags;
+                return (f.entry ? 40 : 0) + ((f.survivor || f.lone) ? 25 : 0)
+                  + (f.statusAttack ? 18 : 0) + ((f.guard || f.cleanse || f.heal) ? 12 : 0)
+                  + (f.konjo ? 10 : 0)
+                  + (f.statusSelf ? (diagAllSide === "defense" ? 2 : 15) : 0)
+                  + Math.sqrt(Math.max(0, c.ch.power || 0));
+              }
+              function roleKey(c) {
+                var f = c.flags;
+                if (f.statusSelf || f.statusEntry || f.statusAttack || f.statusRevenge) return "status";
+                if (f.heal || f.cleanse) return "heal";
+                if (f.guard) return "guard";
+                if (f.entry) return "entry";
+                if (f.survivor || f.lone) return "late";
+                return "power";
+              }
+              var rest = members.slice(), picked = [];
+              while (rest.length) {
+                var bestR = null, bestRv = -1e18;
+                rest.forEach(function (cand) {
+                  var v = rv(cand);
+                  var prev = picked[picked.length - 1], prev2 = picked[picked.length - 2];
+                  if (!picked.length && arenaPrevMilestoneAttr && cand.attr === arenaPrevMilestoneAttr) v -= 25;
+                  if (prev && cand.attr === prev.attr) v -= 18;
+                  if (prev2 && cand.attr === prev2.attr) v -= 8;
+                  if (prev && roleKey(cand) === roleKey(prev) && roleKey(cand) !== "power") v -= 12;
+                  if (roleKey(cand) === "status" && picked.slice(-3).some(function (q) {
+                    return roleKey(q) === "status" && q.attr === cand.attr;
+                  })) v -= 15;
+                  if (v > bestRv) { bestRv = v; bestR = cand; }
+                });
+                picked.push(bestR);
+                rest.splice(rest.indexOf(bestR), 1);
+              }
+              ordered = picked;
+              if (ordered.length) arenaPrevMilestoneAttr = ordered[0].attr;
             } else {
               ordered = recoBestOrder(members, null, null,
                 { mode: diagAllMode, side: diagAllSide, squadIdx: idx }).members;
@@ -9819,7 +9905,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             return c.flags.statusSelf || c.flags.statusEntry || c.flags.statusAttack || c.flags.statusRevenge;
           });
           bullets.push("<strong class=\"diag-key\">特殊効果要員</strong>（毒・睡眠・スタン）：" + (specials.length ? specials.join("／") : "登録済みカードにいません")
-            + "。発動タイミングは相手次第でずれるため、<strong class=\"diag-key\">リプレイ動画を見ながら位置を少しずつずらす</strong>のがおすすめです。効く前に倒れるなら後ろへ、遅すぎるなら前へ動かしてください。");
+            + "。編成・並びの評価でも、<strong class=\"diag-key\">全体攻撃でまとめて削られないよう属性・役割をばらけさせる</strong>減点を入れています。発動タイミングは相手次第でずれるため、<strong class=\"diag-key\">リプレイ動画を見ながら位置を少しずつずらす</strong>のがおすすめです。効く前に倒れるなら後ろへ、遅すぎるなら前へ動かしてください。");
           var ace = party.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
           bullets.push("<strong class=\"diag-key\">メイン</strong>：" + label(ace, party.indexOf(ace) + 1)
             + "。ここが倒れた後の立て直し用に、節目と回復役を後ろへ残しています。");
