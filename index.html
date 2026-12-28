@@ -9442,11 +9442,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
            arena=闘技場・遺跡（第1部隊前衛4+控え2、第2以降は全員控えの連続パーティ）
            guild=野望・統一（各部隊が独立に前衛4+控え2）
            side=attack/defense（自爆役の重みが変わる） */
-        var diagAllMode = "arena", diagAllSide = "attack";
-        try {
-          if (localStorage.getItem("shrineDiagAllMode") === "guild") diagAllMode = "guild";
-          if (localStorage.getItem("shrineDiagAllSide") === "defense") diagAllSide = "defense";
-        } catch (e) {}
+        /* 初期選択は野望・統一用／攻め（平井さん 2026-12-29）。前回選択は引き継がない */
+        var diagAllMode = "guild", diagAllSide = "attack";
         /* 状態異常役の優先度（平井さん 2026-12-29）: 0TU自爆＞入場＞攻撃付与＞復讐。
            低戦力ならダメージ期待は薄いので、特殊効果の方を重宝する */
         function diagStatusTier(c) {
