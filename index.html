@@ -694,8 +694,12 @@
          並び順から以下はデフォルト非表示。開状態は保存せず、表示のたびに閉じた状態から始める */
       .diag-all-acc { margin-top: 8px; }
       .diag-all-party-acc { margin-top: 12px; border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
-      .diag-all-party-bullets { margin: 8px 0 0; padding-left: 1.2em; line-height: 1.65; font-size: .92rem; }
-      .diag-all-party-bullets li { margin: 6px 0; }
+      .diag-party-sec { margin-top: 12px; }
+      .diag-party-sec:first-child { margin-top: 8px; }
+      .diag-party-sec h4 { margin: 0; font-size: .92rem; }
+      .diag-party-note { margin: 4px 0 0; font-size: .85rem; line-height: 1.55; color: var(--ink-soft); }
+      .diag-party-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 6px; }
+      .diag-party-icons .ace-thumb-frame { cursor: pointer; }
       .diag-all-acc .sub-acc-body { margin-top: 0; }
       .diag-all-acc .record-acc-title { font-size: .92rem; }
       /* 番外編：最強の推奨部隊（平井さん 2026-12-20） */
@@ -9869,52 +9873,70 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             r.members.forEach(function (c) { party.push(c); });
           });
           if (!party.length) return "";
-          function at(n) { return party[n - 1] || null; }
-          function label(c, n) {
-            return n + "番目 " + shortName(c.name) + "（" + c.attr + (c.rarity === "SSR" ? "・SSR" : "") + "・" + fmtNum(Math.round(c.ch.power || 0)) + "万）";
+          var attrCls = { "闇": "attr-dark", "緑": "attr-green", "光": "attr-light" };
+          /* アイコン中心表示（平井さん 2026-12-29）: 文章列挙をやめ、
+             節目・SSR・回復・特殊効果をアイコン列＋短い注記で出す。肩書きは出さず、
+             アイコンタップで小ポップアップ（名前・属性・役割） */
+          function iconCell(c, n) {
+            return '<div class="ace-thumb">'
+              + '<div class="ace-thumb-frame ' + (attrCls[c.attr] || "") + '"'
+              + cardPopAttrs(shortName(c.name), c.attr, c.role || c.rarity || "") + '>'
+              + (c.card ? charIconHtml(c.card, "ace-thumb-icon") : '<span class="ace-thumb-empty">?</span>')
+              + '</div>'
+              + '<div class="ace-thumb-power">' + fmtNum(Math.round(c.ch.power || 0)) + '万</div>'
+              + '<div class="ace-thumb-pos">' + n + '番目</div></div>';
           }
-          function positions(pred) {
+          function iconRow(list) { /* list: [{c, n}] */
+            if (!list.length) return '<p class="diag-party-note">登録済みカードにいません。</p>';
+            return '<div class="diag-party-icons">'
+              + list.map(function (x) { return iconCell(x.c, x.n); }).join("") + '</div>';
+          }
+          function pick(pred) {
             var out = [];
-            party.forEach(function (c, i) { if (pred(c)) out.push(label(c, i + 1)); });
+            party.forEach(function (c, i) { if (pred(c)) out.push({ c: c, n: i + 1 }); });
             return out;
           }
-          var bullets = [];
-          bullets.push("<strong class=\"diag-key\">24名1パーティ前提</strong>：第1部隊の前衛4人で始まり、倒れるたびに5番目以降が順番に入場します。第2〜第4部隊は独立した部隊ではなく、全員が控えです。"
-            + (diagAllSide === "defense"
-              ? "守りでは相手先攻の初撃を受けるため、メインは控えからノーダメージ入場して反撃する位置を狙っています。"
-              : "攻めでは先に特殊効果を入れて、メインが早い段階で殴れる並びを狙っています。"));
-          var milestones = [7, 13, 19].filter(function (n) { return at(n); });
-          if (milestones.length) {
-            var ms = milestones.map(function (n) { return label(at(n), n); });
-            var attrs = milestones.map(function (n) { return at(n).attr; });
-            var uniq = attrs.filter(function (a, i) { return attrs.indexOf(a) === i; });
-            bullets.push("<strong class=\"diag-key\">控え入場の節目</strong>：" + ms.join("／")
-              + "。節目の属性は" + attrs.join("・") + "で、"
-              + (uniq.length >= 2
-                ? "属性をばらけさせて、苦手属性の相手に一気に崩れない配置です。"
-                : "同じ属性に寄っているため、苦手属性の相手では節目で崩れやすくなります。リプレイを見て、節目の1人を別属性と入れ替えるのも手です。"));
+          function sec(title, bodyHtml, note) {
+            return '<div class="diag-party-sec"><h4><strong class="diag-key">' + title + '</strong></h4>'
+              + bodyHtml + (note ? '<p class="diag-party-note">' + note + '</p>' : "") + '</div>';
           }
-          var ssrs = positions(function (c) { return c.rarity === "SSR"; });
-          bullets.push("<strong class=\"diag-key\">SSRの配置</strong>：" + (ssrs.length ? ssrs.join("／") : "登録済みカードにSSRがいません")
-            + "。強いカードを前半に寄せ切らず、入場の節目ごとに戦力が残るよう分散しています。");
-          var heals = positions(function (c) { return c.flags.heal || c.flags.cleanse; });
-          bullets.push("<strong class=\"diag-key\">回復・浄化役</strong>：" + (heals.length
-            ? heals.join("／") + "。自分のターンが来るまでに倒されなければ、傷んだ前衛を立て直せます。入場直後に狙われて落ちるようなら、1〜2番後ろへずらしてください。"
-            : "登録済みカードにいません。毒・睡眠連鎖や長期戦では立て直しが効かないため、入手したら控えの中盤に入れるのがおすすめです。"));
-          var specials = positions(function (c) {
+          var secs = [];
+          secs.push(sec("24名1パーティ前提", "",
+            "前衛4人で開始し、倒れるたびに5番目以降が順番に入場。第2〜第4部隊は全員控えです。"
+            + (diagAllSide === "defense"
+              ? "守りは相手先攻のため、メインは控えからノーダメージ入場して反撃する位置です。"
+              : "攻めは先に特殊効果を入れて、メインが早い段階で殴れる並びです。")));
+          var milestones = [7, 13, 19].filter(function (n) { return party[n - 1]; });
+          if (milestones.length) {
+            var attrs = milestones.map(function (n) { return party[n - 1].attr; });
+            var uniq = attrs.filter(function (a, i) { return attrs.indexOf(a) === i; });
+            secs.push(sec("控え入場の節目",
+              iconRow(milestones.map(function (n) { return { c: party[n - 1], n: n }; })),
+              "節目の属性は" + attrs.join("・") + "。"
+              + (uniq.length >= 2
+                ? "属性をばらけさせ、苦手属性に一気に崩れない配置です。"
+                : "同じ属性に寄っています。苦手属性では節目で崩れやすいため、リプレイを見て1人を別属性と入れ替えるのも手です。")));
+          }
+          secs.push(sec("SSRの配置", iconRow(pick(function (c) { return c.rarity === "SSR"; })),
+            "強いカードを前半に寄せ切らず、節目ごとに戦力が残るよう分散しています。"));
+          var heals = pick(function (c) { return c.flags.heal || c.flags.cleanse; });
+          secs.push(sec("回復・浄化役", iconRow(heals),
+            heals.length
+              ? "入場直後に狙われて落ちるようなら、1〜2番後ろへずらしてください。"
+              : "毒・睡眠連鎖や長期戦では立て直しが効きません。入手したら控えの中盤がおすすめです。"));
+          var specials = pick(function (c) {
             return c.flags.statusSelf || c.flags.statusEntry || c.flags.statusAttack || c.flags.statusRevenge;
           });
-          bullets.push("<strong class=\"diag-key\">特殊効果要員</strong>（毒・睡眠・スタン）：" + (specials.length ? specials.join("／") : "登録済みカードにいません")
-            + "。編成・並びの評価でも、<strong class=\"diag-key\">全体攻撃でまとめて削られないよう属性・役割をばらけさせる</strong>減点を入れています。発動タイミングは相手次第でずれるため、<strong class=\"diag-key\">リプレイ動画を見ながら位置を少しずつずらす</strong>のがおすすめです。効く前に倒れるなら後ろへ、遅すぎるなら前へ動かしてください。");
+          secs.push(sec("特殊効果要員（毒・睡眠・スタン）", iconRow(specials),
+            "<strong class=\"diag-key\">全体攻撃でまとめて削られないよう</strong>属性・役割をばらけさせています。"
+            + "<strong class=\"diag-key\">リプレイ動画を見ながら位置を少しずつずらす</strong>のがおすすめです（効く前に倒れるなら後ろへ、遅すぎるなら前へ）。"));
           var ace = party.slice().sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
-          bullets.push("<strong class=\"diag-key\">メイン</strong>：" + label(ace, party.indexOf(ace) + 1)
-            + "。ここが倒れた後の立て直し用に、節目と回復役を後ろへ残しています。");
+          secs.push(sec("メイン", iconRow([{ c: ace, n: party.indexOf(ace) + 1 }]),
+            "倒れた後の立て直し用に、節目と回復役を後ろへ残しています。"));
           return '<div class="diag-all-acc diag-all-party-acc sub-acc closed">'
             + '<button type="button" class="sub-acc-head" aria-expanded="false">'
             + '<span class="record-acc-title">24名1パーティの並び順・説明を見る</span><span class="acc-mark">▾ 開く</span></button>'
-            + '<div class="sub-acc-body"><ul class="diag-all-party-bullets">'
-            + bullets.map(function (b) { return "<li>" + b + "</li>"; }).join("")
-            + "</ul></div></div>";
+            + '<div class="sub-acc-body">' + secs.join("") + "</div></div>";
         }
 
         function diagAllHtml(squads) {
