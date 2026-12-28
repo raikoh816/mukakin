@@ -9774,7 +9774,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               : '<strong class="diag-key">守り</strong>前提：自爆役はターン前に倒されるリスクと1人欠ける代償で低く評価します。');
           /* 説明文は見出し横ⓘポップアップへ（縦長解消、平井さん 2026-12-29） */
           var benchNote = diagAllMode === "guild"
-            ? '<p><strong class="diag-key">実戦目安</strong>：無課金・微課金ではメインは第1部隊で、第2部隊以降は基本デバフ要員（1.25%ずつ削る役）として考えます。第1部隊の目安は、同編成の相手を属性変更・戦力換算した鏡像編成とのシミュレーションで勝率80%になる相手総戦力です。属性はエース基準で、編成相性やスキル連鎖（毒・睡眠・根性など）で前後します。</p>'
+            ? '<p><strong class="diag-key">実戦目安</strong>：無課金・微課金ではメインは第1部隊で、第2部隊以降は基本デバフ要員（1.25%ずつ削る役）として考えます。第1部隊の目安は、同編成の相手を属性変更・戦力換算した鏡像編成とのシミュレーションで勝率80%になる相手総戦力です。属性はエース基準で、編成相性やスキル連鎖（毒・睡眠・根性など）で前後します。使い方は、メイン部隊をロックして、他はゲーム内自動編成でデバフ要員として使ってください。1,000万未満の部隊は簡略表示にしています。</p>'
             : '';
           var allInfoHtml = '<p>' + modeNote + '</p><p>' + sideNote + '</p>' + benchNote + '<p>' + presetNote + '</p>'
             + '<p>登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
@@ -9793,13 +9793,16 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             /* 最初は部隊見出しと6人アイコンだけ。並び順から以下はアコーディオンでデフォルト非表示（平井さん 2026-12-19） */
             var posOpts = (diagAllMode === "arena" && r.idx >= 1)
               ? { posLabel: function (pi) { return (r.idx * 6 + pi + 1) + "・控え"; } } : null;
-            if (diagAllMode === "guild" && r.idx >= 9) {
-              /* 第10部隊以降はデバフ用。編成案は不要なので簡略表示（平井さん 2026-12-29） */
-              return '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万（デバフ用）</h4>'
+            if (diagAllMode === "guild" && r.idx >= 1 && (r.idx >= 9 || r.total < 1000)) {
+              /* メイン以外で1,000万未満（と第10部隊以降）はデバフ要員。
+                 詳細説明なし・アイコン程度の簡略表示で縦長回避（平井さん 2026-12-29） */
+              return (r.idx === 1
+                  ? '<p class="diag-all-debuff-note">メインをロックし、他はゲーム内自動編成でデバフ要員として使ってください。</p>' : "")
+                + '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万（デバフ用）</h4>'
                 + aceSquadThumbsHtml(comp, posOpts) + '</div>';
             }
             return (diagAllMode === "guild" && r.idx === 1
-                ? '<p class="diag-all-debuff-note">第2部隊以降はデバフ要員として考えます（勝ち切るより1.25%ずつ削る役）。</p>' : "")
+                ? '<p class="diag-all-debuff-note">メインをロックし、他はゲーム内自動編成でデバフ要員として使ってください。</p>' : "")
               + '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万'
               + (diagAllMode === "arena" && r.idx >= 1 ? '（全員控え）' : "") + '</h4>'
               + aceSquadThumbsHtml(comp, posOpts)
