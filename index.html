@@ -679,7 +679,8 @@
       /* 攻め/守りパネルの枠色は選択中タブ（朱）と同色に統一し一体に見せる（平井さん 2026-12-29） */
       .diag-all-side-panel { border: 1.5px solid #b3543f; border-radius: 0 0 12px 12px;
         padding: 10px; background: rgba(240, 223, 174, .10); }
-      .diag-all-side-row { display: flex; gap: 8px; }
+      .diag-all-side-row { display: flex; gap: 8px; align-items: center; }
+      .diag-all-side-row .diag-info-btn { flex: none; font-size: 1.15rem; padding: 2px 4px; }
       .diag-all-side-row .ace-attr-btn { flex: 1; font-size: .95rem; white-space: nowrap;
         background: var(--bg); border: 1.5px solid var(--gold); border-radius: 8px; color: var(--ink); padding: 10px 4px; }
       .diag-all-side-row .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
@@ -9752,13 +9753,6 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         }
         function diagAllHtml(squads) {
           var rec = diagAllRecommend(squads);
-          var modeBtns = '<div class="diag-all-tabwrap"><div class="diag-all-mode-row" role="tablist">'
-            + '<button type="button" role="tab" aria-selected="' + (diagAllMode === "arena") + '" class="ace-attr-btn' + (diagAllMode === "arena" ? " active" : "") + '" data-diag-all-mode="arena">闘技場・遺跡用</button>'
-            + '<button type="button" role="tab" aria-selected="' + (diagAllMode === "guild") + '" class="ace-attr-btn' + (diagAllMode === "guild" ? " active" : "") + '" data-diag-all-mode="guild">野望・統一用</button></div>'
-            + '<div class="diag-all-side-panel' + (diagAllMode === "guild" ? " is-guild" : "") + '"><div class="diag-all-side-row">'
-            + '<button type="button" class="ace-attr-btn' + (diagAllSide === "attack" ? " active" : "") + '" data-diag-all-side="attack">攻め</button>'
-            + '<button type="button" class="ace-attr-btn' + (diagAllSide === "defense" ? " active" : "") + '" data-diag-all-side="defense">守り</button>'
-            + '</div></div></div>';
           /* 平井さん補足 2026-12-29: 野望・統一の守りはリアルタイム参加できない日の
              事前防衛編成。闘技場（同サーバー1日5回）・コロシアム（別サーバー1日10回）は
              攻め特化で回し、終わったら守り編成へ切り替える。編成登録は5〜6種類まで */
@@ -9781,8 +9775,16 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + (squads.length >= 5 ? "第5部隊以降の登録カードも所持キャラとして含めています。" : "")
             + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて第4部隊まで推奨できるようになります。" : "")
             + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>';
-          var html = '<div class="diag-all-head"><h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
-            + diagInfoBtnHtml("全部隊推奨編成の説明", allInfoHtml) + '</div>'
+          /* ⓘは見出し横ではなく攻め/守りボタン横。説明は選択中モード×攻守の4通り（平井さん 2026-12-29） */
+          var modeBtns = '<div class="diag-all-tabwrap"><div class="diag-all-mode-row" role="tablist">'
+            + '<button type="button" role="tab" aria-selected="' + (diagAllMode === "arena") + '" class="ace-attr-btn' + (diagAllMode === "arena" ? " active" : "") + '" data-diag-all-mode="arena">闘技場・遺跡用</button>'
+            + '<button type="button" role="tab" aria-selected="' + (diagAllMode === "guild") + '" class="ace-attr-btn' + (diagAllMode === "guild" ? " active" : "") + '" data-diag-all-mode="guild">野望・統一用</button></div>'
+            + '<div class="diag-all-side-panel"><div class="diag-all-side-row">'
+            + '<button type="button" class="ace-attr-btn' + (diagAllSide === "attack" ? " active" : "") + '" data-diag-all-side="attack">攻め</button>'
+            + '<button type="button" class="ace-attr-btn' + (diagAllSide === "defense" ? " active" : "") + '" data-diag-all-side="defense">守り</button>'
+            + diagInfoBtnHtml((diagAllMode === "arena" ? "闘技場・遺跡用" : "野望・統一用") + "／" + (diagAllSide === "attack" ? "攻め" : "守り") + "の説明", allInfoHtml)
+            + '</div></div></div>';
+          var html = '<div class="diag-all-head"><h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3></div>'
             + modeBtns
             /* 全部隊推奨の近くに常時配置（平井さん 2026-12-29） */
             + '<p style="margin:10px 0 0"><button class="btn-sub" type="button" data-diag-detail-upload="1">🙋 自分の部隊をアップロード</button></p>'
