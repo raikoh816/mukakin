@@ -6883,6 +6883,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             lone: has(/孤軍奮闘/),
             reverse: has(/(逆境ドレイン|逆境の一撃|HP反転)/),
             revenge: has(/(復讐|遺志)/),
+            selfbomb: has(/自爆/),
             entry: has(/^入場/),
             exch: has(/(エクスチェンジ|戦術的撤退|一歩後退)/),
             aoe: info.live.some(function (s) { return s.kind === "active" && (/全体/.test(s.name) || /敵全体/.test(s.desc)); })
@@ -7405,9 +7406,38 @@ return null;
 function recoCount(members, key) {
 return members.filter(function (m) { return m.flags[key];}).length;
 }
+/* 同点タイブレーク: エースが前・前衛総戦力が大きい並びを優先
+   （カード名順の偶然でエースが最後にならないように。平井さん 2026-12-29） */
+function recoOrderTieScore(members) {
+var total = members.reduce(function (a, m) { return a + (m.ch && m.ch.power || 0); }, 0) || 1;
+var acePos = 0, acePow = -1;
+members.forEach(function (m, i) {
+var p = m.ch && m.ch.power || 0;
+if (p > acePow) { acePow = p; acePos = i; }
+});
+var frontPow = members.slice(0, 4).reduce(function (a, m) { return a + (m.ch && m.ch.power || 0); }, 0);
+return -acePos * 1000 + frontPow / total * 100;
+}
 /* 並び順スコア: 前衛4人（初期TU 0/10/20/30）・控え2人（入場+10）の前提で順番を評価 */
 function recoOrderScore(members, profile) {
 var s = 0;
+/* 戦力加重: 役割点だけだと戦力の大きさが入らず、部隊の6割を占める
+   エースが控え最後でも減点ゼロだった（平井さん 2026-12-29指摘）。
+   ①エース（最強・シェア25%以上）が入場スキルなしで控えなら-16
+   ②戦力シェア×位置係数の前置ボーナス（自爆・復讐役は前で倒れるのが
+     仕事なので除外。入場役も控えが本領なので除外） */
+var totalPow = members.reduce(function (a, m) { return a + (m.ch && m.ch.power || 0); }, 0) || 1;
+var aceIdx = -1, acePow = -1;
+members.forEach(function (m, i) {
+var p = m.ch && m.ch.power || 0;
+if (p > acePow) { acePow = p; aceIdx = i; }
+});
+if (aceIdx >= 4 && acePow / totalPow >= 0.25 && !members[aceIdx].flags.entry) s -= 16;
+var posCoef = [28, 24, 20, 16, 4, 0];
+members.forEach(function (m, i) {
+if (m.flags.revenge || m.flags.selfbomb || m.flags.entry) return;
+s += (m.ch && m.ch.power || 0) / totalPow * (posCoef[i] || 0);
+});
 function posOf(pred) {
 var r = [];
 members.forEach(function (m, i) { if (pred(m)) r.push(i);});
@@ -7569,13 +7599,16 @@ var ka = a.card || a.name || "", kb = b.card || b.name || "";
 if (ka !== kb) return ka < kb ? -1 : 1;
 return (b.ch && b.ch.power || 0) - (a.ch && a.ch.power || 0);
 });
-var best = members.slice(), bestScore = -1e18;
+var best = members.slice(), bestScore = -1e18, bestTie = -1e18;
 var idx = members.map(function (_, i) { return i;});
 function permute(arr, l) {
 if (l === arr.length) {
 var ordered = arr.map(function (i) { return members[i];});
 var sc = recoOrderScore(ordered, profile) + (target && ordered.indexOf(target) >= 4 && !target.flags.entry ? -16 : 0);
-if (sc > bestScore) { bestScore = sc; best = ordered;}
+var tie = recoOrderTieScore(ordered);
+if (sc > bestScore + 1e-9 || (Math.abs(sc - bestScore) <= 1e-9 && tie > bestTie)) {
+bestScore = sc; bestTie = tie; best = ordered;
+}
 return;
 }
 for (var i = l; i < arr.length; i++) {
@@ -8526,11 +8559,15 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (cands.length >= 2) {
             var curOrderScore = dScore(cands);
             var bestPerm = cands.slice(), bestPermScore = curOrderScore;
+            var bestPermTie = recoOrderTieScore(cands);
             (function permute(arr, l) {
               if (l === arr.length) {
                 var placed = arr.map(function (c, i) { return Object.assign({}, c, { pos: i }); });
                 var sc = dScore(placed);
-                if (sc > bestPermScore) { bestPermScore = sc; bestPerm = placed; }
+                var tie = recoOrderTieScore(placed);
+                if (sc > bestPermScore + 1e-9 || (Math.abs(sc - bestPermScore) <= 1e-9 && tie > bestPermTie)) {
+                  bestPermScore = sc; bestPermTie = tie; bestPerm = placed;
+                }
                 return;
               }
               for (var i = l; i < arr.length; i++) {
