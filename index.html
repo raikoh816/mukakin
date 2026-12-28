@@ -9687,9 +9687,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<button type="button" class="ace-attr-btn' + (diagAllMode === "guild" ? " active" : "") + '" data-diag-all-mode="guild">野望・統一用</button>'
             + '<button type="button" class="ace-attr-btn' + (diagAllSide === "attack" ? " active" : "") + '" data-diag-all-side="attack">攻め</button>'
             + '<button type="button" class="ace-attr-btn' + (diagAllSide === "defense" ? " active" : "") + '" data-diag-all-side="defense">守り</button></div>';
+          /* 平井さん補足 2026-12-29: 野望・統一の守りはリアルタイム参加できない日の
+             事前防衛編成。闘技場（同サーバー1日5回）・コロシアム（別サーバー1日10回）は
+             攻め特化で回し、終わったら守り編成へ切り替える。編成登録は5〜6種類まで */
           var modeNote = diagAllMode === "arena"
-            ? '<strong class="diag-key">闘技場・遺跡用</strong>：第1部隊だけ前衛4＋控え2、第2部隊以降は全員控え（7番目〜）として連続パーティで並べています。'
-            : '<strong class="diag-key">野望・統一用</strong>：各部隊が独立に戦う前提で、部隊ごとに前衛4＋控え2で並べています。';
+            ? '<strong class="diag-key">闘技場・遺跡用</strong>：第1部隊だけ前衛4＋控え2、第2部隊以降は全員控え（7番目〜）として連続パーティで並べています。闘技場は同サーバーで1日5回、コロシアムは別サーバーで1日10回まで挑戦できます。攻め特化で回して、終わったら守り編成へ切り替えるのが基本です。'
+            : '<strong class="diag-key">野望・統一用</strong>：各部隊が独立に戦う前提で、部隊ごとに前衛4＋控え2で並べています。' + (diagAllSide === "defense" ? '守りは、リアルタイムで参加できない日に事前に置いておく防衛編成です。' : '');
+          var presetNote = '編成登録は5〜6種類までなので、攻め用・守り用など用途ごとに分けて登録してください。'
+            + (diagAllMode === "guild" ? '第10部隊以降はデバフ用として簡略表示し、編成案は出しません。' : '');
           var sideNote = diagAllSide === "attack"
             ? '<strong class="diag-key">攻め</strong>前提：自爆役は0TU確定発動として高く評価します。'
             : (diagAllMode === "arena"
@@ -9697,7 +9702,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               : '<strong class="diag-key">守り</strong>前提：自爆役はターン前に倒されるリスクと1人欠ける代償で低く評価します。');
           var html = '<h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
             + modeBtns
-            + '<p class="ace-empty" style="margin:0">' + modeNote + sideNote + '登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
+            + '<p class="ace-empty" style="margin:0">' + modeNote + sideNote + presetNote + '登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
             + (squads.length >= 5 ? "第5部隊以降の登録カードも所持キャラとして含めています。" : "")
             + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて第4部隊まで推奨できるようになります。" : "")
             + '未登録のカードは含まれないので、編成を変えたら「自分の部隊アップ」で最新にしてください。</p>'
@@ -9710,6 +9715,11 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             /* 最初は部隊見出しと6人アイコンだけ。並び順から以下はアコーディオンでデフォルト非表示（平井さん 2026-12-19） */
             var posOpts = (diagAllMode === "arena" && r.idx >= 1)
               ? { posLabel: function (pi) { return (r.idx * 6 + pi + 1) + "・控え"; } } : null;
+            if (diagAllMode === "guild" && r.idx >= 9) {
+              /* 第10部隊以降はデバフ用。編成案は不要なので簡略表示（平井さん 2026-12-29） */
+              return '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万（デバフ用）</h4>'
+                + aceSquadThumbsHtml(comp, posOpts) + '</div>';
+            }
             return '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万'
               + (diagAllMode === "arena" && r.idx >= 1 ? '（全員控え）' : "") + '</h4>'
               + aceSquadThumbsHtml(comp, posOpts)
