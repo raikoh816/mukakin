@@ -9714,8 +9714,19 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
            属性はエース基準（有利1.25倍・不利0.8倍がsim内に反映される）。
            編成相性・スキル連鎖で前後するため、詳細はⓘに書く */
         var diagAllBenchCache = {};
+        /* 部隊分類（平井さん 2026-12-29）: 最強をメイン、次に強い部隊
+           （2,000万超またはメイン比50%以上）をサブ、メインと大きく乖離
+           （1,000万未満またはメイン比25%未満、ただし2,000万超はサブ優先）は
+           デバフ用として簡略表示。中間（1,000万以上・メイン比25〜50%）も
+           実戦で使えるためサブとして詳細表示する */
+        function diagAllClassify(total, mainTotal, isMain) {
+          if (isMain) return "メイン";
+          if (total >= 2000 || total >= mainTotal * 0.5) return "サブ";
+          if (total < 1000 || total < mainTotal * 0.25) return "デバフ用";
+          return "サブ";
+        }
         function diagAllBenchmarkHtml(rec) {
-          if (diagAllMode !== "guild" || rec.idx !== 0 || !rec.members.length || !rec.ace) return "";
+          if (diagAllMode !== "guild" || !rec.isMain || !rec.members.length || !rec.ace) return "";
           var mainAttr = rec.ace.ch.attr;
           if (!ATTR_BEATS[mainAttr]) return "";
           var weakAttr = Object.keys(ATTR_BEATS).filter(function (a) { return ATTR_BEATS[a] === mainAttr; })[0];
@@ -9776,7 +9787,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               : '<strong class="diag-key">守り</strong>前提：自爆役はターン前に倒されるリスクと1人欠ける代償で低く評価します。');
           /* 説明文は見出し横ⓘポップアップへ（縦長解消、平井さん 2026-12-29） */
           var benchNote = diagAllMode === "guild"
-            ? '<p><strong class="diag-key">実戦目安</strong>：無課金・微課金ではメインは第1部隊で、第2部隊以降は基本デバフ要員（1.25%ずつ削る役）として考えます。第1部隊の目安は、同編成の相手を属性変更・戦力換算した鏡像編成とのシミュレーションで勝率80%になる相手総戦力です。属性はエース基準で、編成相性やスキル連鎖（毒・睡眠・根性など）で前後します。使い方は、メイン部隊をロックして、他はゲーム内自動編成でデバフ要員として使ってください。1,000万未満の部隊は簡略表示にしています。</p>'
+            ? '<p><strong class="diag-key">実戦目安</strong>：一番強い部隊をメイン、次に強い部隊（2,000万超またはメインの半分以上）をサブ、メインと大きく離れた部隊（1,000万未満またはメインの4分の1未満）はデバフ要員（1.25%ずつ削る役）として分類します。メインの目安は、同編成の相手を属性変更・戦力換算した鏡像編成とのシミュレーションで勝率80%になる相手総戦力です。属性はエース基準で、編成相性やスキル連鎖（毒・睡眠・根性など）で前後します。使い方は、メイン（とサブ）部隊をロックして、他はゲーム内自動編成でデバフ要員として使ってください。デバフ用の部隊は簡略表示にしています。</p>'
             : '';
           var allInfoHtml = '<p>' + modeNote + '</p><p>' + sideNote + '</p>' + benchNote + '<p>' + presetNote + '</p>'
             + '<p>登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
@@ -9799,22 +9810,31 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + (squads.length < 5
               ? '<p class="ace-empty" style="margin:8px 0 0"><strong class="diag-key">所持キャラを増やすなら：</strong>第5部隊以降のスクショも登録すると、所持キャラが増えて、第1〜第4部隊の編成をより正確に行えます。</p>'
               : "");
+          /* 分類: 最強=メイン、2,000万超/メイン比50%以上=サブ、
+             1,000万未満/メイン比25%未満=デバフ用（第10部隊以降もデバフ用） */
+          var mainTotal = rec.squads.reduce(function (a, r) { return Math.max(a, r.total); }, 0);
+          var mainIdx = rec.squads.findIndex(function (r) { return r.total === mainTotal; });
+          var debuffNoteShown = false;
           html += rec.squads.map(function (r) {
             var comp = { chars: r.members.map(function (c) { return c.ch; }) };
+            r.isMain = (r.idx === mainIdx);
+            r.classLabel = diagAllClassify(r.total, mainTotal, r.isMain);
             /* 最初は部隊見出しと6人アイコンだけ。並び順から以下はアコーディオンでデフォルト非表示（平井さん 2026-12-19） */
             var posOpts = (diagAllMode === "arena" && r.idx >= 1)
               ? { posLabel: function (pi) { return (r.idx * 6 + pi + 1) + "・控え"; } } : null;
-            if (diagAllMode === "guild" && r.idx >= 1 && (r.idx >= 9 || r.total < 1000)) {
-              /* メイン以外で1,000万未満（と第10部隊以降）はデバフ要員。
-                 詳細説明なし・アイコン程度の簡略表示で縦長回避（平井さん 2026-12-29） */
-              return (r.idx === 1
-                  ? '<p class="diag-all-debuff-note">メインをロックし、他はゲーム内自動編成でデバフ要員として使ってください。</p>' : "")
+            if (diagAllMode === "guild" && !r.isMain && (r.idx >= 9 || r.classLabel === "デバフ用")) {
+              /* デバフ要員は詳細説明なし・アイコン程度の簡略表示で縦長回避（平井さん 2026-12-29） */
+              var note = "";
+              if (!debuffNoteShown) {
+                debuffNoteShown = true;
+                note = '<p class="diag-all-debuff-note">メイン（とサブ）をロックし、他はゲーム内自動編成でデバフ要員として使ってください。</p>';
+              }
+              return note
                 + '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万（デバフ用）</h4>'
                 + aceSquadThumbsHtml(comp, posOpts) + '</div>';
             }
-            return (diagAllMode === "guild" && r.idx === 1
-                ? '<p class="diag-all-debuff-note">メインをロックし、他はゲーム内自動編成でデバフ要員として使ってください。</p>' : "")
-              + '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万'
+            return '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万'
+              + (diagAllMode === "guild" ? '（' + r.classLabel + '）' : "")
               + (diagAllMode === "arena" && r.idx >= 1 ? '（全員控え）' : "") + '</h4>'
               + aceSquadThumbsHtml(comp, posOpts)
               + diagAllBenchmarkHtml(r)
