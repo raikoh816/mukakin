@@ -686,6 +686,10 @@
       .diag-all-side-row .ace-attr-btn.active { background: #b3543f; border-color: #b3543f; color: #fff; }
       .diag-all-squad { border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; margin-top: 12px; background: var(--bg); }
       .diag-all-squad h4 { margin: 0 0 8px; font-size: 1rem; font-weight: 900; color: var(--ink); }
+      /* 闘技場・遺跡用は第1〜第4部隊を隙間なしの1枠にまとめ、1パーティに見せる（部隊名は残す） */
+      .diag-all-party-frame { border: 1px solid var(--card-edge); border-radius: 12px; padding: 4px 14px 12px; margin-top: 12px; background: var(--bg); }
+      .diag-all-party-frame .diag-all-squad { border: 0; border-radius: 0; padding: 10px 0 2px; margin-top: 0; background: transparent; }
+      .diag-all-party-frame .diag-all-squad + .diag-all-squad { border-top: 1px solid var(--card-edge); }
       /* 実戦目安（平井さん 2026-12-29）: 第1部隊だけ常時短く。第2以降はデバフ要員 */
       .diag-all-benchmark { margin: 8px 0 0; font-size: .9rem; font-weight: 700; line-height: 1.6; color: var(--ink); }
       .diag-all-benchmark .diag-key { color: var(--vermillion); }
@@ -9984,7 +9988,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var mainTotal = rec.squads.reduce(function (a, r) { return Math.max(a, r.total); }, 0);
           var mainIdx = rec.squads.findIndex(function (r) { return r.total === mainTotal; });
           var debuffNoteShown = false;
-          html += rec.squads.map(function (r) {
+          html += (diagAllMode === "arena" ? '<div class="diag-all-party-frame">' : "") + rec.squads.map(function (r) {
             var comp = { chars: r.members.map(function (c) { return c.ch; }) };
             r.isMain = (r.idx === mainIdx);
             r.classLabel = diagAllClassify(r.total, mainTotal, r.isMain);
@@ -10017,7 +10021,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               + diagMetaBulletsHtml(archetype(r.members.map(function (c) { return c.info; })), comp, null)
               + '<p style="margin:8px 0 0;line-height:1.75;font-size:.92rem">' + escHtml(diagAllExplain(r, squads)) + '</p>'
               + '</div></div></div>';
-          }).join("");
+          }).join("") + (diagAllMode === "arena" ? "</div>" : "");
           if (diagAllMode === "arena") html += diagAllArenaPartyHtml(rec);
           if (rec.unused.length) {
             html += '<p class="ace-empty" style="margin-top:10px">予備（どの部隊にも入らなかった登録カード）：' + escHtml(rec.unused.map(function (c) { return shortName(c.name); }).join("・")) + '</p>';
