@@ -948,6 +948,37 @@
         .tide-hot .th-title { color: #ff9d8a; }
       }
 
+      /* ---------- 出欠確認（共有・信用運用） ---------- */
+      .att-card { padding: 18px 14px 20px; }
+      .att-lead { margin: 0 0 12px; color: var(--ink-soft); font-size: .88rem; line-height: 1.7; }
+      .att-toggle { display: flex; gap: 8px; margin-bottom: 10px; }
+      .att-toggle button {
+        flex: 1; padding: 10px 6px; border-radius: 10px; cursor: pointer;
+        border: 1.5px solid #c8ab63; background: rgba(0,0,0,.25); color: #f3e9d2;
+        font-family: inherit; font-weight: 900; font-size: .95rem;
+      }
+      .att-toggle button.sel { background: linear-gradient(180deg,#c0452f,#9c2b1a); color:#fff; border-color:#e8b64c; }
+      .att-status { font-size: .82rem; line-height: 1.6; margin: 0 0 8px; color: var(--ink-soft); }
+      .att-counts { font-weight: 900; margin: 0 0 12px; font-size: .95rem; }
+      .att-counts .ok { color: #3fae7c; } .att-counts .ng { color: #e0655a; }
+      .att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+      .att-tag {
+        padding: 10px 4px; border-radius: 8px 8px 12px 12px; cursor: pointer;
+        border: 1.5px solid #8a7a5a; background: rgba(255,255,255,.06); color: inherit;
+        font-family: inherit; font-weight: 700; font-size: .9rem; line-height: 1.3; word-break: break-all;
+      }
+      .att-tag small { display:block; font-size:.72rem; font-weight:900; margin-top:2px; opacity:.85; }
+      .att-tag.is-ok { background: linear-gradient(180deg,#2e7d52,#1f5c3a); color:#fff; border-color:#3fae7c; }
+      .att-tag.is-ng { background: linear-gradient(180deg,#6e2a24,#4d1d18); color:#f3d9d2; border-color:#b3352c; opacity:.85; }
+      .att-tag:disabled { cursor: default; opacity: .55; }
+      .att-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+      .att-actions button {
+        padding: 9px 14px; border-radius: 999px; cursor: pointer;
+        border: 1.5px solid #c8ab63; background: rgba(0,0,0,.25); color:#f3e9d2;
+        font-family: inherit; font-weight: 900; font-size: .85rem;
+      }
+      .att-msg { font-size:.82rem; margin-top:8px; min-height:1.2em; color: var(--ink-soft); }
+
       /* ---------- 名簿 ---------- */
       .featured { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0 auto 12px; max-width: 460px; }
       .ema-feature {
@@ -1472,6 +1503,7 @@
             <button type="button" data-goto="gacha-h">🎰 ガチャ天井カウンタ</button>
             <button type="button" data-goto="chie-h">💡 NOIRママのちえ袋</button>
             <button type="button" data-goto="growth-h">📈 成長記録</button>
+            <button type="button" data-goto="attendance-h">🙋 野望・統一 出欠確認</button>
             <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
             <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
             <button type="button" data-goto="recruit-h">🚲 ギルメン募集コピペ集</button>
@@ -2050,6 +2082,31 @@
           </div>
         </div>
         <div id="growthList"><div class="card finance-rank"><div class="growth-rank-head"><h3>伸び率ランキング</h3><button class="btn-sub btn-tips" id="growthTipsBtn" type="button" aria-label="成長記録の説明（Tips）を開く">ⓘ Tips</button></div><p class="finance-desc">読み込み中…</p></div></div>
+      </section>
+
+      <!-- 出欠確認（共有・信用運用。GAS再デプロイで有効化、それまで準備中表示） -->
+      <section aria-labelledby="attendance-h" data-tab-group="other">
+        <div class="sec-head">
+          <h2 id="attendance-h">野望・統一 出欠確認</h2>
+          <div class="rule"></div>
+          <span class="note">全員で共有</span>
+        </div>
+        <div class="card att-card">
+          <p class="att-lead">自分の名札をタップしてください（未回答 → <b>参加</b> → <b>不参加</b> → 未回答）。<br />結果は全員の画面に共有されます。信用運用のため、他人の名札も変更できます。</p>
+          <div class="att-toggle" id="attToggle">
+            <button type="button" data-att-ev="野望">野望 21:00</button>
+            <button type="button" data-att-ev="統一">統一 22:00</button>
+          </div>
+          <p class="att-status" id="attStatus">読み込み中…</p>
+          <p class="att-counts" id="attCounts"></p>
+          <div class="att-grid" id="attGrid"></div>
+          <div class="att-actions" id="attCopyRow"></div>
+          <div class="att-actions">
+            <button type="button" id="attRefresh">🔄 最新に更新</button>
+            <button type="button" id="attReset">全員リセット</button>
+          </div>
+          <p class="att-msg" id="attMsg"></p>
+        </div>
       </section>
 
       <!-- 名簿 -->
@@ -6137,6 +6194,163 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             btn.disabled = false;
           });
         });
+
+        /* ---------- 出欠確認（GAS共有・信用運用） ----------
+           GAS未再デプロイ時は type=attendance がワニナシ一覧を返すため、
+           ok:true を確認できるまで名札を無効化し「準備中」と表示する（誤送信防止）。 */
+        (function () {
+          var grid = document.getElementById("attGrid");
+          if (!grid) return;
+          var statusEl = document.getElementById("attStatus");
+          var countsEl = document.getElementById("attCounts");
+          var msgEl = document.getElementById("attMsg");
+          var copyRow = document.getElementById("attCopyRow");
+          var rosterAll = ["湖柳"].concat(members);
+          var ev = "野望";
+          var states = {};
+          var shared = false;
+          function targetDateKey() {
+            var now = jstNow();
+            var endH = ev === "野望" ? 21 : 22, endM = 45;
+            var d = new Date(now.getTime());
+            if (now.getUTCHours() > endH || (now.getUTCHours() === endH && now.getUTCMinutes() >= endM)) {
+              d = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            }
+            return dateKey(d);
+          }
+          function attKey() { return ev + "-" + targetDateKey(); }
+          function stateOf(n) { return states[n] || "未回答"; }
+          function render() {
+            document.querySelectorAll("#attToggle button").forEach(function (b) {
+              b.classList.toggle("sel", b.getAttribute("data-att-ev") === ev);
+            });
+            var ok = 0, ng = 0;
+            grid.innerHTML = "";
+            rosterAll.forEach(function (n) {
+              var st = stateOf(n);
+              if (st === "参加") ok++; else if (st === "不参加") ng++;
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "att-tag" + (st === "参加" ? " is-ok" : st === "不参加" ? " is-ng" : "");
+              btn.disabled = !shared;
+              btn.innerHTML = escHtml(n) + "<small>" + st + "</small>";
+              btn.addEventListener("click", function () { toggle(n); });
+              grid.appendChild(btn);
+            });
+            countsEl.innerHTML = '<span class="ok">参加 ' + ok + '名</span>／<span class="ng">不参加 ' + ng + '名</span>／未回答 ' + (rosterAll.length - ok - ng) + '名';
+            renderCopy(ok, ng);
+          }
+          function copyChunks() {
+            var dk = targetDateKey();
+            var head = "【" + Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + ev + " 出欠】";
+            var groups = ["参加", "不参加", "未回答"].map(function (st) {
+              var names = rosterAll.filter(function (n) { return stateOf(n) === st; });
+              return st + names.length + "名" + (names.length ? "：" + names.join("、") : "");
+            });
+            var lines = [head].concat(groups);
+            var chunks = [], cur = "";
+            lines.forEach(function (line) {
+              /* 150字を超える行は名前単位で分割 */
+              while (line.length > 150) {
+                var cut = line.lastIndexOf("、", 149);
+                if (cut < 20) cut = 149;
+                var part = line.slice(0, cut);
+                if (cur && (cur + "\n" + part).length > 150) { chunks.push(cur); cur = part; }
+                else cur = cur ? cur + "\n" + part : part;
+                line = line.slice(cut + (line[cut] === "、" ? 1 : 0));
+              }
+              if (cur && (cur + "\n" + line).length > 150) { chunks.push(cur); cur = line; }
+              else cur = cur ? cur + "\n" + line : line;
+            });
+            if (cur) chunks.push(cur);
+            return chunks;
+          }
+          function renderCopy() {
+            copyRow.innerHTML = "";
+            if (!shared) return;
+            var chunks = copyChunks();
+            chunks.forEach(function (text, i) {
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.textContent = "ギルチャ用にコピー" + (chunks.length > 1 ? " " + (i + 1) + "/" + chunks.length : "");
+              btn.addEventListener("click", function () {
+                function done() { msgEl.textContent = "コピーしました（" + text.length + "字）。ギルチャに貼ってください。"; }
+                function fallback() {
+                  var ta = document.createElement("textarea");
+                  ta.value = text; document.body.appendChild(ta); ta.select();
+                  try { document.execCommand("copy"); done(); } catch (e) { msgEl.textContent = "コピーできませんでした。"; }
+                  document.body.removeChild(ta);
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+                else fallback();
+              });
+              copyRow.appendChild(btn);
+            });
+          }
+          function load() {
+            var cb = "attCb" + new Date().getTime();
+            var done = false;
+            window[cb] = function (data) {
+              done = true; delete window[cb];
+              if (data && data.ok === true && data.key === attKey()) {
+                shared = true;
+                states = data.states || {};
+                var dk = targetDateKey();
+                statusEl.textContent = Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + ev + "分・全員で共有中" +
+                  (data.updated ? "（最終更新 " + new Date(data.updated).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + "）" : "");
+              } else {
+                shared = false; states = {};
+                statusEl.textContent = "準備中です（共有保存の有効化待ち）。有効化されると名札が押せるようになります。";
+              }
+              render();
+            };
+            var sc = document.createElement("script");
+            sc.src = FIN_GAS_URL + "?type=attendance&key=" + encodeURIComponent(attKey()) + "&callback=" + cb;
+            sc.onerror = function () {
+              if (done) return; delete window[cb];
+              shared = false;
+              statusEl.textContent = "読み込めませんでした。電波の良いところで「最新に更新」を押してください。";
+              render();
+            };
+            document.body.appendChild(sc);
+          }
+          function post(payload, afterMsg) {
+            msgEl.textContent = "送信中…";
+            fetch(FIN_GAS_URL, {
+              method: "POST", mode: "no-cors",
+              headers: { "Content-Type": "text/plain" },
+              body: JSON.stringify(payload)
+            }).then(function () {
+              msgEl.textContent = afterMsg;
+              setTimeout(load, 1500);
+            }, function () {
+              msgEl.textContent = "送信できませんでした。もう一度どうぞ。";
+              load();
+            });
+          }
+          function toggle(name) {
+            if (!shared) return;
+            var cur = stateOf(name);
+            var next = cur === "未回答" ? "参加" : cur === "参加" ? "不参加" : "未回答";
+            states[name] = next;
+            render();
+            post({ token: FIN_TOKEN, type: "attendance", key: attKey(), name: name, state: next },
+              name + "さんを「" + next + "」にしました。");
+          }
+          document.querySelectorAll("#attToggle button").forEach(function (b) {
+            b.addEventListener("click", function () { ev = b.getAttribute("data-att-ev"); states = {}; render(); load(); });
+          });
+          document.getElementById("attRefresh").addEventListener("click", load);
+          document.getElementById("attReset").addEventListener("click", function () {
+            if (!shared) { msgEl.textContent = "準備中のためリセットできません。"; return; }
+            if (!confirm(ev + "の出欠を全員リセットしますか？")) return;
+            states = {}; render();
+            post({ token: FIN_TOKEN, type: "attendance-reset", key: attKey() }, "全員リセットしました。");
+          });
+          render();
+          load();
+          setInterval(function () { if (!document.hidden) load(); }, 30000);
+        })();
 
         /* ---------- アコーディオン（ガチャ天井／ワニナシ金融／潮汐） ---------- */
         document.querySelectorAll("section.accordion").forEach(function (sec) {
