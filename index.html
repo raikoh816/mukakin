@@ -6322,15 +6322,29 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             });
           }
           var attCbSeq = 0;
+          var loadSeqByEv = { "野望": 0, "統一": 0 };
+          /* 自分が直前に送った回答。自動更新が送信前の古い一覧を返しても上書きしないよう、
+             サーバー側で一致が確認できるまで（最大60秒）自分の回答を優先保持する */
+          var ownHold = { "野望": null, "統一": null };
+          function applyOwnHold(e) {
+            var h = ownHold[e];
+            if (!h) return;
+            if (Date.now() > h.until) { ownHold[e] = null; return; }
+            if ((statesByEv[e][h.name] || "未回答") === h.state) { ownHold[e] = null; return; }
+            statesByEv[e][h.name] = h.state;
+          }
           function loadOne(e) {
             /* コールバック名に日本語（野望/統一）を入れるとGoogle側が400を返し読み込めない。ASCIIのみにする */
+            var seq = ++loadSeqByEv[e];
             var cb = "attCb" + (++attCbSeq) + "_" + new Date().getTime();
             var done = false;
             window[cb] = function (data) {
               done = true; delete window[cb];
+              if (seq !== loadSeqByEv[e]) return; /* 後から出した取得より古い応答は捨てる */
               if (data && data.ok === true && data.key === attKey(e)) {
                 sharedByEv[e] = true;
                 statesByEv[e] = data.states || {};
+                applyOwnHold(e);
                 if (e === ev) {
                   var dk = targetDateKey();
                   statusEl.textContent = Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + ev + "分・全員で共有中（毎日0時にリセット）" +
@@ -6338,6 +6352,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
                 }
               } else {
                 sharedByEv[e] = false; statesByEv[e] = {};
+                applyOwnHold(e);
                 if (e === ev) statusEl.textContent = "準備中です（共有保存の有効化待ち）。";
               }
               render();
@@ -6345,7 +6360,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             var sc = document.createElement("script");
             sc.src = FIN_GAS_URL + "?type=attendance&key=" + encodeURIComponent(attKey(e)) + "&callback=" + cb;
             sc.onerror = function () {
-              if (done) return; delete window[cb];
+              if (done || seq !== loadSeqByEv[e]) return; delete window[cb];
               sharedByEv[e] = false;
               if (e === ev) statusEl.textContent = "一覧を読み込めませんでした。回答の選択はできます。電波の良いところで「最新に更新」を押してください。";
               render();
@@ -6353,18 +6368,33 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             document.body.appendChild(sc);
           }
           function load() { loadOne("野望"); loadOne("統一"); }
+          /* 送信は1件ずつ直列に。連続変更で古い送信が後から届いて新しい回答を上書きするのを防ぐ。
+             同じイベントの未送信分は最新だけ残す */
+          var postQueue = [], posting = false;
           function post(payload, afterMsg) {
+            postQueue = postQueue.filter(function (q) { return q.payload.key !== payload.key; });
+            postQueue.push({ payload: payload, afterMsg: afterMsg });
+            pumpPost();
+          }
+          function pumpPost() {
+            if (posting) return;
+            var item = postQueue.shift();
+            if (!item) return;
+            posting = true;
             msgEl.textContent = "送信中…";
             fetch(FIN_GAS_URL, {
               method: "POST", mode: "no-cors",
               headers: { "Content-Type": "text/plain" },
-              body: JSON.stringify(payload)
+              body: JSON.stringify(item.payload)
             }).then(function () {
-              msgEl.textContent = afterMsg;
-              setTimeout(load, 1500);
+              posting = false;
+              if (postQueue.length) { pumpPost(); return; }
+              msgEl.textContent = item.afterMsg;
+              setTimeout(load, 2000);
             }, function () {
+              posting = false;
               msgEl.textContent = "送信できませんでした。もう一度どうぞ。";
-              load();
+              if (postQueue.length) pumpPost(); else load();
             });
           }
           nameSel.addEventListener("change", function () {
@@ -6377,6 +6407,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               if (!myName) { render(); return; }
               var next = stateSels[k].value;
               statesByEv[k][myName] = next;
+              ownHold[k] = { name: myName, state: next, until: Date.now() + 60000 };
               render();
               post({ token: FIN_TOKEN, type: "attendance", key: attKey(k), name: myName, state: next },
                 k + "：" + myName + "さんを「" + next + "」にしました。");
