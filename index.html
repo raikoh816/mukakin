@@ -997,6 +997,12 @@
       .att-group.is-ng-ok { border-color:#8a9ab5; background:rgba(74,85,104,.28); } .att-group.is-ng-ok h3 { color:#8a9ab5; }
       .att-group.is-ng { border-color:#b3352c; background:rgba(110,42,36,.28); } .att-group.is-ng h3 { color:#e0655a; }
       .att-group.is-none { opacity:.75; }
+      .att-copy-block { width:100%; }
+      .att-copy-label { margin:0 0 5px; font-size:.8rem; font-weight:900; color:#e8b64c; }
+      .att-copy-preview { max-height:104px; overflow-y:auto; padding:8px 10px; border:1px solid rgba(200,171,99,.55); border-radius:10px; background:rgba(0,0,0,.32); color:var(--ink-soft); font-size:.78rem; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+      .att-copy-preview + .att-copy-preview { margin-top:6px; }
+      .att-copy-chunk { display:block; margin-bottom:2px; color:#e8b64c; font-weight:900; }
+      .att-copy-buttons { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 
       /* ---------- 名簿 ---------- */
       .featured { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0 auto 12px; max-width: 460px; }
@@ -6301,6 +6307,25 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             copyRow.innerHTML = "";
             ["野望", "統一"].forEach(function (e) {
             var chunks = copyChunks(e);
+            var block = document.createElement("div");
+            block.className = "att-copy-block";
+            var label = document.createElement("p");
+            label.className = "att-copy-label";
+            label.textContent = "📋 " + e + "・コピーされる文面" + (chunks.length > 1 ? "（" + chunks.length + "通に分割）" : "");
+            block.appendChild(label);
+            chunks.forEach(function (text, i) {
+              var preview = document.createElement("div");
+              preview.className = "att-copy-preview";
+              preview.setAttribute("aria-label", e + "のコピー文面" + (chunks.length > 1 ? " " + (i + 1) + "/" + chunks.length : ""));
+              var chunkLabel = document.createElement("span");
+              chunkLabel.className = "att-copy-chunk";
+              chunkLabel.textContent = (chunks.length > 1 ? (i + 1) + "/" + chunks.length + "通目・" : "") + text.length + "字";
+              preview.appendChild(chunkLabel);
+              preview.appendChild(document.createTextNode(text));
+              block.appendChild(preview);
+            });
+            var buttons = document.createElement("div");
+            buttons.className = "att-copy-buttons";
             chunks.forEach(function (text, i) {
               var btn = document.createElement("button");
               btn.type = "button";
@@ -6317,8 +6342,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
                 if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
                 else fallback();
               });
-              copyRow.appendChild(btn);
+              buttons.appendChild(btn);
             });
+            block.appendChild(buttons);
+            copyRow.appendChild(block);
             });
           }
           var attCbSeq = 0;
