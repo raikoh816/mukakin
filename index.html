@@ -2502,6 +2502,18 @@
            自ギルド表示フィルタや診断・成長記録で隠れないようにする。 */
         var RENAMED = { "ちょす": "2ちょすのちょす", "738": "安室奈美恵" };
         function currentName(n) { return RENAMED[n] || n; }
+        /* メンバー名の短縮表示（成長記録・出欠確認で共通、平井さん 2026-12-29） */
+        var MEMBER_SHORT = {
+          "2ちょすのちょす": "ちょす", "MUGENmadice": "MUGEN",
+          "ocean822839": "ocean", "kajin1116": "kajin",
+          "鶴鴿眼の刹那": "刹那", "河田陽菜": "河田", "安室奈美恵": "安室",
+          "奥菜 晴": "奥菜", "y.m.y.m": "y.m.y.m"
+        };
+        function memberShortName(n) {
+          if (MEMBER_SHORT[n]) return MEMBER_SHORT[n];
+          var s = String(n).replace(/[0-9０-９]/g, "").replace(/[！？!?]+$/g, "").trim();
+          return s || n;
+        }
         var tags = {};
 
         /* ---------- メンバーアイコン（ゲーム内アイコンの再現） ---------- */
@@ -6226,18 +6238,6 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             if (!deltaRanking || m.delta !== null) prevRank[m.name] = i + 1;
           });
           function fmtKey(k) { var p = k.split("-"); return Number(p[1]) + "/" + Number(p[2]); }
-          /* 成長記録だけ名前を短縮表示（平井さん 2026-12-29）。他画面には影響させない */
-          var GROWTH_SHORT = {
-            "2ちょすのちょす": "ちょす", "MUGENmadice": "MUGEN",
-            "ocean822839": "ocean", "kajin1116": "kajin",
-            "鶴鴿眼の刹那": "刹那", "河田陽菜": "河田", "安室奈美恵": "安室",
-            "奥菜 晴": "奥菜", "y.m.y.m": "y.m.y.m"
-          };
-          function growthShortName(n) {
-            if (GROWTH_SHORT[n]) return GROWTH_SHORT[n];
-            var s = String(n).replace(/[0-9０-９]/g, "").replace(/[！？!?]+$/g, "").trim();
-            return s || n;
-          }
           var medals = ["🥇", "🥈", "🥉"];
           var trs = list.map(function (m, i) {
             var rank = medals[i] || String(i + 1);
@@ -6253,7 +6253,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               else if (diff < 0) move = "<span class=\"rank-move rank-move-down\" title=\"前回 " + prevRank[m.name] + "位\">↓" + (-diff) + "</span>";
               else move = "<span class=\"rank-move rank-move-same\" title=\"前回 " + prevRank[m.name] + "位\">→0</span>";
             }
-            return "<tr><td>" + rank + "</td><td class=\"name\" title=\"" + escHtml(m.name) + "\">" + escHtml(growthShortName(m.name)) + "</td><td class=\"gain\">" + fmtNum(m.power) + "</td><td class=\"delta\">" + delta + move + "</td></tr>";
+            return "<tr><td>" + rank + "</td><td class=\"name\" title=\"" + escHtml(m.name) + "\">" + escHtml(memberShortName(m.name)) + "</td><td class=\"gain\">" + fmtNum(m.power) + "</td><td class=\"delta\">" + delta + move + "</td></tr>";
           }).join("");
           growthEl.innerHTML = "<div class=\"card finance-rank\"><div class=\"growth-rank-head\"><h3>伸び率ランキング</h3><button class=\"btn-sub btn-tips\" id=\"growthTipsBtn\" type=\"button\" aria-label=\"成長記録の説明（Tips）を開く\">ⓘ Tips</button></div>" +
             "<p class=\"growth-dates\">今回 <b>" + fmtKey(latestKey) + "</b>／前回 " + (prevKey ? fmtKey(prevKey) : "なし（初回集計）") + "</p>" +
@@ -6367,7 +6367,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               var names = rosterAll.filter(function (n) { return stateOf(n) === g[0]; });
               var box = document.createElement("div");
               box.className = "att-group " + g[1];
-              box.innerHTML = "<h3>" + g[0] + "（" + names.length + "名）</h3><p>" + (names.length ? names.map(escHtml).join("・") : "―") + "</p>";
+              box.innerHTML = "<h3>" + g[0] + "（" + names.length + "名）</h3><p>" + (names.length ? names.map(function (n) { return escHtml(memberShortName(n)); }).join("・") : "―") + "</p>";
               grid.appendChild(box);
             });
             var answered = cnt["参加"] + cnt["遅れて参加"] + cnt["ちょこちょこ参加"] + cnt["不参加・事前配置済み"] + cnt["不参加・未配置"];
@@ -6379,7 +6379,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             var head = "【" + Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + e + " 出欠】";
             var groups = ["参加", "ちょこちょこ参加", "遅れて参加", "不参加・事前配置済み", "不参加・未配置"].map(function (st) {
               var names = rosterAll.filter(function (n) { return stateOf(n, e) === st; });
-              return names.length ? "■" + st + "：" + names.join("、") : "";
+              return names.length ? "■" + st + "：" + names.map(memberShortName).join("、") : "";
             }).filter(Boolean);
             var lines = [head].concat(groups);
             var chunks = [], cur = "";
