@@ -6264,11 +6264,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             countsEl.innerHTML = '<span class="ok">参加 ' + cnt["参加"] + '名</span>／<span class="late">遅れて参加 ' + cnt["遅れて参加"] + '名</span>／<span class="sometimes">ちょこちょこ参加 ' + cnt["ちょこちょこ参加"] + '名</span>／<span class="ngok">不参加・事前配置済み ' + cnt["不参加・事前配置済み"] + '名</span>／<span class="ng">不参加・未配置 ' + cnt["不参加・未配置"] + '名</span>／未回答 ' + (rosterAll.length - answered) + '名';
             renderCopy();
           }
-          function copyChunks() {
+          function copyChunks(e) {
             var dk = targetDateKey();
-            var head = "【" + Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + ev + " 出欠】";
-            var groups = ["参加", "遅れて参加", "ちょこちょこ参加", "不参加・事前配置済み", "不参加・未配置"].map(function (st) {
-              var names = rosterAll.filter(function (n) { return stateOf(n) === st; });
+            var head = "【" + Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + e + " 出欠】";
+            var groups = ["参加", "ちょこちょこ参加", "遅れて参加", "不参加・事前配置済み", "不参加・未配置"].map(function (st) {
+              var names = rosterAll.filter(function (n) { return stateOf(n, e) === st; });
               return names.length ? st + "：" + names.join("、") : "";
             }).filter(Boolean);
             var lines = [head].concat(groups);
@@ -6290,14 +6290,15 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           }
           function renderCopy() {
             copyRow.innerHTML = "";
-            if (!sharedByEv[ev]) return;
-            var chunks = copyChunks();
+            ["野望", "統一"].forEach(function (e) {
+            var chunks = copyChunks(e);
             chunks.forEach(function (text, i) {
               var btn = document.createElement("button");
               btn.type = "button";
-              btn.textContent = "ギルチャ用にコピー" + (chunks.length > 1 ? " " + (i + 1) + "/" + chunks.length : "");
+              btn.disabled = !sharedByEv[e];
+              btn.textContent = e + "の出欠をギルチャ用にコピー" + (chunks.length > 1 ? " " + (i + 1) + "/" + chunks.length : "");
               btn.addEventListener("click", function () {
-                function done() { msgEl.textContent = "コピーしました（" + text.length + "字）。ギルチャに貼ってください。"; }
+                function done() { msgEl.textContent = e + "の出欠をコピーしました（" + text.length + "字）。ギルチャに貼ってください。"; }
                 function fallback() {
                   var ta = document.createElement("textarea");
                   ta.value = text; document.body.appendChild(ta); ta.select();
@@ -6308,6 +6309,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
                 else fallback();
               });
               copyRow.appendChild(btn);
+            });
             });
           }
           var attCbSeq = 0;
