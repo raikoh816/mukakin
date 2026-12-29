@@ -165,6 +165,17 @@
       .signboard .btn-copy-url.top-pill-shu { color: #fff5ee; background: linear-gradient(180deg, #d94f2e, #b93a20); border-color: rgba(255, 190, 150, .75); box-shadow: 0 2px 8px rgba(185, 58, 32, .45); }
       .signboard .btn-copy-url.top-pill-gold { color: #3a2a08; background: linear-gradient(180deg, #f3d67c, #d9ae3e); border-color: rgba(255, 240, 190, .85); box-shadow: 0 2px 8px rgba(217, 174, 62, .4); }
       .signboard .btn-copy-url.top-pill-teal { color: #eafffb; background: linear-gradient(180deg, #1fa08f, #147a6e); border-color: rgba(150, 240, 220, .7); box-shadow: 0 2px 8px rgba(20, 122, 110, .45); }
+
+      .top-variant-label { align-self:center; font-size:.62rem; color:rgba(240,223,174,.65); white-space:nowrap; }
+      .signboard .btn-copy-url.top-v1 { background:rgba(8,12,22,.72); border:1px solid rgba(200,162,74,.8); border-radius:12px; color:#f0dfae; box-shadow:none; padding:7px 12px; }
+      .signboard .btn-copy-url.top-v2 { background:rgba(8,12,22,.45); border:1px solid rgba(240,223,174,.18); border-left:4px solid #c8a24a; border-radius:8px; color:#f5ecd2; box-shadow:none; padding:7px 12px; }
+      .signboard .btn-copy-url.top-v2.c-shu { border-left-color:#d94f2e; }
+      .signboard .btn-copy-url.top-v2.c-gold { border-left-color:#d9ae3e; }
+      .signboard .btn-copy-url.top-v2.c-teal { border-left-color:#1fa08f; }
+      .signboard .btn-copy-url.top-v3 { background:transparent; border:none; box-shadow:none; font-size:.92rem; padding:6px 8px; }
+      .signboard .btn-copy-url.top-v3.c-shu { color:#ff7a55; }
+      .signboard .btn-copy-url.top-v3.c-gold { color:#f3d67c; }
+      .signboard .btn-copy-url.top-v3.c-teal { color:#3fd6c0; }
       /* 最終更新はボタン下に中央揃えで直近3件まで。各々更新から1時間で消える（平井さん 2026-12-19）。 */
       .signboard .latest-update {
         display: block; width: 100%; box-sizing: border-box;
@@ -1571,11 +1582,9 @@
         <p class="guild-label">パラノイズ神社</p>
         <h1><span class="guild-name">《無課金の逆襲》</span>祈願所</h1>
         <p class="sub" id="guildTagline"></p>
-        <div class="top-links">
-          <button class="btn-copy-url top-pill-shu" id="btnCopyUrl" type="button">🔗 神社URLコピー</button>
-          <a class="btn-copy-url top-pill-gold" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">💬 Discord</a>
-          <button class="btn-copy-url top-pill-teal" id="btnTopAttendance" type="button">🙋 野望・統一出欠</button>
-        </div>
+          <div class="top-links top-variant-1"><span class="top-variant-label">案1</span><button class="btn-copy-url js-copy-url top-v1 c-shu" type="button">神社URLコピー</button><a class="btn-copy-url top-v1 c-gold" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">Discord</a><button class="btn-copy-url js-top-attendance top-v1 c-teal" type="button">野望・統一出欠</button></div>
+          <div class="top-links top-variant-2"><span class="top-variant-label">案2</span><button class="btn-copy-url js-copy-url top-v2 c-shu" type="button">神社URLコピー</button><a class="btn-copy-url top-v2 c-gold" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">Discord</a><button class="btn-copy-url js-top-attendance top-v2 c-teal" type="button">野望・統一出欠</button></div>
+          <div class="top-links top-variant-3"><span class="top-variant-label">案3</span><button class="btn-copy-url js-copy-url top-v3 c-shu" type="button">神社URLコピー</button><a class="btn-copy-url top-v3 c-gold" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">Discord</a><button class="btn-copy-url js-top-attendance top-v3 c-teal" type="button">野望・統一出欠</button></div>
         <p class="latest-update" id="latestUpdate" aria-live="polite"></p>
       </header>
 
@@ -2455,8 +2464,7 @@
 
         /* ---------- 神社URLコピー ---------- */
         (function () {
-          var btn = document.getElementById("btnCopyUrl");
-          if (!btn) return;
+          document.querySelectorAll(".js-copy-url").forEach(function (btn) {
           var url = "raikoh816.github.io/mukakin/";
           var label = btn.textContent;
           var timer = null;
@@ -2478,6 +2486,7 @@
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(url).then(done, fallback);
             } else { fallback(); }
+          });
           });
         })();
 
@@ -6683,12 +6692,11 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           b.addEventListener("click", function () { activateTab(b.getAttribute("data-tab"), true); });
         });
         activateTab(document.body.getAttribute("data-active-tab") || "shrine", false);
-        var btnTopAttendance = document.getElementById("btnTopAttendance");
-        if (btnTopAttendance) btnTopAttendance.addEventListener("click", function () {
+        document.querySelectorAll(".js-top-attendance").forEach(function (btnTopAttendance) { btnTopAttendance.addEventListener("click", function () {
           activateTab("other", false);
           var el = document.getElementById("attendance-h");
           if (el) requestAnimationFrame(function () { el.scrollIntoView({ behavior: "smooth", block: "start" }); });
-        });
+        }); });
 
         /* ---------- 固定メニュー ---------- */
         var menuBtn = document.getElementById("menuBtn");
@@ -11884,7 +11892,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
         if(t.closest('#timerCopyBtn')) send('guild_chat_copy',{feature_name:'timer',guild_name:''});
         if(t.closest('#btnCopyFortune')) send('guild_chat_copy',{feature_name:'omikuji',guild_name:''});
         if(t.closest('.btn-recruit-copy')){ var ri=t.closest('.recruit-item'); var rt=ri?ri.querySelector('.recruit-title'):null; send('guild_chat_copy',{feature_name:'recruit',copy_title:clean(rt?rt.textContent:'')}); }
-        if(t.closest('#btnCopyUrl')) send('url_copy',{feature_name:'header'});
+        if(t.closest('.js-copy-url')) send('url_copy',{feature_name:'header'});
         /* Omikuji result rank (after the draw animation) */
         if(t.closest('#btnOmikuji') && !t.closest('#btnOmikuji').disabled){
           setTimeout(function(){ var r=document.querySelector('#fortune .fortune-rank'); if(r) send('omikuji_result',{rank:clean(r.textContent)}); },1400);
