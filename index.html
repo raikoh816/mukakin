@@ -998,9 +998,9 @@
       .att-group.is-ng { border-color:#b3352c; background:rgba(110,42,36,.28); } .att-group.is-ng h3 { color:#e0655a; }
       .att-group.is-none { opacity:.75; }
       .att-copy-block { width:100%; }
-      .att-copy-head { display:flex; align-items:center; gap:6px; margin:0 0 5px; }
-      .att-copy-label { margin:0; font-size:.8rem; font-weight:900; color:#e8b64c; }
-      .att-copy-toggle { flex:0 0 auto; width:26px; height:26px; padding:0; border:1px solid var(--gold); border-radius:50%; background:#17130d; color:#f3e2ac; font-size:.72rem; line-height:1; }
+      .att-copy-head { display:flex; align-items:center; gap:6px; width:100%; margin:0 0 5px; padding:2px 0; border:0; background:none; text-align:left; cursor:pointer; }
+      .att-copy-label { flex:1 1 auto; margin:0; font-size:.8rem; font-weight:900; color:#e8b64c; }
+      .att-copy-toggle { flex:0 0 auto; margin-left:auto; color:#e8b64c; font-size:.95rem; line-height:1; }
       .att-copy-previews[hidden] { display:none; }
       .att-copy-preview { max-height:104px; overflow-y:auto; padding:8px 10px; border:1px solid rgba(200,171,99,.55); border-radius:10px; background:rgba(0,0,0,.32); color:var(--ink-soft); font-size:.78rem; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
       .att-copy-preview + .att-copy-preview { margin-top:6px; }
@@ -6326,29 +6326,29 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             var chunks = copyChunks(e);
             var block = document.createElement("div");
             block.className = "att-copy-block";
-            var head = document.createElement("div");
+            var head = document.createElement("button");
+            head.type = "button";
             head.className = "att-copy-head";
-            var label = document.createElement("p");
+            head.setAttribute("aria-expanded", copyPreviewOpen[e] ? "true" : "false");
+            head.setAttribute("aria-label", e + "のコピー文面プレビューを" + (copyPreviewOpen[e] ? "隠す" : "見る"));
+            var label = document.createElement("span");
             label.className = "att-copy-label";
             label.textContent = "📋 " + e + "の出欠をギルチャ用にコピー" + (chunks.length > 1 ? "（" + chunks.length + "通に分割）" : "");
             head.appendChild(label);
-            var toggle = document.createElement("button");
-            toggle.type = "button";
+            var toggle = document.createElement("span");
             toggle.className = "att-copy-toggle";
-            toggle.textContent = copyPreviewOpen[e] ? "▼" : "▶";
-            toggle.setAttribute("aria-expanded", copyPreviewOpen[e] ? "true" : "false");
-            toggle.setAttribute("aria-label", e + "のコピー文面プレビューを" + (copyPreviewOpen[e] ? "隠す" : "見る"));
+            toggle.textContent = copyPreviewOpen[e] ? "⌃" : "⌄";
             head.appendChild(toggle);
             block.appendChild(head);
             var previews = document.createElement("div");
             previews.className = "att-copy-previews";
             previews.hidden = !copyPreviewOpen[e];
-            toggle.addEventListener("click", function () {
+            head.addEventListener("click", function () {
               copyPreviewOpen[e] = !copyPreviewOpen[e];
               previews.hidden = !copyPreviewOpen[e];
-              toggle.textContent = copyPreviewOpen[e] ? "▼" : "▶";
-              toggle.setAttribute("aria-expanded", copyPreviewOpen[e] ? "true" : "false");
-              toggle.setAttribute("aria-label", e + "のコピー文面プレビューを" + (copyPreviewOpen[e] ? "隠す" : "見る"));
+              toggle.textContent = copyPreviewOpen[e] ? "⌃" : "⌄";
+              head.setAttribute("aria-expanded", copyPreviewOpen[e] ? "true" : "false");
+              head.setAttribute("aria-label", e + "のコピー文面プレビューを" + (copyPreviewOpen[e] ? "隠す" : "見る"));
             });
             chunks.forEach(function (text, i) {
               var preview = document.createElement("div");
