@@ -1009,6 +1009,13 @@
       .att-copy-buttons { display:flex; flex-wrap:nowrap; gap:6px; margin-top:8px; }
       .att-copy-btn { flex:1 1 0; min-width:0; padding:10px 4px; border:1px solid var(--gold); border-radius:10px; background:#17130d; color:#f3e2ac; font-weight:900; font-size:.95rem; }
       .att-copy-btn:disabled { opacity:.45; }
+      /* コピー完了はSSRアイコン小ポップアップ風（平井さん 2026-12-29） */
+      .att-copy-popover { position:fixed; z-index:1300; display:none; max-width:min(300px, calc(100vw - 24px));
+        padding:8px 12px; border-radius:10px; border:1.5px solid #c8ab63;
+        background:rgba(255,253,246,.96); color:#3a2c14; box-shadow:0 8px 24px rgba(20,12,4,.35);
+        font-size:.86rem; font-weight:900; line-height:1.45; text-align:center; pointer-events:none; }
+      .att-copy-popover.open { display:block; }
+      .att-copy-popover .att-copy-pop-sub { color:#7a5c2e; font-weight:700; font-size:.8rem; }
 
       /* ---------- 名簿 ---------- */
       .featured { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0 auto 12px; max-width: 460px; }
@@ -6340,6 +6347,34 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             return chunks;
           }
           var copyPreviewOpen = { "野望": false, "統一": false };
+          var copyPop = document.createElement("div");
+          copyPop.className = "att-copy-popover";
+          copyPop.setAttribute("role", "status");
+          copyPop.setAttribute("aria-hidden", "true");
+          document.body.appendChild(copyPop);
+          var copyPopTimer = null;
+          function hideCopyPop() { copyPop.classList.remove("open"); copyPop.setAttribute("aria-hidden", "true"); if (copyPopTimer) { clearTimeout(copyPopTimer); copyPopTimer = null; } }
+          function showCopyPop(btn, e, len) {
+            copyPop.innerHTML = '<div>' + escHtml(e) + 'の出欠をコピーしました（' + len + '文字）</div>'
+              + '<div class="att-copy-pop-sub">ギルチャに貼ってください</div>';
+            copyPop.classList.add("open");
+            copyPop.setAttribute("aria-hidden", "false");
+            var r = btn.getBoundingClientRect();
+            var pw = copyPop.offsetWidth, ph = copyPop.offsetHeight;
+            var left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left + r.width / 2 - pw / 2));
+            var top = r.top - ph - 8;
+            if (top < 12) top = r.bottom + 8;
+            copyPop.style.left = left + "px";
+            copyPop.style.top = top + "px";
+            if (copyPopTimer) clearTimeout(copyPopTimer);
+            copyPopTimer = setTimeout(hideCopyPop, 2600);
+          }
+          document.addEventListener("click", function (ev) {
+            if (!(ev.target.closest && ev.target.closest(".att-copy-btn"))) hideCopyPop();
+          });
+          document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") hideCopyPop(); });
+          window.addEventListener("scroll", hideCopyPop, true);
+          window.addEventListener("resize", hideCopyPop);
           function renderCopy() {
             copyRow.innerHTML = "";
             ["野望", "統一"].forEach(function (e) {
@@ -6392,7 +6427,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               btn.textContent = (i + 1) + "/" + chunks.length;
               btn.setAttribute("aria-label", e + "の出欠をギルチャ用にコピー " + (i + 1) + "/" + chunks.length);
               btn.addEventListener("click", function () {
-                function done() { msgEl.textContent = e + "の出欠をコピーしました（" + text.length + "字）。ギルチャに貼ってください。"; }
+                function done() { showCopyPop(btn, e, text.length); }
                 function fallback() {
                   var ta = document.createElement("textarea");
                   ta.value = text; document.body.appendChild(ta); ta.select();
