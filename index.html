@@ -161,7 +161,10 @@
         border: 1px solid rgba(200, 162, 74, .65); border-radius: 999px;
         cursor: pointer; position: relative; z-index: 1;
       }
-      .signboard .btn-copy-url:hover, .signboard .btn-copy-url:active { background: rgba(200, 162, 74, .25); }
+      .signboard .btn-copy-url:hover, .signboard .btn-copy-url:active { filter: brightness(1.18); }
+      .signboard .btn-copy-url.top-pill-shu { color: #fff5ee; background: linear-gradient(180deg, #d94f2e, #b93a20); border-color: rgba(255, 190, 150, .75); box-shadow: 0 2px 8px rgba(185, 58, 32, .45); }
+      .signboard .btn-copy-url.top-pill-gold { color: #3a2a08; background: linear-gradient(180deg, #f3d67c, #d9ae3e); border-color: rgba(255, 240, 190, .85); box-shadow: 0 2px 8px rgba(217, 174, 62, .4); }
+      .signboard .btn-copy-url.top-pill-teal { color: #eafffb; background: linear-gradient(180deg, #1fa08f, #147a6e); border-color: rgba(150, 240, 220, .7); box-shadow: 0 2px 8px rgba(20, 122, 110, .45); }
       /* 最終更新はボタン下に中央揃えで直近3件まで。各々更新から1時間で消える（平井さん 2026-12-19）。 */
       .signboard .latest-update {
         display: block; width: 100%; box-sizing: border-box;
@@ -1563,9 +1566,9 @@
         <h1><span class="guild-name">《無課金の逆襲》</span>祈願所</h1>
         <p class="sub" id="guildTagline"></p>
         <div class="top-links">
-          <button class="btn-copy-url" id="btnCopyUrl" type="button">🔗 神社URLコピー</button>
-          <a class="btn-copy-url" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">💬 Discord</a>
-          <button class="btn-copy-url" id="btnTopAttendance" type="button">🙋 野望・統一出欠</button>
+          <button class="btn-copy-url top-pill-shu" id="btnCopyUrl" type="button">🔗 神社URLコピー</button>
+          <a class="btn-copy-url top-pill-gold" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">💬 Discord</a>
+          <button class="btn-copy-url top-pill-teal" id="btnTopAttendance" type="button">🙋 野望・統一出欠</button>
         </div>
         <p class="latest-update" id="latestUpdate" aria-live="polite"></p>
       </header>
