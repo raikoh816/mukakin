@@ -998,7 +998,10 @@
       .att-group.is-ng { border-color:#b3352c; background:rgba(110,42,36,.28); } .att-group.is-ng h3 { color:#e0655a; }
       .att-group.is-none { opacity:.75; }
       .att-copy-block { width:100%; }
-      .att-copy-label { margin:0 0 5px; font-size:.8rem; font-weight:900; color:#e8b64c; }
+      .att-copy-head { display:flex; align-items:center; gap:6px; margin:0 0 5px; }
+      .att-copy-label { margin:0; font-size:.8rem; font-weight:900; color:#e8b64c; }
+      .att-copy-toggle { flex:0 0 auto; width:26px; height:26px; padding:0; border:1px solid var(--gold); border-radius:50%; background:#17130d; color:#f3e2ac; font-size:.72rem; line-height:1; }
+      .att-copy-previews[hidden] { display:none; }
       .att-copy-preview { max-height:104px; overflow-y:auto; padding:8px 10px; border:1px solid rgba(200,171,99,.55); border-radius:10px; background:rgba(0,0,0,.32); color:var(--ink-soft); font-size:.78rem; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
       .att-copy-preview + .att-copy-preview { margin-top:6px; }
       .att-copy-chunk { display:block; margin-bottom:2px; color:#e8b64c; font-weight:900; }
@@ -6316,16 +6319,37 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             if (cur) chunks.push(cur);
             return chunks;
           }
+          var copyPreviewOpen = { "野望": false, "統一": false };
           function renderCopy() {
             copyRow.innerHTML = "";
             ["野望", "統一"].forEach(function (e) {
             var chunks = copyChunks(e);
             var block = document.createElement("div");
             block.className = "att-copy-block";
+            var head = document.createElement("div");
+            head.className = "att-copy-head";
             var label = document.createElement("p");
             label.className = "att-copy-label";
             label.textContent = "📋 " + e + "の出欠をギルチャ用にコピー" + (chunks.length > 1 ? "（" + chunks.length + "通に分割）" : "");
-            block.appendChild(label);
+            head.appendChild(label);
+            var toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "att-copy-toggle";
+            toggle.textContent = copyPreviewOpen[e] ? "▼" : "▶";
+            toggle.setAttribute("aria-expanded", copyPreviewOpen[e] ? "true" : "false");
+            toggle.setAttribute("aria-label", e + "のコピー文面プレビューを" + (copyPreviewOpen[e] ? "隠す" : "見る"));
+            head.appendChild(toggle);
+            block.appendChild(head);
+            var previews = document.createElement("div");
+            previews.className = "att-copy-previews";
+            previews.hidden = !copyPreviewOpen[e];
+            toggle.addEventListener("click", function () {
+              copyPreviewOpen[e] = !copyPreviewOpen[e];
+              previews.hidden = !copyPreviewOpen[e];
+              toggle.textContent = copyPreviewOpen[e] ? "▼" : "▶";
+              toggle.setAttribute("aria-expanded", copyPreviewOpen[e] ? "true" : "false");
+              toggle.setAttribute("aria-label", e + "のコピー文面プレビューを" + (copyPreviewOpen[e] ? "隠す" : "見る"));
+            });
             chunks.forEach(function (text, i) {
               var preview = document.createElement("div");
               preview.className = "att-copy-preview";
@@ -6335,8 +6359,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               chunkLabel.textContent = (chunks.length > 1 ? (i + 1) + "/" + chunks.length + "通目・" : "") + text.length + "字";
               preview.appendChild(chunkLabel);
               preview.appendChild(document.createTextNode(text));
-              block.appendChild(preview);
+              previews.appendChild(preview);
             });
+            block.appendChild(previews);
             var buttons = document.createElement("div");
             buttons.className = "att-copy-buttons";
             chunks.forEach(function (text, i) {
