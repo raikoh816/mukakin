@@ -1250,6 +1250,7 @@
       /* 閉じていても次回開催カウントダウンが見える（平井さん 2026-12-29） */
       .finance-head { flex-wrap: wrap; }
       .finance-next-head { flex: 0 0 100%; order: 10; font-size: .92rem; line-height: 1.5; }
+      .sec-head .finance-info-btn { font-size: 1rem; padding: 2px 4px; vertical-align: middle; }
       section.accordion:not(.closed) .finance-next-head { display: none; }
       .finance-desc { margin: 0; font-size: .85rem; line-height: 1.7; opacity: .85; }
       .up-list { margin: 0; padding-left: 1.2em; font-size: .88rem; line-height: 1.55; }
@@ -1969,7 +1970,7 @@
           <h2 id="finance-h">ワニナシ金融 記録</h2>
           <div class="rule"></div>
           <span class="note">月2回開催</span>
-          <span class="finance-next-head" id="financeNextHead">読み込み中…</span>
+          <span class="finance-next-head"><span id="financeNextHead">読み込み中…</span><button type="button" class="diag-info-btn finance-info-btn" data-diag-info="finance-info" aria-label="ワニナシ金融の説明を見る">ⓘ</button></span>
         </div>
         <div class="card finance-status">
           <p class="finance-next" id="financeNext">読み込み中…</p>
@@ -5141,6 +5142,15 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           return ' <button type="button" class="diag-info-btn" data-diag-info="' + id
             + '" aria-label="理由を見る">ⓘ</button>';
         }
+        /* ワニナシ金融の説明は常時表示カウントダウン横のⓘポップアップへ（平井さん 2026-12-29） */
+        diagInfoStore["finance-info"] = {
+          title: "ワニナシ金融",
+          html: '<ul style="margin:0;padding-left:1.2em">'
+            + '<li><strong>ダイヤを預けると1.2〜2倍</strong>で返ってくるイベントです</li>'
+            + '<li>開催は<strong>毎月1日0時〜</strong>と、<strong>15日に一番近い金曜12時〜</strong>（各5日間）</li>'
+            + '<li>記録は<strong>この端末に保存</strong>されます</li></ul>',
+          note: ""
+        };
         /* 次に育てるキャラのⓘ: 閉じるボタンなしの小ポップアップ（外タップで消える） */
         var diagGrowInfoStore = {}, diagGrowInfoSeq = 0;
         function diagGrowInfoRegister(name, meta, whyHtml) {
@@ -6517,7 +6527,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             mark.textContent = open ? "▴ 閉じる" : "▾ 開く";
           }
           apply();
-          head.addEventListener("click", function () {
+          head.addEventListener("click", function (ev) {
+            if (ev.target.closest && ev.target.closest(".diag-info-btn")) return; /* ⓘは説明ポップアップ専用 */
             open = !open;
             if (!store.accOpen) store.accOpen = {};
             store.accOpen[hid] = open;
