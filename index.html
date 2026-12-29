@@ -960,7 +960,7 @@
       .att-toggle button.sel { background: linear-gradient(180deg,#c0452f,#9c2b1a); color:#fff; border-color:#e8b64c; }
       .att-status { font-size: .82rem; line-height: 1.6; margin: 0 0 8px; color: var(--ink-soft); }
       .att-counts { font-weight: 900; margin: 0 0 12px; font-size: .95rem; }
-      .att-counts .ok { color: #3fae7c; } .att-counts .ng { color: #e0655a; }
+      .att-counts .ok { color: #3fae7c; } .att-counts .late { color: #d4a017; } .att-counts .ng { color: #e0655a; } .att-counts .ngok { color: #8a9ab5; }
       .att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
       .att-tag {
         padding: 10px 4px; border-radius: 8px 8px 12px 12px; cursor: pointer;
@@ -970,6 +970,8 @@
       .att-tag small { display:block; font-size:.72rem; font-weight:900; margin-top:2px; opacity:.85; }
       .att-tag.is-ok { background: linear-gradient(180deg,#2e7d52,#1f5c3a); color:#fff; border-color:#3fae7c; }
       .att-tag.is-ng { background: linear-gradient(180deg,#6e2a24,#4d1d18); color:#f3d9d2; border-color:#b3352c; opacity:.85; }
+      .att-tag.is-late { background: linear-gradient(180deg,#8a6d1f,#5f4a12); color:#fff6d8; border-color:#d4a017; }
+      .att-tag.is-ng-ok { background: linear-gradient(180deg,#4a5568,#2d3748); color:#e8edf5; border-color:#8a9ab5; }
       .att-tag:disabled { cursor: default; opacity: .55; }
       .att-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
       .att-actions button {
@@ -2092,7 +2094,7 @@
           <span class="note">全員で共有</span>
         </div>
         <div class="card att-card">
-          <p class="att-lead">自分の名札をタップしてください（未回答 → <b>参加</b> → <b>不参加</b> → 未回答）。<br />結果は全員の画面に共有されます。信用運用のため、他人の名札も変更できます。</p>
+          <p class="att-lead">自分の名札をタップしてください（未回答 → <b>参加</b> → <b>遅れて参加</b> → <b>不参加・事前配置済み</b> → <b>不参加・未配置</b> → 未回答）。<br />結果は全員の画面に共有されます。信用運用のため、他人の名札も変更できます。</p>
           <div class="att-toggle" id="attToggle">
             <button type="button" data-att-ev="野望">野望 21:00</button>
             <button type="button" data-att-ev="統一">統一 22:00</button>
@@ -6224,26 +6226,27 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             document.querySelectorAll("#attToggle button").forEach(function (b) {
               b.classList.toggle("sel", b.getAttribute("data-att-ev") === ev);
             });
-            var ok = 0, ng = 0;
+            var cnt = { "参加": 0, "遅れて参加": 0, "不参加・事前配置済み": 0, "不参加・未配置": 0 };
             grid.innerHTML = "";
             rosterAll.forEach(function (n) {
               var st = stateOf(n);
-              if (st === "参加") ok++; else if (st === "不参加") ng++;
+              if (cnt.hasOwnProperty(st)) cnt[st]++;
               var btn = document.createElement("button");
               btn.type = "button";
-              btn.className = "att-tag" + (st === "参加" ? " is-ok" : st === "不参加" ? " is-ng" : "");
+              btn.className = "att-tag" + (st === "参加" ? " is-ok" : st === "遅れて参加" ? " is-late" : st === "不参加・事前配置済み" ? " is-ng-ok" : st === "不参加・未配置" ? " is-ng" : "");
               btn.disabled = !shared;
               btn.innerHTML = escHtml(n) + "<small>" + st + "</small>";
               btn.addEventListener("click", function () { toggle(n); });
               grid.appendChild(btn);
             });
-            countsEl.innerHTML = '<span class="ok">参加 ' + ok + '名</span>／<span class="ng">不参加 ' + ng + '名</span>／未回答 ' + (rosterAll.length - ok - ng) + '名';
-            renderCopy(ok, ng);
+            var answered = cnt["参加"] + cnt["遅れて参加"] + cnt["不参加・事前配置済み"] + cnt["不参加・未配置"];
+            countsEl.innerHTML = '<span class="ok">参加 ' + cnt["参加"] + '名</span>／<span class="late">遅れて参加 ' + cnt["遅れて参加"] + '名</span>／<span class="ngok">不参加・事前配置済み ' + cnt["不参加・事前配置済み"] + '名</span>／<span class="ng">不参加・未配置 ' + cnt["不参加・未配置"] + '名</span>／未回答 ' + (rosterAll.length - answered) + '名';
+            renderCopy();
           }
           function copyChunks() {
             var dk = targetDateKey();
             var head = "【" + Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + ev + " 出欠】";
-            var groups = ["参加", "不参加", "未回答"].map(function (st) {
+            var groups = ["参加", "遅れて参加", "不参加・事前配置済み", "不参加・未配置", "未回答"].map(function (st) {
               var names = rosterAll.filter(function (n) { return stateOf(n) === st; });
               return st + names.length + "名" + (names.length ? "：" + names.join("、") : "");
             });
@@ -6331,7 +6334,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           function toggle(name) {
             if (!shared) return;
             var cur = stateOf(name);
-            var next = cur === "未回答" ? "参加" : cur === "参加" ? "不参加" : "未回答";
+            var cycle = ["未回答", "参加", "遅れて参加", "不参加・事前配置済み", "不参加・未配置"];
+            var next = cycle[(cycle.indexOf(cur) + 1) % cycle.length] || "参加";
             states[name] = next;
             render();
             post({ token: FIN_TOKEN, type: "attendance", key: attKey(), name: name, state: next },
