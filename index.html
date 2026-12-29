@@ -959,6 +959,7 @@
       }
       .att-toggle button.sel { background: linear-gradient(180deg,#c0452f,#9c2b1a); color:#fff; border-color:#e8b64c; }
       .att-status { font-size: .82rem; line-height: 1.6; margin: 0 0 8px; color: var(--ink-soft); }
+      .att-status .att-updated { display: block; text-align: right; }
       .att-counts { font-weight: 900; margin: 0 0 12px; font-size: .95rem; }
       .att-counts .ok { color: #3fae7c; } .att-counts .late { color: #d4a017; } .att-counts .sometimes { color: #4fb3a9; } .att-counts .ng { color: #e0655a; } .att-counts .ngok { color: #8a9ab5; }
       .att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
@@ -6469,8 +6470,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
                 applyOwnHold(e);
                 if (e === ev) {
                   var dk = targetDateKey();
-                  statusEl.textContent = Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + ev + "分・全員で共有中（毎日0時にリセット）" +
-                    (data.updated ? "（最終更新 " + new Date(data.updated).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + "）" : "");
+                  statusEl.innerHTML = escHtml(Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + ev + "分・全員で共有中（毎日0時にリセット）") +
+                    (data.updated ? "<span class=\"att-updated\">※最終更新 " + escHtml(new Date(data.updated).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })) + "</span>" : "");
                 }
               } else {
                 sharedByEv[e] = false; statesByEv[e] = {};
