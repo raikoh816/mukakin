@@ -994,6 +994,7 @@
         font-family: inherit; font-weight: 900; font-size: .85rem;
       }
       .att-msg { font-size:.82rem; margin-top:8px; min-height:1.2em; color: var(--ink-soft); }
+      .att-date { margin:0 0 10px; font-weight:900; font-size:1rem; color:#f0b84a; }
       .att-form { display:grid; gap:10px; margin-bottom:12px; }
       .att-form label { display:grid; gap:4px; font-weight:900; font-size:.88rem; }
       .att-form select { padding:11px; border-radius:10px; border:1.5px solid #c8ab63; background:rgba(0,0,0,.35); color:#f3e9d2; font-family:inherit; font-size:1rem; }
@@ -2147,6 +2148,7 @@
           <span class="note">全員で共有<button type="button" class="diag-info-btn att-info-btn" data-diag-info="att-info" aria-label="出欠確認の説明を見る">ⓘ</button></span>
         </div>
         <div class="card att-card">
+          <p class="att-date" id="attDate"></p>
           <div class="att-form"><label>自分の名前<select id="attMyName"></select></label><label>野望 21:00〜21:45<select id="attStateYabou"></select></label><label>統一 22:00〜22:45<select id="attStateTouitsu"></select></label></div>
           <div class="att-toggle" id="attToggle">
             <button type="button" data-att-ev="野望">野望 21:00〜21:45</button>
@@ -6331,6 +6333,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               + '<li>「参加」と答えても、寝落ちなどで来られないことはあります。そんな時は<strong>咎めません</strong>ので、気持ちだけ伝えてもらえれば大丈夫です</li></ul>',
             note: ""
           };
+          var dateEl = document.getElementById("attDate");
           var statusEl = document.getElementById("attStatus");
           var countsEl = document.getElementById("attCounts");
           var msgEl = document.getElementById("attMsg");
@@ -6354,7 +6357,13 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           function targetDateKey() { return dateKey(jstNow()); }
           function attKey(e) { return (e || ev) + "-" + targetDateKey(); }
           function stateOf(n, e) { return (statesByEv[e || ev] || {})[n] || "未回答"; }
+          function renderDate() {
+            if (!dateEl) return;
+            var d = jstNow();
+            dateEl.textContent = d.getUTCFullYear() + "年" + (d.getUTCMonth() + 1) + "月" + d.getUTCDate() + "日（" + "日月火水木金土"[d.getUTCDay()] + "）";
+          }
           function render() {
+            renderDate();
             document.querySelectorAll("#attToggle button").forEach(function (b) {
               b.classList.toggle("sel", b.getAttribute("data-att-ev") === ev);
             });
