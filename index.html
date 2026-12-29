@@ -986,6 +986,16 @@
       .att-form select { padding:11px; border-radius:10px; border:1.5px solid #c8ab63; background:rgba(0,0,0,.35); color:#f3e9d2; font-family:inherit; font-size:1rem; }
       .att-form select:disabled { opacity:.55; }
       .att-tag { cursor:default; text-align:center; }
+      .att-groups { display:grid; gap:10px; }
+      .att-group { padding:10px 12px; border-radius:10px; border:1.5px solid #8a7a5a; background:rgba(255,255,255,.05); }
+      .att-group h3 { margin:0 0 4px; font-size:.95rem; }
+      .att-group p { margin:0; line-height:1.7; overflow-wrap:anywhere; }
+      .att-group.is-ok { border-color:#3fae7c; background:rgba(46,125,82,.22); } .att-group.is-ok h3 { color:#3fae7c; }
+      .att-group.is-late { border-color:#d4a017; background:rgba(138,109,31,.22); } .att-group.is-late h3 { color:#d4a017; }
+      .att-group.is-sometimes { border-color:#4fb3a9; background:rgba(42,127,118,.22); } .att-group.is-sometimes h3 { color:#4fb3a9; }
+      .att-group.is-ng-ok { border-color:#8a9ab5; background:rgba(74,85,104,.28); } .att-group.is-ng-ok h3 { color:#8a9ab5; }
+      .att-group.is-ng { border-color:#b3352c; background:rgba(110,42,36,.28); } .att-group.is-ng h3 { color:#e0655a; }
+      .att-group.is-none { opacity:.75; }
 
       /* ---------- 名簿 ---------- */
       .featured { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0 auto 12px; max-width: 460px; }
@@ -2108,7 +2118,7 @@
           </div>
           <p class="att-status" id="attStatus">読み込み中…</p>
           <p class="att-counts" id="attCounts"></p>
-          <div class="att-grid" id="attGrid"></div>
+          <div class="att-groups" id="attGrid"></div>
           <div class="att-actions" id="attCopyRow"></div>
           <div class="att-actions">
             <button type="button" id="attRefresh">🔄 最新に更新</button>
@@ -6241,14 +6251,14 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               stateSels[k].disabled = !myName;
             });
             var cnt = { "参加": 0, "遅れて参加": 0, "ちょこちょこ参加": 0, "不参加・事前配置済み": 0, "不参加・未配置": 0 };
+            rosterAll.forEach(function (n) { var st = stateOf(n); if (cnt.hasOwnProperty(st)) cnt[st]++; });
             grid.innerHTML = "";
-            rosterAll.forEach(function (n) {
-              var st = stateOf(n);
-              if (cnt.hasOwnProperty(st)) cnt[st]++;
-              var tag = document.createElement("div");
-              tag.className = "att-tag" + (st === "参加" ? " is-ok" : st === "遅れて参加" ? " is-late" : st === "ちょこちょこ参加" ? " is-sometimes" : st === "不参加・事前配置済み" ? " is-ng-ok" : st === "不参加・未配置" ? " is-ng" : "");
-              tag.innerHTML = escHtml(n) + "<small>" + st + "</small>";
-              grid.appendChild(tag);
+            [["参加","is-ok"],["遅れて参加","is-late"],["ちょこちょこ参加","is-sometimes"],["不参加・事前配置済み","is-ng-ok"],["不参加・未配置","is-ng"],["未回答","is-none"]].forEach(function (g) {
+              var names = rosterAll.filter(function (n) { return stateOf(n) === g[0]; });
+              var box = document.createElement("div");
+              box.className = "att-group " + g[1];
+              box.innerHTML = "<h3>" + g[0] + "（" + names.length + "名）</h3><p>" + (names.length ? names.map(escHtml).join("・") : "―") + "</p>";
+              grid.appendChild(box);
             });
             var answered = cnt["参加"] + cnt["遅れて参加"] + cnt["ちょこちょこ参加"] + cnt["不参加・事前配置済み"] + cnt["不参加・未配置"];
             countsEl.innerHTML = '<span class="ok">参加 ' + cnt["参加"] + '名</span>／<span class="late">遅れて参加 ' + cnt["遅れて参加"] + '名</span>／<span class="sometimes">ちょこちょこ参加 ' + cnt["ちょこちょこ参加"] + '名</span>／<span class="ngok">不参加・事前配置済み ' + cnt["不参加・事前配置済み"] + '名</span>／<span class="ng">不参加・未配置 ' + cnt["不参加・未配置"] + '名</span>／未回答 ' + (rosterAll.length - answered) + '名';
