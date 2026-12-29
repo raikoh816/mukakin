@@ -6379,7 +6379,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             var head = "【" + Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + e + " 出欠】";
             var groups = ["参加", "ちょこちょこ参加", "遅れて参加", "不参加・事前配置済み", "不参加・未配置"].map(function (st) {
               var names = rosterAll.filter(function (n) { return stateOf(n, e) === st; });
-              return names.length ? st + "：" + names.join("、") : "";
+              return names.length ? "■" + st + "：" + names.join("、") : "";
             }).filter(Boolean);
             var lines = [head].concat(groups);
             var chunks = [], cur = "";
