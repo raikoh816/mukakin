@@ -1002,7 +1002,9 @@
       .att-copy-preview { max-height:104px; overflow-y:auto; padding:8px 10px; border:1px solid rgba(200,171,99,.55); border-radius:10px; background:rgba(0,0,0,.32); color:var(--ink-soft); font-size:.78rem; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
       .att-copy-preview + .att-copy-preview { margin-top:6px; }
       .att-copy-chunk { display:block; margin-bottom:2px; color:#e8b64c; font-weight:900; }
-      .att-copy-buttons { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+      .att-copy-buttons { display:flex; flex-wrap:nowrap; gap:6px; margin-top:8px; }
+      .att-copy-btn { flex:1 1 0; min-width:0; padding:10px 4px; border:1px solid var(--gold); border-radius:10px; background:#17130d; color:#f3e2ac; font-weight:900; font-size:.95rem; }
+      .att-copy-btn:disabled { opacity:.45; }
 
       /* ---------- 名簿 ---------- */
       .featured { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0 auto 12px; max-width: 460px; }
@@ -6311,7 +6313,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             block.className = "att-copy-block";
             var label = document.createElement("p");
             label.className = "att-copy-label";
-            label.textContent = "📋 " + e + "・コピーされる文面" + (chunks.length > 1 ? "（" + chunks.length + "通に分割）" : "");
+            label.textContent = "📋 " + e + "の出欠をギルチャ用にコピー" + (chunks.length > 1 ? "（" + chunks.length + "通に分割）" : "");
             block.appendChild(label);
             chunks.forEach(function (text, i) {
               var preview = document.createElement("div");
@@ -6329,8 +6331,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             chunks.forEach(function (text, i) {
               var btn = document.createElement("button");
               btn.type = "button";
+              btn.className = "att-copy-btn";
               btn.disabled = !sharedByEv[e];
-              btn.textContent = e + "の出欠をギルチャ用にコピー" + (chunks.length > 1 ? " " + (i + 1) + "/" + chunks.length : "");
+              btn.textContent = (i + 1) + "/" + chunks.length;
+              btn.setAttribute("aria-label", e + "の出欠をギルチャ用にコピー " + (i + 1) + "/" + chunks.length);
               btn.addEventListener("click", function () {
                 function done() { msgEl.textContent = e + "の出欠をコピーしました（" + text.length + "字）。ギルチャに貼ってください。"; }
                 function fallback() {
