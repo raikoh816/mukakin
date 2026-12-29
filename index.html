@@ -151,12 +151,12 @@
       .signboard .sub .tag-line { display: block; opacity: 0; transform: translateY(4px); transition: opacity 1.3s ease, transform 1.3s ease; }
       .signboard .sub .tag-line.show { opacity: 1; transform: none; }
       .signboard .top-links {
-        margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;
+        margin-top: 10px; display: flex; flex-wrap: nowrap; gap: 6px;
         justify-content: center; position: relative; z-index: 1;
       }
       .signboard .btn-copy-url {
-        padding: 4px 14px; display: inline-block; text-decoration: none;
-        font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .04em;
+        padding: 4px 10px; display: inline-block; text-decoration: none; white-space: nowrap;
+        font: inherit; font-size: .76rem; font-weight: 700; letter-spacing: .02em;
         color: #f0dfae; background: rgba(8, 12, 22, .45);
         border: 1px solid rgba(200, 162, 74, .65); border-radius: 999px;
         cursor: pointer; position: relative; z-index: 1;
@@ -1563,8 +1563,9 @@
         <h1><span class="guild-name">《無課金の逆襲》</span>祈願所</h1>
         <p class="sub" id="guildTagline"></p>
         <div class="top-links">
-          <button class="btn-copy-url" id="btnCopyUrl" type="button">🔗 神社URLをコピー</button>
-          <a class="btn-copy-url" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">💬 Discordへ</a>
+          <button class="btn-copy-url" id="btnCopyUrl" type="button">🔗 神社URLコピー</button>
+          <a class="btn-copy-url" href="https://discord.gg/Fut8dVm5mP" target="_blank" rel="noopener">💬 Discord</a>
+          <button class="btn-copy-url" id="btnTopAttendance" type="button">🙋 野望・統一出欠</button>
         </div>
         <p class="latest-update" id="latestUpdate" aria-live="polite"></p>
       </header>
@@ -6642,6 +6643,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           b.addEventListener("click", function () { activateTab(b.getAttribute("data-tab"), true); });
         });
         activateTab(document.body.getAttribute("data-active-tab") || "shrine", false);
+        var btnTopAttendance = document.getElementById("btnTopAttendance");
+        if (btnTopAttendance) btnTopAttendance.addEventListener("click", function () {
+          activateTab("other", false);
+          var el = document.getElementById("attendance-h");
+          if (el) requestAnimationFrame(function () { el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        });
 
         /* ---------- 固定メニュー ---------- */
         var menuBtn = document.getElementById("menuBtn");
