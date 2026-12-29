@@ -986,6 +986,7 @@
       .att-form select { padding:11px; border-radius:10px; border:1.5px solid #c8ab63; background:rgba(0,0,0,.35); color:#f3e9d2; font-family:inherit; font-size:1rem; }
       .att-form select:disabled { opacity:.55; }
       .att-tag { cursor:default; text-align:center; }
+      .att-names-acc .sub-acc-body { margin-top:8px; }
       .att-groups { display:grid; gap:10px; }
       .att-group { padding:10px 12px; border-radius:10px; border:1.5px solid #8a7a5a; background:rgba(255,255,255,.05); }
       .att-group h3 { margin:0 0 4px; font-size:.95rem; }
@@ -2118,7 +2119,15 @@
           </div>
           <p class="att-status" id="attStatus">読み込み中…</p>
           <p class="att-counts" id="attCounts"></p>
-          <div class="att-groups" id="attGrid"></div>
+          <div class="sub-acc closed att-names-acc" data-acc-key="attendance-names">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="record-acc-title">回答別の名前を見る</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body">
+              <div class="att-groups" id="attGrid"></div>
+            </div>
+          </div>
           <div class="att-actions" id="attCopyRow"></div>
           <div class="att-actions">
             <button type="button" id="attRefresh">🔄 最新に更新</button>
