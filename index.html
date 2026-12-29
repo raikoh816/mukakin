@@ -673,6 +673,7 @@
       .diag-all-head { display: flex; align-items: center; gap: 6px; }
       .diag-all-head .ace-detail-h { margin: 0; }
       .diag-all-head .diag-info-btn { font-size: 1.15rem; padding: 2px 6px; }
+      .diag-all-owned { margin-left: auto; font-size: .72rem; color: #cbb98a; white-space: nowrap; }
       .diag-all-tabwrap { margin: 10px 0 4px; }
       .diag-all-mode-row { display: flex; gap: 8px; }
       .diag-all-mode-row .ace-attr-btn { flex: 1; font-size: .95rem; white-space: nowrap;
@@ -10052,7 +10053,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<button type="button" class="ace-attr-btn' + (diagAllSide === "defense" ? " active" : "") + '" data-diag-all-side="defense">守り</button>'
             + diagInfoBtnHtml((diagAllMode === "arena" ? "闘技場・遺跡用" : "野望・統一用") + "／" + (diagAllSide === "attack" ? "攻め" : "守り") + "の説明", allInfoHtml, "※選択中の" + (diagAllMode === "arena" ? "闘技場・遺跡用" : "野望・統一用") + "／" + (diagAllSide === "attack" ? "攻め" : "守り") + "の説明です")
             + '</div></div></div>';
-          var html = '<div class="diag-all-head"><h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3></div>'
+          var html = '<div class="diag-all-head"><h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
+            + '<span class="diag-all-owned">登録' + rec.ownedCount + '枚・' + squads.length + '部隊分</span></div>'
             + modeBtns
             /* 全部隊推奨の近くに常時配置（平井さん 2026-12-29） */
             + '<p style="margin:10px 0 0"><button class="btn-sub" type="button" data-diag-detail-upload="1">🙋 自分の部隊をアップロード</button>'
