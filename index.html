@@ -6238,7 +6238,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             });
             Object.keys(stateSels).forEach(function (k) {
               stateSels[k].value = myName ? stateOf(myName, k) : "未回答";
-              stateSels[k].disabled = !myName || !sharedByEv[k];
+              stateSels[k].disabled = !myName;
             });
             var cnt = { "参加": 0, "遅れて参加": 0, "ちょこちょこ参加": 0, "不参加・事前配置済み": 0, "不参加・未配置": 0 };
             grid.innerHTML = "";
@@ -6300,8 +6300,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               copyRow.appendChild(btn);
             });
           }
+          var attCbSeq = 0;
           function loadOne(e) {
-            var cb = "attCb" + e + new Date().getTime();
+            /* コールバック名に日本語（野望/統一）を入れるとGoogle側が400を返し読み込めない。ASCIIのみにする */
+            var cb = "attCb" + (++attCbSeq) + "_" + new Date().getTime();
             var done = false;
             window[cb] = function (data) {
               done = true; delete window[cb];
@@ -6324,7 +6326,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             sc.onerror = function () {
               if (done) return; delete window[cb];
               sharedByEv[e] = false;
-              if (e === ev) statusEl.textContent = "読み込めませんでした。電波の良いところで「最新に更新」を押してください。";
+              if (e === ev) statusEl.textContent = "一覧を読み込めませんでした。回答の選択はできます。電波の良いところで「最新に更新」を押してください。";
               render();
             };
             document.body.appendChild(sc);
@@ -6351,7 +6353,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           });
           Object.keys(stateSels).forEach(function (k) {
             stateSels[k].addEventListener("change", function () {
-              if (!myName || !sharedByEv[k]) { render(); return; }
+              if (!myName) { render(); return; }
               var next = stateSels[k].value;
               statesByEv[k][myName] = next;
               render();
