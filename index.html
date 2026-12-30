@@ -1683,6 +1683,7 @@
           <div class="scout-upload-block">
             <div class="scout-upload-head"><span>データアップ</span><button class="diag-info-btn" id="scoutTipsBtn" type="button" aria-label="説明を見る">ⓘ</button></div>
             <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadEnemyBtn" data-up-mode="enemy" type="button">🔭 敵データ</button><button class="btn-sub" id="scoutUploadGuildBtn" data-up-mode="guild" type="button">🏠 自ギルド一括</button><button class="btn-sub" id="scoutUploadSelfBtn" data-up-mode="self" type="button">🙋 自データ</button></p>
+            <p style="margin:6px 2px 0;font-size:.62rem;line-height:1.4;opacity:.75">※画像は端末で横1080px・JPEG82%に圧縮して送信します（1枚約270KB目安）。枚数が多い時はWi-Fi推奨です</p>
           </div>
           <div id="scoutGuilds" style="min-height:180px"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
           <div id="scoutList" style="min-height:420px"></div>
@@ -2298,6 +2299,7 @@
           </div>
           <label for="upFiles">スクショ画像（複数選択可）</label>
           <input type="file" id="upFiles" accept="image/*" multiple />
+          <p style="margin:4px 0 0;font-size:.62rem;line-height:1.4;opacity:.75">※画像は端末で横1080px・JPEG82%に圧縮して送信します（1枚約270KB目安）。枚数が多い時はWi-Fi推奨です</p>
           <div id="upEta" style="margin-top:8px"></div>
           <div class="modal-actions">
             <button class="btn-sub" id="btnUpSend" type="button">送信する</button>
@@ -5458,7 +5460,9 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
            目安は検知（最大約2分）＋読み取り・登録・公開までの実績ベースの幅表示。 */
         function uploadEtaText(n) {
           var eta = !n ? null : n <= 3 ? "約5〜10分" : n <= 10 ? "約10〜20分" : n <= 20 ? "約15〜30分" : n <= 40 ? "約25〜45分" : n <= 84 ? "約40〜70分" : "約1時間以上";
-          var head = n ? "<li><strong>" + n + "枚選択中：反映目安 " + eta + "</strong></li>" : "<li>スクショを選ぶと<strong>反映目安時間</strong>が出ます</li>";
+          var totalMb = n ? (n * 270 / 1024) : 0;
+          var totalText = totalMb >= 1 ? "約" + totalMb.toFixed(1) + "MB" : "約" + Math.round(n * 270) + "KB";
+          var head = n ? "<li><strong>" + n + "枚選択中（送信量 " + totalText + "目安）：反映目安 " + eta + "</strong></li>" + (n >= 20 ? "<li>枚数が多いので<strong>Wi-Fi推奨</strong>です</li>" : "") : "<li>スクショを選ぶと<strong>反映目安時間と送信量</strong>が出ます</li>";
           return "<ul class=\"up-list\">" + head
             + "<li>送信後は<strong>自動反映</strong>（連絡不要）</li>"
             + "<li>目安を過ぎたら右下の<strong>↻更新ボタン</strong>を押してください</li>"
