@@ -6554,6 +6554,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           function applyOwnHold(e) {
             var h = ownHold[e];
             if (!h) return;
+            if (h.key !== attKey(e)) { ownHold[e] = null; return; } /* 0時を跨いだ昨日の回答を今日へ持ち込まない */
             if (Date.now() > h.until) { ownHold[e] = null; return; }
             if (normState(statesByEv[e][h.name] || "未回答") === h.state && placeOf(h.name, e) === h.place) { ownHold[e] = null; return; }
             statesByEv[e][h.name] = h.state; placementsByEv[e][h.name] = h.place;
@@ -6561,12 +6562,14 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           function loadOne(e) {
             /* コールバック名に日本語（野望/統一）を入れるとGoogle側が400を返し読み込めない。ASCIIのみにする */
             var seq = ++loadSeqByEv[e];
+            var reqKey = attKey(e);
             var cb = "attCb" + (++attCbSeq) + "_" + new Date().getTime();
             var done = false;
             window[cb] = function (data) {
               done = true; delete window[cb];
               if (seq !== loadSeqByEv[e]) return; /* 後から出した取得より古い応答は捨てる */
-              if (data && data.ok === true && data.key === attKey(e)) {
+              if (reqKey !== attKey(e)) { loadOne(e); return; } /* 0時を跨いだ昨日の応答は捨て、今日分を取り直す */
+              if (data && data.ok === true && data.key === reqKey) {
                 sharedByEv[e] = true;
                 statesByEv[e] = data.states || {}; placementsByEv[e] = data.placements || {};
                 applyOwnHold(e);
@@ -6583,9 +6586,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               render();
             };
             var sc = document.createElement("script");
-            sc.src = FIN_GAS_URL + "?type=attendance&key=" + encodeURIComponent(attKey(e)) + "&callback=" + cb;
+            sc.src = FIN_GAS_URL + "?type=attendance&key=" + encodeURIComponent(reqKey) + "&callback=" + cb;
             sc.onerror = function () {
               if (done || seq !== loadSeqByEv[e]) return; delete window[cb];
+              if (reqKey !== attKey(e)) { loadOne(e); return; }
               sharedByEv[e] = false;
               if (e === ev) statusEl.textContent = "一覧を読み込めませんでした。回答の選択はできます。電波の良いところで「最新に更新」を押してください。";
               render();
@@ -6632,7 +6636,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               if (!myName) { render(); return; }
               var next = stateSels[k].value, place = placeSels[k].value;
               statesByEv[k][myName] = next; placementsByEv[k][myName] = place;
-              ownHold[k] = { name: myName, state: next, place: place, until: Date.now() + 60000 };
+              ownHold[k] = { name: myName, state: next, place: place, key: attKey(k), until: Date.now() + 60000 };
               render();
               post({ token: FIN_TOKEN, type: "attendance", key: attKey(k), name: myName, state: next, placement: place },
                 k + "：" + myName + "さんを「" + next + "／" + place + "」にしました。");
@@ -6644,9 +6648,23 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             b.addEventListener("click", function () { ev = b.getAttribute("data-att-ev"); render(); load(); });
           });
           document.getElementById("attRefresh").addEventListener("click", load);
+          var lastDateKey = targetDateKey();
+          function checkDateRollover() {
+            var dk = targetDateKey();
+            if (dk === lastDateKey) return;
+            lastDateKey = dk;
+            statesByEv = { "野望": {}, "統一": {} };
+            placementsByEv = { "野望": {}, "統一": {} };
+            sharedByEv = { "野望": false, "統一": false };
+            ownHold = { "野望": null, "統一": null };
+            render();
+            load();
+          }
           render();
           load();
-          setInterval(function () { if (!document.hidden) load(); }, 30000);
+          setInterval(function () { checkDateRollover(); if (!document.hidden) load(); }, 30000);
+          document.addEventListener("visibilitychange", function () { if (!document.hidden) { checkDateRollover(); load(); } });
+          window.addEventListener("pageshow", function () { checkDateRollover(); load(); });
         })();
 
         /* ---------- アコーディオン（ガチャ天井／ワニナシ金融／潮汐） ---------- */
@@ -12030,7 +12048,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
   function saveState() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
   }
+  /* 出欠確認は日付キーで毎日リセットされるため、汎用の選択復元対象にしない。
+     復元でchangeを流すと、昨日の回答を今日の日付キーで再送信してしまう（2026-12-31）。
+     自分の名前は att-my-name で別途保持している */
+  var FORM_EXCLUDE = { attMyName: 1, attStateYabou: 1, attPlaceYabou: 1, attStateTouitsu: 1, attPlaceTouitsu: 1 };
+  Object.keys(FORM_EXCLUDE).forEach(function (id) { delete state.forms[id]; });
+  saveState();
   function isForm(el) {
+    if (el && FORM_EXCLUDE[el.id]) return false;
     return el && el.id && (el.tagName === "SELECT" || el.tagName === "TEXTAREA" ||
       (el.tagName === "INPUT" && el.type !== "file" && el.type !== "button" && el.type !== "submit"));
   }
