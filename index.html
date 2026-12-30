@@ -1681,7 +1681,7 @@
         </div>
         <div class="card scout-intro">
           <div class="scout-upload-block">
-            <div class="scout-upload-head"><span>データアップ</span><button class="btn-sub btn-tips" id="scoutTipsBtn" type="button" aria-label="説明（Tips）を開く">ⓘ Tips</button></div>
+            <div class="scout-upload-head"><span>データアップ</span><button class="diag-info-btn" id="scoutTipsBtn" type="button" aria-label="説明を見る">ⓘ</button></div>
             <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadEnemyBtn" data-up-mode="enemy" type="button">🔭 敵データ</button><button class="btn-sub" id="scoutUploadGuildBtn" data-up-mode="guild" type="button">🏠 自ギルド一括</button><button class="btn-sub" id="scoutUploadSelfBtn" data-up-mode="self" type="button">🙋 自データ</button></p>
           </div>
           <div id="scoutGuilds" style="min-height:180px"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
@@ -2116,7 +2116,7 @@
         <div class="sec-head">
           <h2 id="chie-h">NOIRママのちえ袋</h2>
           <div class="rule"></div>
-          <span class="note">知恵の小袋</span>
+          <span class="note">知恵の小袋<button type="button" class="diag-info-btn" data-diag-info="chie-info" aria-label="ちえ袋の説明を見る">ⓘ</button></span>
         </div>
         <div class="card chie-card">
           <div class="chie-tabs">
@@ -2187,7 +2187,7 @@
             </div>
           </div>
         </div>
-        <div id="growthList"><div class="card finance-rank"><div class="growth-rank-head"><h3>伸び率ランキング</h3><button class="btn-sub btn-tips" id="growthTipsBtn" type="button" aria-label="成長記録の説明（Tips）を開く">ⓘ Tips</button></div><p class="finance-desc">読み込み中…</p></div></div>
+        <div id="growthList"><div class="card finance-rank"><div class="growth-rank-head"><h3>伸び率ランキング</h3><button class="diag-info-btn" id="growthTipsBtn" type="button" aria-label="成長記録の説明を見る">ⓘ</button></div><p class="finance-desc">読み込み中…</p></div></div>
       </section>
 
       <!-- 名簿 -->
@@ -5193,6 +5193,14 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             + '" aria-label="理由を見る">ⓘ</button>';
         }
         /* ワニナシ金融の説明は常時表示カウントダウン横のⓘポップアップへ（平井さん 2026-12-29） */
+        diagInfoStore["chie-info"] = {
+          title: "NOIRママのちえ袋",
+          html: '<ul style="margin:0;padding-left:1.2em">'
+            + '<li>基本的には<strong>NOIRママの知恵</strong>を集めた場所です</li>'
+            + '<li>タイトル末尾に<strong>（by ○○）</strong>とある記事は、その人の検証・寄稿です</li>'
+            + '<li>記事タイトルをタップすると開きます</li></ul>',
+          note: ""
+        };
         diagInfoStore["finance-info"] = {
           title: "ワニナシ金融",
           html: '<ul style="margin:0;padding-left:1.2em">'
@@ -6220,7 +6228,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             return Object.keys(byDate[k]).length >= roster.length * 0.9;
           }).sort();
           if (!qualDates.length) {
-            growthEl.innerHTML = "<div class=\"card finance-rank\"><div class=\"growth-rank-head\"><h3>伸び率ランキング</h3><button class=\"btn-sub btn-tips\" id=\"growthTipsBtn\" type=\"button\" aria-label=\"成長記録の説明（Tips）を開く\">ⓘ Tips</button></div><p class=\"finance-desc\">まだ集計できる記録がありません。メンバーの9割以上の投稿が同日にあった日に更新されます。</p></div>";
+            growthEl.innerHTML = "<div class=\"card finance-rank\"><div class=\"growth-rank-head\"><h3>伸び率ランキング</h3><button class=\"diag-info-btn\" id=\"growthTipsBtn\" type=\"button\" aria-label=\"成長記録の説明を見る\">ⓘ</button></div><p class=\"finance-desc\">まだ集計できる記録がありません。メンバーの9割以上の投稿が同日にあった日に更新されます。</p></div>";
             return;
           }
           var latestKey = qualDates[qualDates.length - 1];
@@ -6285,7 +6293,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             }
             return "<tr><td>" + rank + "</td><td class=\"name\" title=\"" + escHtml(m.name) + "\">" + escHtml(memberShortName(m.name)) + "</td><td class=\"gain\">" + fmtNum(m.power) + "</td><td class=\"delta\">" + delta + move + "</td></tr>";
           }).join("");
-          growthEl.innerHTML = "<div class=\"card finance-rank\"><div class=\"growth-rank-head\"><h3>伸び率ランキング</h3><button class=\"btn-sub btn-tips\" id=\"growthTipsBtn\" type=\"button\" aria-label=\"成長記録の説明（Tips）を開く\">ⓘ Tips</button></div>" +
+          growthEl.innerHTML = "<div class=\"card finance-rank\"><div class=\"growth-rank-head\"><h3>伸び率ランキング</h3><button class=\"diag-info-btn\" id=\"growthTipsBtn\" type=\"button\" aria-label=\"成長記録の説明を見る\">ⓘ</button></div>" +
             "<p class=\"growth-dates\">今回 <b>" + fmtKey(latestKey) + "</b>／前回 " + (prevKey ? fmtKey(prevKey) : "なし（初回集計）") + "</p>" +
             "<div class=\"growth-toggle\" role=\"group\" aria-label=\"ランキング並び替え切替\"><button type=\"button\" data-growth-mode=\"amount\" class=\"" + (growthMode === "amount" ? "sel" : "") + "\" aria-pressed=\"" + (growthMode === "amount") + "\">上昇額順</button><button type=\"button\" data-growth-mode=\"rate\" class=\"" + (growthMode === "rate" ? "sel" : "") + "\" aria-pressed=\"" + (growthMode === "rate") + "\">上昇率順</button></div>" +
             "<table class=\"rank-table growth-table\"><tr><th>順位</th><th class=\"name\">名前</th><th class=\"gain\">部隊合計</th><th class=\"delta\">" + (growthMode === "rate" ? "前回比（%）" : "前回比") + "</th></tr>" + trs + "</table></div>";
