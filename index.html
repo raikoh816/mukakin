@@ -999,6 +999,11 @@
       .att-form label { display:grid; gap:4px; font-weight:900; font-size:.88rem; }
       .att-form select { padding:11px; border-radius:10px; border:1.5px solid #c8ab63; background:rgba(0,0,0,.35); color:#f3e9d2; font-family:inherit; font-size:1rem; }
       .att-form select:disabled { opacity:.55; }
+      .att-event { display:grid; gap:4px; font-weight:900; font-size:.88rem; }
+      .att-pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+      .att-pair label { font-size:.78rem; color:var(--ink-soft); }
+      .att-pair select { width:100%; box-sizing:border-box; min-width:0; padding:11px 6px; font-size:.92rem; }
+      .att-place-counts { font-weight:700; margin:-6px 0 12px; font-size:.88rem; color:var(--ink-soft); }
       .att-tag { cursor:default; text-align:center; }
       .att-names-acc .sub-acc-body { margin-top:8px; }
       .att-groups { display:grid; gap:10px; }
@@ -2149,13 +2154,14 @@
         </div>
         <div class="card att-card">
           <p class="att-date" id="attDate"></p>
-          <div class="att-form"><label>自分の名前<select id="attMyName"></select></label><label>野望 21:00〜21:45<select id="attStateYabou"></select></label><label>統一 22:00〜22:45<select id="attStateTouitsu"></select></label></div>
+          <div class="att-form"><label>自分の名前<select id="attMyName"></select></label><div class="att-event"><span>野望 21:00〜21:45</span><div class="att-pair"><label>参加<select id="attStateYabou" aria-label="野望の参加状態"></select></label><label>部隊配置<select id="attPlaceYabou" aria-label="野望の部隊配置"></select></label></div></div><div class="att-event"><span>統一 22:00〜22:45</span><div class="att-pair"><label>参加<select id="attStateTouitsu" aria-label="統一の参加状態"></select></label><label>部隊配置<select id="attPlaceTouitsu" aria-label="統一の部隊配置"></select></label></div></div></div>
           <div class="att-toggle" id="attToggle">
             <button type="button" data-att-ev="野望">野望 21:00〜21:45</button>
             <button type="button" data-att-ev="統一">統一 22:00〜22:45</button>
           </div>
           <p class="att-status" id="attStatus">読み込み中…</p>
           <p class="att-counts" id="attCounts"></p>
+          <p class="att-place-counts" id="attPlaceCounts"></p>
           <div class="sub-acc closed att-names-acc" data-acc-key="attendance-names">
             <button type="button" class="sub-acc-head" aria-expanded="false">
               <span class="record-acc-title">回答別の名前を見る</span>
@@ -6325,7 +6331,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           diagInfoStore["att-info"] = {
             title: "野望・統一 出欠確認",
             html: '<ul style="margin:0;padding-left:1.2em">'
-              + '<li><strong>自分の名前</strong>を選んで、野望・統一それぞれの出欠を選んでください</li>'
+              + '<li><strong>自分の名前</strong>を選んで、野望・統一それぞれの<strong>参加</strong>と<strong>部隊配置</strong>（配置してない／一部配置／配置済み）を選んでください</li>'
               + '<li>結果は<strong>全員の画面に共有</strong>されます</li>'
               + '<li><strong>毎日0時に未回答へリセット</strong>されます</li>'
               + '<li>名札一覧は<strong>表示のみ</strong>です</li>'
@@ -6340,11 +6346,18 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           var copyRow = document.getElementById("attCopyRow");
           var nameSel = document.getElementById("attMyName");
           var stateSels = { "野望": document.getElementById("attStateYabou"), "統一": document.getElementById("attStateTouitsu") };
+          var placeSels = { "野望": document.getElementById("attPlaceYabou"), "統一": document.getElementById("attPlaceTouitsu") };
+          var placeCountsEl = document.getElementById("attPlaceCounts");
           var rosterAll = ["湖柳"].concat(members);
           var ev = "野望";
           var statesByEv = { "野望": {}, "統一": {} };
+          var placementsByEv = { "野望": {}, "統一": {} };
           var sharedByEv = { "野望": false, "統一": false };
-          var OPTIONS = ["未回答", "参加", "ちょこちょこ参加", "遅れて参加", "参加できるか分からない", "不参加・事前配置済み", "不参加・未配置"];
+          var OPTIONS = ["未回答", "参加", "ちょこちょこ参加", "遅れて参加", "参加読めない", "不参加"];
+          var PLACE_OPTIONS = ["配置してない", "一部配置", "配置済み"];
+          /* 旧形式（2026-12-30改修前）の保存値を新形式へ寄せる */
+          function normState(st) { if (st === "参加できるか分からない") return "参加読めない"; if (st === "不参加・事前配置済み" || st === "不参加・未配置") return "不参加"; return OPTIONS.indexOf(st) >= 0 ? st : "未回答"; }
+          function normPlace(st, pl) { if (PLACE_OPTIONS.indexOf(pl) >= 0) return pl; if (st === "不参加・事前配置済み") return "配置済み"; return "配置してない"; }
           var myName = "";
           try { myName = localStorage.getItem("att-my-name") || ""; } catch (e) {}
           if (rosterAll.indexOf(myName) < 0) myName = "";
@@ -6353,10 +6366,12 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           }).join("");
           Object.keys(stateSels).forEach(function (k) {
             stateSels[k].innerHTML = OPTIONS.map(function (o) { return '<option value="' + o + '">' + o + "</option>"; }).join("");
+            placeSels[k].innerHTML = PLACE_OPTIONS.map(function (o) { return '<option value="' + o + '">' + o + "</option>"; }).join("");
           });
           function targetDateKey() { return dateKey(jstNow()); }
           function attKey(e) { return (e || ev) + "-" + targetDateKey(); }
-          function stateOf(n, e) { return (statesByEv[e || ev] || {})[n] || "未回答"; }
+          function stateOf(n, e) { return normState((statesByEv[e || ev] || {})[n] || "未回答"); }
+          function placeOf(n, e) { return normPlace((statesByEv[e || ev] || {})[n], (placementsByEv[e || ev] || {})[n]); }
           function renderDate() {
             if (!dateEl) return;
             var d = jstNow();
@@ -6370,25 +6385,29 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             Object.keys(stateSels).forEach(function (k) {
               stateSels[k].value = myName ? stateOf(myName, k) : "未回答";
               stateSels[k].disabled = !myName;
+              placeSels[k].value = myName ? placeOf(myName, k) : "配置してない";
+              placeSels[k].disabled = !myName;
             });
-            var cnt = { "参加": 0, "遅れて参加": 0, "ちょこちょこ参加": 0, "参加できるか分からない": 0, "不参加・事前配置済み": 0, "不参加・未配置": 0 };
+            var cnt = { "参加": 0, "遅れて参加": 0, "ちょこちょこ参加": 0, "参加読めない": 0, "不参加": 0 };
+            var pcnt = { "配置済み": 0, "一部配置": 0, "配置してない": 0 }; rosterAll.forEach(function (n) { pcnt[placeOf(n)]++; });
             rosterAll.forEach(function (n) { var st = stateOf(n); if (cnt.hasOwnProperty(st)) cnt[st]++; });
             grid.innerHTML = "";
-            [["参加","is-ok"],["遅れて参加","is-late"],["ちょこちょこ参加","is-sometimes"],["参加できるか分からない","is-maybe"],["不参加・事前配置済み","is-ng-ok"],["不参加・未配置","is-ng"],["未回答","is-none"]].forEach(function (g) {
+            [["参加","is-ok"],["遅れて参加","is-late"],["ちょこちょこ参加","is-sometimes"],["参加読めない","is-maybe"],["不参加","is-ng"],["未回答","is-none"]].forEach(function (g) {
               var names = rosterAll.filter(function (n) { return stateOf(n) === g[0]; });
               var box = document.createElement("div");
               box.className = "att-group " + g[1];
-              box.innerHTML = "<h3>" + g[0] + "（" + names.length + "名）</h3><p>" + (names.length ? names.map(function (n) { return escHtml(memberShortName(n)); }).join("・") : "―") + "</p>";
+              box.innerHTML = "<h3>" + g[0] + "（" + names.length + "名）</h3><p>" + (names.length ? names.map(function (n) { return escHtml(memberShortName(n)) + "（" + placeOf(n) + "）"; }).join("・") : "―") + "</p>";
               grid.appendChild(box);
             });
-            var answered = cnt["参加"] + cnt["遅れて参加"] + cnt["ちょこちょこ参加"] + cnt["参加できるか分からない"] + cnt["不参加・事前配置済み"] + cnt["不参加・未配置"];
-            countsEl.innerHTML = '<span class="ok">参加 ' + cnt["参加"] + '名</span>／<span class="late">遅れて参加 ' + cnt["遅れて参加"] + '名</span>／<span class="sometimes">ちょこちょこ参加 ' + cnt["ちょこちょこ参加"] + '名</span>／<span class="maybe">参加できるか分からない ' + cnt["参加できるか分からない"] + '名</span>／<span class="ngok">不参加・事前配置済み ' + cnt["不参加・事前配置済み"] + '名</span>／<span class="ng">不参加・未配置 ' + cnt["不参加・未配置"] + '名</span>／未回答 ' + (rosterAll.length - answered) + '名';
+            var answered = cnt["参加"] + cnt["遅れて参加"] + cnt["ちょこちょこ参加"] + cnt["参加読めない"] + cnt["不参加"];
+            countsEl.innerHTML = '<span class="ok">参加 ' + cnt["参加"] + '名</span>／<span class="late">遅れて参加 ' + cnt["遅れて参加"] + '名</span>／<span class="sometimes">ちょこちょこ参加 ' + cnt["ちょこちょこ参加"] + '名</span>／<span class="maybe">参加読めない ' + cnt["参加読めない"] + '名</span>／<span class="ng">不参加 ' + cnt["不参加"] + '名</span>／未回答 ' + (rosterAll.length - answered) + '名';
+            if (placeCountsEl) placeCountsEl.textContent = "部隊配置：配置済み " + pcnt["配置済み"] + "名／一部配置 " + pcnt["一部配置"] + "名／配置してない " + pcnt["配置してない"] + "名";
             renderCopy();
           }
           function copyChunks(e) {
             var dk = targetDateKey();
             var head = "【" + Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + e + " 出欠】";
-            var groups = ["参加", "ちょこちょこ参加", "遅れて参加", "参加できるか分からない", "不参加・事前配置済み", "不参加・未配置"].map(function (st) {
+            var groups = ["参加", "ちょこちょこ参加", "遅れて参加", "参加読めない", "不参加"].map(function (st) {
               var names = rosterAll.filter(function (n) { return stateOf(n, e) === st; });
               return names.length ? "■" + st + "：" + names.map(memberShortName).join("、") : "";
             }).filter(Boolean);
@@ -6515,8 +6534,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             var h = ownHold[e];
             if (!h) return;
             if (Date.now() > h.until) { ownHold[e] = null; return; }
-            if ((statesByEv[e][h.name] || "未回答") === h.state) { ownHold[e] = null; return; }
-            statesByEv[e][h.name] = h.state;
+            if (normState(statesByEv[e][h.name] || "未回答") === h.state && placeOf(h.name, e) === h.place) { ownHold[e] = null; return; }
+            statesByEv[e][h.name] = h.state; placementsByEv[e][h.name] = h.place;
           }
           function loadOne(e) {
             /* コールバック名に日本語（野望/統一）を入れるとGoogle側が400を返し読み込めない。ASCIIのみにする */
@@ -6528,7 +6547,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               if (seq !== loadSeqByEv[e]) return; /* 後から出した取得より古い応答は捨てる */
               if (data && data.ok === true && data.key === attKey(e)) {
                 sharedByEv[e] = true;
-                statesByEv[e] = data.states || {};
+                statesByEv[e] = data.states || {}; placementsByEv[e] = data.placements || {};
                 applyOwnHold(e);
                 if (e === ev) {
                   var dk = targetDateKey();
@@ -6536,7 +6555,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
                     (data.updated ? "<span class=\"att-updated\">※最終更新 " + escHtml(new Date(data.updated).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })) + "</span>" : "");
                 }
               } else {
-                sharedByEv[e] = false; statesByEv[e] = {};
+                sharedByEv[e] = false; statesByEv[e] = {}; placementsByEv[e] = {};
                 applyOwnHold(e);
                 if (e === ev) statusEl.textContent = "準備中です（共有保存の有効化待ち）。";
               }
@@ -6588,15 +6607,17 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             render();
           });
           Object.keys(stateSels).forEach(function (k) {
-            stateSels[k].addEventListener("change", function () {
+            function onAttChange() {
               if (!myName) { render(); return; }
-              var next = stateSels[k].value;
-              statesByEv[k][myName] = next;
-              ownHold[k] = { name: myName, state: next, until: Date.now() + 60000 };
+              var next = stateSels[k].value, place = placeSels[k].value;
+              statesByEv[k][myName] = next; placementsByEv[k][myName] = place;
+              ownHold[k] = { name: myName, state: next, place: place, until: Date.now() + 60000 };
               render();
-              post({ token: FIN_TOKEN, type: "attendance", key: attKey(k), name: myName, state: next },
-                k + "：" + myName + "さんを「" + next + "」にしました。");
-            });
+              post({ token: FIN_TOKEN, type: "attendance", key: attKey(k), name: myName, state: next, placement: place },
+                k + "：" + myName + "さんを「" + next + "／" + place + "」にしました。");
+            }
+            stateSels[k].addEventListener("change", onAttChange);
+            placeSels[k].addEventListener("change", onAttChange);
           });
           document.querySelectorAll("#attToggle button").forEach(function (b) {
             b.addEventListener("click", function () { ev = b.getAttribute("data-att-ev"); render(); load(); });
