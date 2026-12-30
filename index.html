@@ -6270,6 +6270,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               if (diff > 0) move = "<span class=\"rank-move rank-move-up\" title=\"前回 " + prevRank[m.name] + "位\">↑" + diff + "</span>";
               else if (diff < 0) move = "<span class=\"rank-move rank-move-down\" title=\"前回 " + prevRank[m.name] + "位\">↓" + (-diff) + "</span>";
               else move = "<span class=\"rank-move rank-move-same\" title=\"前回 " + prevRank[m.name] + "位\">→0</span>";
+            } else if (m.delta === null) {
+              move = "<span class=\"rank-move\" style=\"opacity:.65\" title=\"初記録（前回比なし）\">-</span>";
             } else {
               move = "<span class=\"rank-move rank-move-first\" title=\"前回順位なし（初登場）\">前初</span>";
             }
