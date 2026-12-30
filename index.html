@@ -1573,9 +1573,9 @@
           <div class="menu-tree">
             <button type="button" data-goto="finance-h">🐊 ワニナシ金融</button>
             <button type="button" data-goto="gacha-h">🎰 ガチャ天井カウンタ</button>
+            <button type="button" data-goto="attendance-h">🙋 野望・統一 出欠確認</button>
             <button type="button" data-goto="chie-h">💡 NOIRママのちえ袋</button>
             <button type="button" data-goto="growth-h">📈 成長記録</button>
-            <button type="button" data-goto="attendance-h">🙋 野望・統一 出欠確認</button>
             <button type="button" data-goto="roster-h">📜 ギルド員名簿</button>
             <button type="button" data-goto="post-h">📮 ネタ・要望ポスト</button>
             <button type="button" data-goto="recruit-h">🚲 ギルメン募集コピペ集</button>
@@ -2075,6 +2075,42 @@
         </div>
       </section>
 
+      <!-- 出欠確認（共有・信用運用。GAS再デプロイで有効化、それまで準備中表示） -->
+      <section aria-labelledby="attendance-h" data-tab-group="other">
+        <div class="sec-head">
+          <h2 id="attendance-h">野望・統一 出欠確認</h2>
+          <div class="rule"></div>
+          <span class="note">全員で共有<button type="button" class="diag-info-btn att-info-btn" data-diag-info="att-info" aria-label="出欠確認の説明を見る">ⓘ</button></span>
+        </div>
+        <div class="card att-card">
+          <p class="att-date" id="attDate"></p>
+          <p class="att-section-label">自分の回答</p>
+          <div class="att-form"><label>自分の名前<select id="attMyName"></select></label><div class="att-event"><span>野望 21:00〜21:45</span><div class="att-pair"><label>参加<select id="attStateYabou" aria-label="野望の参加状態"></select></label><label>部隊配置<select id="attPlaceYabou" aria-label="野望の部隊配置"></select></label></div></div><div class="att-event"><span>統一 22:00〜22:45</span><div class="att-pair"><label>参加<select id="attStateTouitsu" aria-label="統一の参加状態"></select></label><label>部隊配置<select id="attPlaceTouitsu" aria-label="統一の部隊配置"></select></label></div></div></div>
+          <div class="att-divider"><span>みんなの回答・集計</span></div>
+          <div class="att-toggle" id="attToggle" role="group" aria-label="集計表示の切替">
+            <button type="button" data-att-ev="野望">野望の集計</button>
+            <button type="button" data-att-ev="統一">統一の集計</button>
+          </div>
+          <p class="att-status" id="attStatus">読み込み中…</p>
+          <p class="att-counts" id="attCounts"></p>
+          <p class="att-place-counts" id="attPlaceCounts"></p>
+          <div class="sub-acc closed att-names-acc" data-acc-key="attendance-names">
+            <button type="button" class="sub-acc-head" aria-expanded="false">
+              <span class="record-acc-title">回答別の名前を見る</span>
+              <span class="acc-mark">▾ 開く</span>
+            </button>
+            <div class="sub-acc-body">
+              <div class="att-groups" id="attGrid"></div>
+            </div>
+          </div>
+          <div class="att-actions" id="attCopyRow"></div>
+          <div class="att-actions">
+            <button type="button" id="attRefresh">🔄 最新に更新</button>
+          </div>
+          <p class="att-msg" id="attMsg"></p>
+        </div>
+      </section>
+
       <!-- NOIRママのちえ袋 -->
       <section aria-labelledby="chie-h" data-tab-group="other">
         <div class="sec-head">
@@ -2152,42 +2188,6 @@
           </div>
         </div>
         <div id="growthList"><div class="card finance-rank"><div class="growth-rank-head"><h3>伸び率ランキング</h3><button class="btn-sub btn-tips" id="growthTipsBtn" type="button" aria-label="成長記録の説明（Tips）を開く">ⓘ Tips</button></div><p class="finance-desc">読み込み中…</p></div></div>
-      </section>
-
-      <!-- 出欠確認（共有・信用運用。GAS再デプロイで有効化、それまで準備中表示） -->
-      <section aria-labelledby="attendance-h" data-tab-group="other">
-        <div class="sec-head">
-          <h2 id="attendance-h">野望・統一 出欠確認</h2>
-          <div class="rule"></div>
-          <span class="note">全員で共有<button type="button" class="diag-info-btn att-info-btn" data-diag-info="att-info" aria-label="出欠確認の説明を見る">ⓘ</button></span>
-        </div>
-        <div class="card att-card">
-          <p class="att-date" id="attDate"></p>
-          <p class="att-section-label">自分の回答</p>
-          <div class="att-form"><label>自分の名前<select id="attMyName"></select></label><div class="att-event"><span>野望 21:00〜21:45</span><div class="att-pair"><label>参加<select id="attStateYabou" aria-label="野望の参加状態"></select></label><label>部隊配置<select id="attPlaceYabou" aria-label="野望の部隊配置"></select></label></div></div><div class="att-event"><span>統一 22:00〜22:45</span><div class="att-pair"><label>参加<select id="attStateTouitsu" aria-label="統一の参加状態"></select></label><label>部隊配置<select id="attPlaceTouitsu" aria-label="統一の部隊配置"></select></label></div></div></div>
-          <div class="att-divider"><span>みんなの回答・集計</span></div>
-          <div class="att-toggle" id="attToggle" role="group" aria-label="集計表示の切替">
-            <button type="button" data-att-ev="野望">野望の集計</button>
-            <button type="button" data-att-ev="統一">統一の集計</button>
-          </div>
-          <p class="att-status" id="attStatus">読み込み中…</p>
-          <p class="att-counts" id="attCounts"></p>
-          <p class="att-place-counts" id="attPlaceCounts"></p>
-          <div class="sub-acc closed att-names-acc" data-acc-key="attendance-names">
-            <button type="button" class="sub-acc-head" aria-expanded="false">
-              <span class="record-acc-title">回答別の名前を見る</span>
-              <span class="acc-mark">▾ 開く</span>
-            </button>
-            <div class="sub-acc-body">
-              <div class="att-groups" id="attGrid"></div>
-            </div>
-          </div>
-          <div class="att-actions" id="attCopyRow"></div>
-          <div class="att-actions">
-            <button type="button" id="attRefresh">🔄 最新に更新</button>
-          </div>
-          <p class="att-msg" id="attMsg"></p>
-        </div>
       </section>
 
       <!-- 名簿 -->
