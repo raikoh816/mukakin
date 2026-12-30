@@ -6352,7 +6352,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           diagInfoStore["att-info"] = {
             title: "野望・統一 出欠確認",
             html: '<ul style="margin:0;padding-left:1.2em">'
-              + '<li><strong>自分の名前</strong>を選んで、野望・統一それぞれの<strong>参加</strong>と<strong>部隊配置</strong>（配置してない／一部配置／配置済み）を選んでください</li>'
+              + '<li><strong>自分の名前</strong>を選んで、野望・統一それぞれの<strong>参加</strong>と<strong>部隊配置</strong>（未回答／配置してない／一部配置／配置済み）を選んでください</li>'
               + '<li>結果は<strong>全員の画面に共有</strong>されます</li>'
               + '<li><strong>毎日0時に未回答へリセット</strong>されます</li>'
               + '<li>名札一覧は<strong>表示のみ</strong>です</li>'
@@ -6375,10 +6375,10 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           var placementsByEv = { "野望": {}, "統一": {} };
           var sharedByEv = { "野望": false, "統一": false };
           var OPTIONS = ["未回答", "参加", "ちょこちょこ参加", "遅れて参加", "参加読めない", "不参加"];
-          var PLACE_OPTIONS = ["配置してない", "一部配置", "配置済み"];
+          var PLACE_OPTIONS = ["未回答", "配置してない", "一部配置", "配置済み"];
           /* 旧形式（2026-12-30改修前）の保存値を新形式へ寄せる */
           function normState(st) { if (st === "参加できるか分からない") return "参加読めない"; if (st === "不参加・事前配置済み" || st === "不参加・未配置") return "不参加"; return OPTIONS.indexOf(st) >= 0 ? st : "未回答"; }
-          function normPlace(st, pl) { if (PLACE_OPTIONS.indexOf(pl) >= 0) return pl; if (st === "不参加・事前配置済み") return "配置済み"; return "配置してない"; }
+          function normPlace(st, pl) { if (PLACE_OPTIONS.indexOf(pl) >= 0) return pl; if (st === "不参加・事前配置済み") return "配置済み"; return "未回答"; }
           var myName = "";
           try { myName = localStorage.getItem("att-my-name") || ""; } catch (e) {}
           if (rosterAll.indexOf(myName) < 0) myName = "";
@@ -6406,23 +6406,23 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             Object.keys(stateSels).forEach(function (k) {
               stateSels[k].value = myName ? stateOf(myName, k) : "未回答";
               stateSels[k].disabled = !myName;
-              placeSels[k].value = myName ? placeOf(myName, k) : "配置してない";
+              placeSels[k].value = myName ? placeOf(myName, k) : "未回答";
               placeSels[k].disabled = !myName;
             });
             var cnt = { "参加": 0, "遅れて参加": 0, "ちょこちょこ参加": 0, "参加読めない": 0, "不参加": 0 };
-            var pcnt = { "配置済み": 0, "一部配置": 0, "配置してない": 0 }; rosterAll.forEach(function (n) { pcnt[placeOf(n)]++; });
+            var pcnt = { "配置済み": 0, "一部配置": 0, "配置してない": 0, "未回答": 0 }; rosterAll.forEach(function (n) { pcnt[placeOf(n)]++; });
             rosterAll.forEach(function (n) { var st = stateOf(n); if (cnt.hasOwnProperty(st)) cnt[st]++; });
             grid.innerHTML = "";
             [["参加","is-ok"],["遅れて参加","is-late"],["ちょこちょこ参加","is-sometimes"],["参加読めない","is-maybe"],["不参加","is-ng"],["未回答","is-none"]].forEach(function (g) {
               var names = rosterAll.filter(function (n) { return stateOf(n) === g[0]; });
               var box = document.createElement("div");
               box.className = "att-group " + g[1];
-              box.innerHTML = "<h3>" + g[0] + "（" + names.length + "名）</h3><p>" + (names.length ? names.map(function (n) { return escHtml(memberShortName(n)) + "（" + placeOf(n) + "）"; }).join("・") : "―") + "</p>";
+              box.innerHTML = "<h3>" + g[0] + "（" + names.length + "名）</h3><p>" + (names.length ? names.map(function (n) { var pl = placeOf(n); return escHtml(memberShortName(n)) + (pl === "未回答" ? "" : "（" + pl + "）"); }).join("・") : "―") + "</p>";
               grid.appendChild(box);
             });
             var answered = cnt["参加"] + cnt["遅れて参加"] + cnt["ちょこちょこ参加"] + cnt["参加読めない"] + cnt["不参加"];
             countsEl.innerHTML = '<span class="ok">参加 ' + cnt["参加"] + '名</span>／<span class="late">遅れて参加 ' + cnt["遅れて参加"] + '名</span>／<span class="sometimes">ちょこちょこ参加 ' + cnt["ちょこちょこ参加"] + '名</span>／<span class="maybe">参加読めない ' + cnt["参加読めない"] + '名</span>／<span class="ng">不参加 ' + cnt["不参加"] + '名</span>／未回答 ' + (rosterAll.length - answered) + '名';
-            if (placeCountsEl) placeCountsEl.textContent = "部隊配置：配置済み " + pcnt["配置済み"] + "名／一部配置 " + pcnt["一部配置"] + "名／配置してない " + pcnt["配置してない"] + "名";
+            if (placeCountsEl) placeCountsEl.textContent = "部隊配置：配置済み " + pcnt["配置済み"] + "名／一部配置 " + pcnt["一部配置"] + "名／配置してない " + pcnt["配置してない"] + "名／未回答 " + pcnt["未回答"] + "名";
             renderCopy();
           }
           function copyChunks(e) {
@@ -6638,7 +6638,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               statesByEv[k][myName] = next; placementsByEv[k][myName] = place;
               ownHold[k] = { name: myName, state: next, place: place, key: attKey(k), until: Date.now() + 60000 };
               render();
-              post({ token: FIN_TOKEN, type: "attendance", key: attKey(k), name: myName, state: next, placement: place },
+              post({ token: FIN_TOKEN, type: "attendance", key: attKey(k), name: myName, state: next, placement: place === "未回答" ? "" : place },
                 k + "：" + myName + "さんを「" + next + "／" + place + "」にしました。");
             }
             stateSels[k].addEventListener("change", onAttChange);
