@@ -929,10 +929,11 @@
       .rank-table.growth-table th, .rank-table.growth-table td { padding: 7px 4px; white-space: nowrap; }
       .rank-table.growth-table td.name, .rank-table.growth-table th.name { white-space: nowrap; }
       .rank-table.growth-table td.gain, .rank-table.growth-table th.gain { color: #f0b84a; }
-      .rank-move { display: inline-block; min-width: 2.2em; margin-left: 6px; text-align: center; font-size: .95rem; font-weight: 900; }
+      .rank-move { display: inline-block; min-width: 2.2em; margin-left: 6px; text-align: right; font-size: .95rem; font-weight: 900; }
       .rank-move-up { color: #e91e63; }
       .rank-move-down { color: #2f6fd0; }
       .rank-move-same { color: #2eaa4f; }
+      .rank-move-first { color: #f0b84a; }
 
       /* ---------- 投稿ポスト ---------- */
       .post-card { padding: 24px 18px 26px; text-align: center; }
@@ -6269,6 +6270,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               if (diff > 0) move = "<span class=\"rank-move rank-move-up\" title=\"前回 " + prevRank[m.name] + "位\">↑" + diff + "</span>";
               else if (diff < 0) move = "<span class=\"rank-move rank-move-down\" title=\"前回 " + prevRank[m.name] + "位\">↓" + (-diff) + "</span>";
               else move = "<span class=\"rank-move rank-move-same\" title=\"前回 " + prevRank[m.name] + "位\">→0</span>";
+            } else {
+              move = "<span class=\"rank-move rank-move-first\" title=\"初登場\">初</span>";
             }
             return "<tr><td>" + rank + "</td><td class=\"name\" title=\"" + escHtml(m.name) + "\">" + escHtml(memberShortName(m.name)) + "</td><td class=\"gain\">" + fmtNum(m.power) + "</td><td class=\"delta\">" + delta + move + "</td></tr>";
           }).join("");
