@@ -1044,6 +1044,13 @@
         background:rgba(255,253,246,.96); color:#3a2c14; box-shadow:0 8px 24px rgba(20,12,4,.35);
         font-size:.86rem; font-weight:900; line-height:1.45; text-align:center; pointer-events:none; }
       .att-copy-popover.open { display:block; }
+      /* 出欠未回答の人向け常時ボタン（0:00〜21:00のみ、平井さん 2026-12-31） */
+      .att-nag-btn { position:fixed; top:12px; left:12px; z-index:1000; display:none;
+        max-width:calc(100vw - 84px); padding:0 16px; height:48px; border-radius:999px;
+        border:2px solid var(--gold); background:linear-gradient(180deg,#c0452f,#9c2b1a);
+        color:#fff; font-family:inherit; font-weight:900; font-size:.92rem; cursor:pointer;
+        box-shadow:0 4px 14px rgba(0,0,0,.4); white-space:nowrap; }
+      .att-nag-btn.show { display:block; }
       .att-copy-popover .att-copy-pop-sub { color:#7a5c2e; font-weight:700; font-size:.8rem; }
 
       /* ---------- 名簿 ---------- */
@@ -1536,6 +1543,7 @@
     <div class="wrap">
 
       <!-- 固定メニュー -->
+      <button class="att-nag-btn js-top-attendance" id="attNagBtn" type="button">🙋 野望・統一出欠 未回答</button>
       <button class="menu-btn" id="menuBtn" type="button" aria-label="メニューを開く" aria-expanded="false">≡</button>
       <nav class="menu-panel" id="menuPanel" aria-label="ページメニュー">
         <button type="button" data-goto="top">🏠 トップ</button>
@@ -6401,6 +6409,21 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             stateSels[k].innerHTML = OPTIONS.map(function (o) { return '<option value="' + o + '">' + o + "</option>"; }).join("");
             placeSels[k].innerHTML = PLACE_OPTIONS.map(function (o) { return '<option value="' + o + '">' + o + "</option>"; }).join("");
           });
+          /* 自分の回答を端末にも記録する。GAS再デプロイ前は部隊配置「未回答」（空送信）が
+             「配置してない」と返ってくるため、自分の分はこの記録で未回答表示に戻す。
+             明示的に「配置してない」を選んだ場合はそのまま表示される（平井さん 2026-12-31） */
+          function ownLocalKey(e) { return "att-own-" + attKey(e); }
+          function saveOwnLocal(e, state, place) {
+            try { localStorage.setItem(ownLocalKey(e), JSON.stringify({ name: myName, state: state, place: place })); } catch (err) {}
+          }
+          function applyOwnLocal(e) {
+            if (!myName) return;
+            var rec = null;
+            try { rec = JSON.parse(localStorage.getItem(ownLocalKey(e)) || "null"); } catch (err) {}
+            if (!rec || rec.name !== myName || rec.place !== "未回答") return;
+            if (normState((statesByEv[e] || {})[myName] || "未回答") !== rec.state) return;
+            if ((placementsByEv[e] || {})[myName] === "配置してない") placementsByEv[e][myName] = "未回答";
+          }
           function targetDateKey() { return dateKey(jstNow()); }
           function attKey(e) { return (e || ev) + "-" + targetDateKey(); }
           function stateOf(n, e) { return normState((statesByEv[e || ev] || {})[n] || "未回答"); }
@@ -6436,6 +6459,18 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             countsEl.innerHTML = '<span class="ok">参加 ' + cnt["参加"] + '名</span>／<span class="late">遅れて参加 ' + cnt["遅れて参加"] + '名</span>／<span class="sometimes">ちょこちょこ参加 ' + cnt["ちょこちょこ参加"] + '名</span>／<span class="maybe">参加読めない ' + cnt["参加読めない"] + '名</span>／<span class="ng">不参加 ' + cnt["不参加"] + '名</span>／未回答 ' + (rosterAll.length - answered) + '名';
             if (placeCountsEl) placeCountsEl.textContent = "部隊配置：配置済み " + pcnt["配置済み"] + "名／一部配置 " + pcnt["一部配置"] + "名／配置してない " + pcnt["配置してない"] + "名／未回答 " + pcnt["未回答"] + "名";
             renderCopy();
+            updateNag();
+          }
+          /* 出欠未回答の人向け常時ボタン：名前選択済みで野望／統一どちらか未回答なら
+             0:00〜21:00の間だけ画面上部に表示。両方回答済み・21:00〜23:59は消す。
+             一覧取得前は誤表示を避けるため出さない（平井さん 2026-12-31） */
+          var nagBtn = document.getElementById("attNagBtn");
+          function updateNag() {
+            if (!nagBtn) return;
+            var hour = jstNow().getUTCHours();
+            var show = !!myName && hour < 21 && sharedByEv["野望"] && sharedByEv["統一"]
+              && (stateOf(myName, "野望") === "未回答" || stateOf(myName, "統一") === "未回答");
+            nagBtn.classList.toggle("show", show);
           }
           function copyChunks(e) {
             var dk = targetDateKey();
@@ -6584,7 +6619,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               if (data && data.ok === true && data.key === reqKey) {
                 sharedByEv[e] = true;
                 statesByEv[e] = data.states || {}; placementsByEv[e] = data.placements || {};
-                applyOwnHold(e);
+                applyOwnHold(e); applyOwnLocal(e);
                 if (e === ev) {
                   var dk = targetDateKey();
                   statusEl.innerHTML = escHtml(Number(dk.slice(5, 7)) + "/" + Number(dk.slice(8, 10)) + " " + ev + "分・全員で共有中（毎日0時にリセット）") +
@@ -6592,7 +6627,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
                 }
               } else {
                 sharedByEv[e] = false; statesByEv[e] = {}; placementsByEv[e] = {};
-                applyOwnHold(e);
+                applyOwnHold(e); applyOwnLocal(e);
                 if (e === ev) statusEl.textContent = "準備中です（共有保存の有効化待ち）。";
               }
               render();
@@ -6649,6 +6684,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               var next = stateSels[k].value, place = placeSels[k].value;
               statesByEv[k][myName] = next; placementsByEv[k][myName] = place;
               ownHold[k] = { name: myName, state: next, place: place, key: attKey(k), until: Date.now() + 60000 };
+              saveOwnLocal(k, next, place);
               render();
               post({ token: FIN_TOKEN, type: "attendance", key: attKey(k), name: myName, state: next, placement: place === "未回答" ? "" : place },
                 k + "：" + myName + "さんを「" + next + "／" + place + "」にしました。");
@@ -6674,7 +6710,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           }
           render();
           load();
-          setInterval(function () { checkDateRollover(); if (!document.hidden) load(); }, 30000);
+          setInterval(function () { checkDateRollover(); updateNag(); if (!document.hidden) load(); }, 30000);
           document.addEventListener("visibilitychange", function () { if (!document.hidden) { checkDateRollover(); load(); } });
           window.addEventListener("pageshow", function () { checkDateRollover(); load(); });
         })();
