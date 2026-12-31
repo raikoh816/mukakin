@@ -10347,10 +10347,11 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               owned.forEach(function (cand) {
                 if (used[cand.card || cand.name] || reserved[cand.card || cand.name]) return;
                 /* 低戦力部隊の状態異常枠で、メイン級の高戦力カードを先取りしない。
-                   守りで自爆役の優先度を下げると、後ろの部隊がSSRの付与役を
-                   抱え込んでメインが痩せる（RAIKOH級で実測）。高戦力カードは
-                   貪欲配分でエースのいる部隊から取る */
-                if (diagAllSide === "defense" && (cand.ch.power || 0) > Math.max(100, groupAcePow * 1.5)) return;
+                   後ろの部隊がSSRの付与役（本田176万・麗華99万など）を抱え込むと
+                   メインが痩せ、Lv1の低戦力状態異常役がメインに入る逆転が起きる
+                   （RAIKOH実データで実測、2027-01-01）。攻守を問わず、高戦力
+                   カードは貪欲配分でエースのいる部隊から取る */
+                if (sgi >= 1 && (cand.ch.power || 0) > Math.max(90, groupAcePow * 1.5)) return;
                 var tier = diagStatusTier(cand);
                 if (!tier) return;
                 var tierAdj = tier;
@@ -10389,6 +10390,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             for (var a = 0; a < target; a++) for (var b = a + 1; b < target; b++) {
               for (var ai = 0; ai < groups[a].length; ai++) for (var bi = 0; bi < groups[b].length; bi++) {
                 if (seeds.indexOf(groups[a][ai]) >= 0 || seeds.indexOf(groups[b][bi]) >= 0) continue;
+                /* メイン部隊の高戦力主力は、状態異常カバー等の点数都合で
+                   後ろの部隊へ押し出さない（主力SSR優先、2027-01-01） */
+                if (a === 0 && (groups[a][ai].ch.power || 0) >= 90) continue;
                 var t = groups[a][ai]; groups[a][ai] = groups[b][bi]; groups[b][bi] = t;
                 var sc = totalScore(groups);
                 t = groups[a][ai]; groups[a][ai] = groups[b][bi]; groups[b][bi] = t;
