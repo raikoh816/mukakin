@@ -10339,17 +10339,32 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var base = Math.floor(owned.length / target), rem = owned.length % target;
             for (var i2 = 0; i2 < target; i2++) sizes.push(Math.min(6, base + (i2 < rem ? 1 : 0)));
           }
-          /* 各部隊のエースは元の部隊に残す（予約して他部隊に取られないようにする） */
+          /* 主力優先（2027-01-01）: 戦力上位5枚は第1部隊へ先に寄せる。
+             元の部隊のエースを各部隊に残す方式だと、橘38万のような主力が
+             第3部隊に固定され、第1部隊の控えに3万・1万が入る逆転が起きた。
+             入場スキル等の価値は戦力差（38万対3万）を上回らないため、
+             控え枠もまず主力順に埋め、残り1枠で状態異常・役割を補う */
+          var core = owned.slice().sort(function (a, b) {
+            return (b.ch.power || 0) - (a.ch.power || 0);
+          }).slice(0, Math.min(5, sizes[0] || 6));
+          var coreSet = {};
+          core.forEach(function (c) { c.core = 1; coreSet[c.card || c.name] = 1; });
+          /* 各部隊のエースは元の部隊に残す（主力5枚を除く） */
           var seeds = [], reserved = {};
           for (var si2 = 0; si2 < target; si2++) {
-            var seed = owned.filter(function (c) { return c.origSquad === si2 && !reserved[c.card || c.name]; })
-              .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0]
-              || owned.filter(function (c) { return !reserved[c.card || c.name]; })
-                .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
+            var seed = si2 === 0 ? core[0]
+              : owned.filter(function (c) { return c.origSquad === si2 && !reserved[c.card || c.name] && !coreSet[c.card || c.name]; })
+                .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0]
+                || owned.filter(function (c) { return !reserved[c.card || c.name] && !coreSet[c.card || c.name]; })
+                  .sort(function (a, b) { return (b.ch.power || 0) - (a.ch.power || 0); })[0];
             if (seed) { seeds.push(seed); reserved[seed.card || seed.name] = 1; }
           }
           var used = {}, groups = [];
-          seeds.forEach(function (seed) { used[seed.card || seed.name] = 1; groups.push([seed]); });
+          seeds.forEach(function (seed, gi0) {
+            used[seed.card || seed.name] = 1;
+            groups.push(gi0 === 0 ? core.slice() : [seed]);
+          });
+          core.forEach(function (c) { used[c.card || c.name] = 1; });
           while (groups.length < target) groups.push([]);
           /* 状態異常役の優先配分（平井さん 2026-12-29）: 貪欲に埋めると早い部隊が
              状態異常役を抱え込み、後ろの部隊がゼロのまま低戦力の0TUデバフ役が
@@ -10415,7 +10430,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 if (seeds.indexOf(groups[a][ai]) >= 0 || seeds.indexOf(groups[b][bi]) >= 0) continue;
                 /* メイン部隊の高戦力主力は、状態異常カバー等の点数都合で
                    後ろの部隊へ押し出さない（主力SSR優先、2027-01-01） */
-                if (a === 0 && (groups[a][ai].ch.power || 0) >= 90) continue;
+                if (a === 0 && ((groups[a][ai].ch.power || 0) >= 90 || groups[a][ai].core)) continue;
                 var t = groups[a][ai]; groups[a][ai] = groups[b][bi]; groups[b][bi] = t;
                 var sc = totalScore(groups);
                 t = groups[a][ai]; groups[a][ai] = groups[b][bi]; groups[b][bi] = t;
@@ -10509,6 +10524,20 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             lines.push(["🛡️", "守り前提", "相手先攻で前衛に強い初撃が来るため、エースの" + shortName(rec.ace.name) + "は" + (acePos2 >= 4 ? "控え" + (acePos2 + 1) + "番目に置いて、初撃を受けた後にノーダメージで入場して反撃する形" : "前衛に置いています") + "です。前衛はかばい・根性・復讐など初撃を受ける役を優先し、自爆役は前衛では発動前に倒れるため控えか後ろの部隊へ回しています。"]);
           }
           lines.push(["⚔️", "戦い方", "「" + fight + "」という形です。"]);
+          /* 各枠の理由（2027-01-01）: なぜこの人がこの枠なのかを1人ずつ明示 */
+          lines.push(["🧩", "各枠の理由", members.map(function (c, i) {
+            var f = c.flags, why;
+            if (c.core) why = "主力（戦力上位）";
+            else if (f.statusSelf) why = "0TU自爆で状態異常を確定";
+            else if (f.statusEntry || f.entry) why = "入場スキル";
+            else if (f.statusRevenge || f.revenge) why = "復讐で状態異常";
+            else if (f.guard) why = "かばい役";
+            else if (f.cleanse) why = "浄化役";
+            else if (f.konjo) why = "根性で1ターン稼ぐ";
+            else if (f.survivor || f.lone) why = "後半の切り札";
+            else why = "戦力・役割の補完";
+            return (i + 1) + "番 " + shortName(c.name) + fmtNum(Math.round(c.ch.power || 0)) + "万：" + why;
+          }).join("／") + "。"]);
           lines.push(["👑", "エース", shortName(rec.ace.name) + "（" + fmtNum(Math.round(rec.ace.ch.power || 0)) + "万・部隊の" + aceShare + "%）。同じ合計なら戦力を分散させるより1体に寄せた方が強い前提で組んでいます。"]);
           var chains = [];
           if (cnt("poison") && cnt("eater")) chains.push("毒撒き（" + names(members.filter(function (c) { return c.flags.poison; })) + "）→イーター（" + names(members.filter(function (c) { return c.flags.eater; })) + "）");
