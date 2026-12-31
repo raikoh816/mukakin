@@ -10133,6 +10133,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
            全体評価が上がる間は改善する。並び順は前衛4・控え2の全順列評価。 */
         var diagAllCache = { key: "", data: null };
         var diagAllCandidates = [];
+        var diagAllBranch = null;
         /* 全部隊推奨2モード×攻守（平井さん 2026-12-29）:
            arena=闘技場・遺跡（第1部隊前衛4+控え2、第2以降は全員控えの連続パーティ）
            guild=野望・統一（各部隊が独立に前衛4+控え2）
@@ -10356,14 +10357,21 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var base = Math.floor(owned.length / target), rem = owned.length % target;
             for (var i2 = 0; i2 < target; i2++) sizes.push(Math.min(6, base + (i2 < rem ? 1 : 0)));
           }
-          /* 主力優先（2027-01-01）: 戦力上位6枚は第1部隊へ先に寄せる。
+          /* 条件分岐（平井さん 2027-01-01）: 戦力分布で判定する。
+             湖柳級に高戦力SSRが多数（300万以上が12枚以上、または500万以上
+             が8枚以上）なら第2〜第4部隊もサブとして最適な組み合わせを作る。
+             RAIKOH級に育成済みが少数なら第1部隊へ集中し、他は余りデバフ */
+          var strong300 = owned.filter(function (c) { return (c.ch.power || 0) >= 300; }).length;
+          var strong500 = owned.filter(function (c) { return (c.ch.power || 0) >= 500; }).length;
+          var distributed = strong300 >= 12 || strong500 >= 8;
+          diagAllBranch = { distributed: distributed, strong300: strong300, strong500: strong500 };
+          /* 主力優先（2027-01-01）: 集中型では戦力上位6枚を第1部隊へ寄せる。
              元の部隊のエースを各部隊に残す方式だと、橘38万のような主力が
              第3部隊に固定され、第1部隊の控えに3万・1万が入る逆転が起きた。
-             入場スキル等の価値は戦力差（38万対3万）を上回らないため、
              控え5・6番も状態異常の低戦力でなく勝率寄与（戦力）で選ぶ */
           var core = owned.slice().sort(function (a, b) {
             return (b.ch.power || 0) - (a.ch.power || 0);
-          }).slice(0, Math.min(6, sizes[0] || 6));
+          }).slice(0, distributed ? 1 : Math.min(6, sizes[0] || 6));
           var coreSet = {};
           core.forEach(function (c) { c.core = 1; coreSet[c.card || c.name] = 1; });
           /* 各部隊のエースは元の部隊に残す（主力6枚を除く） */
@@ -10441,6 +10449,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               used[best.card || best.name] = 1;
             }
           }
+          if (!distributed) {
           /* 最終原則（平井さん 2027-01-01）: 既存カードで第1部隊最強を作る。
              総力最大だけでなく組み合わせ・シナジーを加味し、候補をsimで
              比較して採用する。他部隊は余りカードでよい */
@@ -10521,6 +10530,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           groups.forEach(function (g) {
             g.forEach(function (c) { used[c.card || c.name] = 1; });
           });
+          } else {
+            diagAllCandidates = [];
+          }
           /* 部隊間の入れ替えで全体評価が上がる間は改善（エース同士の交換はしない） */
           function totalScore(gs) { return gs.reduce(function (a, g, gi2) { return a + diagAllSquadScore(g, gi2); }, 0); }
           for (var round = 0; round < 24; round++) {
@@ -10838,7 +10850,12 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var benchNote = diagAllMode === "guild"
             ? '<p><strong class="diag-key">実戦目安</strong>：一番強い部隊をメイン、次に強い部隊（2,000万超またはメインの半分以上）をサブ、メインと大きく離れた部隊（1,000万未満またはメインの4分の1未満）はデバフ要員（1.25%ずつ削る役）として分類します。メイン・サブの目安は、同編成の相手を属性変更・戦力換算した鏡像編成とのシミュレーションで勝率80%になる相手総戦力です。属性はエース基準で、編成相性やスキル連鎖（毒・睡眠・根性など）で前後します。使い方は、メイン（とサブ）部隊をロックし、他は余りカードでOKです。状態異常は次の試合に響かず、デバフ部隊の目的は疲労1.25%だけです。状態異常役はメイン部隊で勝つために必要な場合だけ入れます。デバフ用の部隊は簡略表示にしています。</p>'
             : '';
-          var allInfoHtml = '<p>' + modeNote + '</p><p>' + sideNote + '</p>' + benchNote + '<p>' + presetNote + '</p>'
+          var branchNote = diagAllBranch
+            ? '<p><strong class="diag-key">編成前提</strong>：' + (diagAllBranch.distributed
+              ? '高戦力カードが多い（300万以上' + diagAllBranch.strong300 + '枚・500万以上' + diagAllBranch.strong500 + '枚）ため、第2〜第4部隊もサブとして最適な組み合わせを作っています。'
+              : '育成済みカードが少ない（300万以上' + diagAllBranch.strong300 + '枚）ため、第1部隊へ集中し、他は余りカードのデバフ用です。') + '</p>'
+            : '';
+          var allInfoHtml = '<p>' + modeNote + '</p><p>' + sideNote + '</p>' + branchNote + benchNote + '<p>' + presetNote + '</p>'
             + '<p>登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
             + (squads.length >= 5 ? "第5部隊以降の登録カードも所持キャラとして含めています。" : "")
             + (rec.target < 4 ? "第" + (rec.target + 1) + "部隊以降は登録済みカードが足りないため出せません。「自分の部隊アップ」でチーム画面を送ると、所持カードが増えて第4部隊まで推奨できるようになります。" : "")
