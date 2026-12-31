@@ -10132,6 +10132,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
            噛み合い・役割カバー・属性・戦力で貪欲に振り分け、部隊間の入れ替えで
            全体評価が上がる間は改善する。並び順は前衛4・控え2の全順列評価。 */
         var diagAllCache = { key: "", data: null };
+        var diagAllCandidates = [];
         /* 全部隊推奨2モード×攻守（平井さん 2026-12-29）:
            arena=闘技場・遺跡（第1部隊前衛4+控え2、第2以降は全員控えの連続パーティ）
            guild=野望・統一（各部隊が独立に前衛4+控え2）
@@ -10440,6 +10441,86 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               used[best.card || best.name] = 1;
             }
           }
+          /* 最終原則（平井さん 2027-01-01）: 既存カードで第1部隊最強を作る。
+             総力最大だけでなく組み合わせ・シナジーを加味し、候補をsimで
+             比較して採用する。他部隊は余りカードでよい */
+          var candPool = owned.slice().sort(function (a, b) {
+            return (b.ch.power || 0) - (a.ch.power || 0);
+          }).slice(0, 12);
+          owned.forEach(function (c) {
+            if (diagStatusTier(c) >= 3 && candPool.indexOf(c) < 0) candPool.push(c);
+          });
+          function candTotal(list) {
+            return list.reduce(function (a, c) { return a + (c.ch.power || 0); }, 0);
+          }
+          var candA = core.slice();
+          var candB = [core[0]];
+          while (candB.length < Math.min(6, owned.length)) {
+            var bBest = null, bGain = -1e18, bCur = diagAllSquadScore(candB, 0);
+            candPool.forEach(function (c) {
+              if (candB.indexOf(c) >= 0) return;
+              var g = diagAllSquadScore(candB.concat([c]), 0) - bCur;
+              if (g > bGain) { bGain = g; bBest = c; }
+            });
+            if (!bBest) break;
+            candB.push(bBest);
+          }
+          var candC = core.slice();
+          for (var ci2 = 1; ci2 < candC.length; ci2++) {
+            var cBest = null, cScore = diagAllSquadScore(candC, 0);
+            candPool.forEach(function (c) {
+              if (candC.indexOf(c) >= 0) return;
+              var trial = candC.slice(); trial[ci2] = c;
+              if (candTotal(trial) < candTotal(core) * 0.85) return;
+              var sc = diagAllSquadScore(trial, 0);
+              if (sc > cScore) { cScore = sc; cBest = c; }
+            });
+            if (cBest) candC[ci2] = cBest;
+          }
+          var candList = [
+            { label: "総力最大", members: candA },
+            { label: "シナジー重視", members: candB },
+            { label: "総力＋シナジー調整", members: candC }
+          ].filter(function (x, i, arr) {
+            var key = x.members.map(function (c) { return c.card || c.name; }).sort().join(",");
+            return arr.findIndex(function (y) {
+              return y.members.map(function (c) { return c.card || c.name; }).sort().join(",") === key;
+            }) === i;
+          });
+          var enemyInfos = recoBestOrder(candA, null, null,
+            { mode: diagAllMode, side: diagAllSide, squadIdx: 0 }).members
+            .map(function (c, i) { return charInfo(c.ch, i); });
+          candList.forEach(function (x) {
+            var orderedX = recoBestOrder(x.members, null, null,
+              { mode: diagAllMode, side: diagAllSide, squadIdx: 0 }).members;
+            x.ordered = orderedX;
+            x.total = candTotal(x.members);
+            x.synergy = Math.round(diagAllSquadScore(x.members, 0));
+            x.winRate = runSimulation(
+              orderedX.map(function (c, i) { return charInfo(c.ch, i); }),
+              enemyInfos, diagAllSide === "defense" ? 1 : 0, 1000).winRate;
+          });
+          /* simのブレで毎回入れ替わらないよう、総力最大案を4%以上上回る
+             場合だけシナジー案へ替える */
+          var baseWin = candList[0].winRate;
+          candList.sort(function (a, b) {
+            var aw = a.winRate >= baseWin + 4 ? a.winRate : baseWin;
+            var bw = b.winRate >= baseWin + 4 ? b.winRate : baseWin;
+            return (bw - aw) || (b.total - a.total) || (b.synergy - a.synergy);
+          });
+          var bestCand = candList[0];
+          bestCand.members.forEach(function (c) { c.core = 1; });
+          diagAllCandidates = candList;
+          /* 第1部隊を採用候補にし、他は余りを6人ずつ */
+          var restOwned = owned.filter(function (c) { return bestCand.members.indexOf(c) < 0; });
+          groups = [bestCand.members.slice()];
+          for (var gi2 = 1; gi2 < target; gi2++) {
+            groups.push(restOwned.slice((gi2 - 1) * 6, gi2 * 6));
+          }
+          used = {};
+          groups.forEach(function (g) {
+            g.forEach(function (c) { used[c.card || c.name] = 1; });
+          });
           /* 部隊間の入れ替えで全体評価が上がる間は改善（エース同士の交換はしない） */
           function totalScore(gs) { return gs.reduce(function (a, g, gi2) { return a + diagAllSquadScore(g, gi2); }, 0); }
           for (var round = 0; round < 24; round++) {
@@ -10558,6 +10639,13 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             return (i + 1) + "番 " + shortName(c.name) + fmtNum(Math.round(c.ch.power || 0)) + "万：" + why;
           }).join("／") + "。"]);
           lines.push(["👑", "エース", shortName(rec.ace.name) + "（" + fmtNum(Math.round(rec.ace.ch.power || 0)) + "万・部隊の" + aceShare + "%）。同じ合計なら戦力を分散させるより1体に寄せた方が強い前提で組んでいます。"]);
+          if (rec.idx === 0 && diagAllCandidates.length) {
+            lines.push(["🔬", "候補比較", diagAllCandidates.map(function (x, i) {
+              return x.label + "案 総力" + fmtNum(Math.round(x.total)) + "万・sim勝率"
+                + Math.round(x.winRate) + "%（総力最大案を相手に1000回）"
+                + (i === 0 ? " ←採用" : "");
+            }).join("／") + "。総力だけでなく組み合わせ・シナジーをsimで比べて一番勝率の高い案を第1部隊にし、他部隊は余りカードです。"]);
+          }
           var chains = [];
           if (cnt("poison") && cnt("eater")) chains.push("毒撒き（" + names(members.filter(function (c) { return c.flags.poison; })) + "）→イーター（" + names(members.filter(function (c) { return c.flags.eater; })) + "）");
           if (cnt("sleep") && cnt("dream")) chains.push("眠らせ（" + names(members.filter(function (c) { return c.flags.sleep; })) + "）→ドリームハンター（" + names(members.filter(function (c) { return c.flags.dream; })) + "）");
