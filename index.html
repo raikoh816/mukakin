@@ -10152,12 +10152,39 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (!list.length) return 0;
           var reserveSquad = diagAllMode === "arena" && (squadIdx || 0) >= 1;
           var arenaDefFirst = diagAllMode === "arena" && diagAllSide === "defense" && (squadIdx || 0) === 0;
+          /* デバフ部隊の原則（平井さん 2027-01-01）: 第2部隊以降は1名でも
+             負けたら勝者に1.25%デバフが付くので、中途半端に戦力を上げても
+             意味がない。デバフ部隊は戦力でなく状態異常付与の確実性・自爆
+             だけで選び、主力SSRをデバフに回して戦力を盛らない。
+             サブ級（エース500万以上）の部隊だけは実戦部隊として戦力も見る */
+          var acePow0 = list.reduce(function (a, c) { return Math.max(a, c.ch.power || 0); }, 0);
+          var debuffSquad = diagAllMode === "guild" && (squadIdx || 0) >= 1 && acePow0 < 500;
           var pow = list.reduce(function (a, c) {
             var p = Math.max(0, c.ch.power || 0);
             /* 低戦力の状態異常役は戦力項をほぼ無視し、特殊効果の点で比べる */
             if (diagStatusTier(c) > 0 && p < 30) p = 30;
             return a + Math.sqrt(p) * 6;
           }, 0);
+          if (debuffSquad) pow *= 0.1;
+          /* 付与の確実性: 0TU自爆は確定、入場・復讐・攻撃付与は覚醒数で
+             変わる確率（info.liveのprob）で重み付けする */
+          var debuffVal = 0;
+          if (debuffSquad) {
+            list.forEach(function (c) {
+              var f = c.flags;
+              function probOf(re) {
+                var s = (c.info.live || []).filter(function (x) { return re.test(x.name); })[0];
+                return s && s.prob != null ? s.prob : 50;
+              }
+              if (f.statusSelf) debuffVal += diagAllSide === "defense" ? 25 : 60;
+              else if (f.statusEntry) debuffVal += 15 + probOf(/入場(ポイズン|スリープ|スタン)/) * 0.45;
+              else if (f.statusRevenge) debuffVal += 12 + probOf(/復讐(ポイズン|スリープ|スタン)/) * 0.35;
+              else if (f.statusAttack) debuffVal += 8 + probOf(/(ポイズン|スリープ|スタン)/) * 0.2;
+              if (f.konjo) debuffVal += 8;
+              /* 主力級をデバフに置くのは無駄: メインへ回すよう減点 */
+              if ((c.ch.power || 0) >= 30) debuffVal -= Math.sqrt(c.ch.power) * 3;
+            });
+          }
           /* 部隊カバー加点: その部隊で最初の状態異常役を大きく評価し、
              全4部隊へ行き渡らせる。2体目は控えめ、3体目以降は減点 */
           var tiers = list.map(diagStatusTier).filter(function (t) { return t > 0; })
@@ -10165,7 +10192,8 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var cover = 0;
           if (tiers.length >= 1) cover += 36 + tiers[0] * 4;
           if (tiers.length >= 2) cover += 12 + tiers[1] * 2;
-          if (tiers.length >= 3) cover -= (tiers.length - 2) * 18;
+          /* デバフ部隊は状態異常役が多いほど良いので3体目以降も減点しない */
+          if (tiers.length >= 3 && !debuffSquad) cover -= (tiers.length - 2) * 18;
           if (reserveSquad) cover *= 0.5; /* 控え部隊は独立戦闘でないためカバー要件を緩める */
           /* 控え自爆の価値（平井さん 2026-12-29）: 第2部隊以降は全員控えで、
              入場するまでダメージを受けず、入場直後に0TU自爆でスタン/睡眠を
@@ -10299,11 +10327,17 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
                 && !f.statusSelf && !f.statusEntry && !f.statusRevenge
                 && !f.entry && !f.konjo && !f.guard && !f.revenge;
             }).length * 60;
+            /* 控え枠も主力順が原則: 根性だけの1万級より、戦力のある候補を
+               優先する。0TU自爆・入場状態異常だけは戦力差を覆してよい */
+            fragileSupport += list.filter(function (c) {
+              var f = c.flags;
+              return (c.ch.power || 0) < 10 && !f.statusSelf && !f.statusEntry;
+            }).length * 30;
           }
           diagOrderCtx = { mode: diagAllMode, side: diagAllSide, squadIdx: squadIdx || 0 };
           var base = diagScore(list);
           diagOrderCtx = null;
-          return base + pow + cover + reserveVal + reserveSelfVal + absorberVal + guildDefVal + dispersion - selfCost - fragileSupport;
+          return base + pow + cover + reserveVal + reserveSelfVal + absorberVal + guildDefVal + dispersion + debuffVal - selfCost - fragileSupport;
         }
         function diagAllRecommend(squads) {
           var cacheKey = diagMemberSel + "|" + diagAllMode + "|" + diagAllSide + "|" + squads.map(function (sq) {
