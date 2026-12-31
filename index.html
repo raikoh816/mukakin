@@ -10277,10 +10277,33 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             if (list.filter(function (c) { return c.flags.heal || c.flags.cleanse; }).length >= 2) dispersion -= 8;
             if (list.filter(function (c) { return c.flags.guard; }).length >= 2) dispersion -= 6;
           }
+          /* 脆い支援役の割引（2027-01-01）: 浄化・回復だけが取り柄で入場・
+             状態異常・かばい・根性を持たない低戦力（ホーリーカウ5万級）は、
+             メイン級の戦闘では全体攻撃で落ちやすく、浄化1回のために枠を
+             使う根拠が弱い。カバー加点の対象にせず、代わりに自爆スタンや
+             根性・戦力のある候補を優先する */
+          var acePow2 = list.reduce(function (a, c) { return Math.max(a, c.ch.power || 0); }, 0);
+          var fragileSupport = list.filter(function (c) {
+            var f = c.flags;
+            return (c.ch.power || 0) < 30 && (f.cleanse || f.heal)
+              && !f.entry && !f.statusSelf && !f.statusEntry && !f.statusAttack
+              && !f.guard && !f.konjo;
+          }).length * (acePow2 >= 200 ? 42 : 14);
+          /* 同じ理由で、低戦力の全体攻撃だけの枠（嶋大輔4万級）もメインでは
+             根拠が弱い。メイン級部隊の低戦力枠は、0TU自爆・入場・復讐・
+             根性・かばいのように戦力によらず仕事が確定する役だけに限る */
+          if (acePow2 >= 200) {
+            fragileSupport += list.filter(function (c) {
+              var f = c.flags;
+              return (c.ch.power || 0) < 30
+                && !f.statusSelf && !f.statusEntry && !f.statusRevenge
+                && !f.entry && !f.konjo && !f.guard && !f.revenge;
+            }).length * 60;
+          }
           diagOrderCtx = { mode: diagAllMode, side: diagAllSide, squadIdx: squadIdx || 0 };
           var base = diagScore(list);
           diagOrderCtx = null;
-          return base + pow + cover + reserveVal + reserveSelfVal + absorberVal + guildDefVal + dispersion - selfCost;
+          return base + pow + cover + reserveVal + reserveSelfVal + absorberVal + guildDefVal + dispersion - selfCost - fragileSupport;
         }
         function diagAllRecommend(squads) {
           var cacheKey = diagMemberSel + "|" + diagAllMode + "|" + diagAllSide + "|" + squads.map(function (sq) {
