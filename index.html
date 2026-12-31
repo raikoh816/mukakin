@@ -2017,7 +2017,7 @@
         </div>
         <div class="card finance-status">
           <p class="finance-next" id="financeNext">読み込み中…</p>
-          <p class="finance-desc">ダイヤを預けると1.2〜2倍で返ってくるイベント。開催は毎月1日12時〜と、15日に一番近い金曜12時〜（各5日間）。記録はこの端末に保存されます。</p>
+          <p class="finance-desc">ダイヤを預けると1.2〜2倍で返ってくるイベント。開催は毎月1日0時〜と、15日に一番近い金曜12時〜（各5日間）。記録はこの端末に保存されます。</p>
         </div>
         <div class="card finance-form">
           <div class="finance-row">
@@ -4921,7 +4921,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         var FIN_DUR = 5 * 24 * 3600 * 1000;
 
         function financeStarts(year, month) {
-          var starts = [new Date(year, month, 1, 12, 0, 0)];
+          var starts = [new Date(year, month, 1, 0, 0, 0)];
           var best = null, bestDiff = 99;
           for (var d = 8; d <= 22; d++) {
             var dt = new Date(year, month, d, 12, 0, 0);
@@ -5215,7 +5215,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           title: "ワニナシ金融",
           html: '<ul style="margin:0;padding-left:1.2em">'
             + '<li><strong>ダイヤを預けると1.2〜2倍</strong>で返ってくるイベントです</li>'
-            + '<li>開催は<strong>毎月1日12時〜</strong>と、<strong>15日に一番近い金曜12時〜</strong>（各5日間）</li>'
+            + '<li>開催は<strong>毎月1日0時〜</strong>と、<strong>15日に一番近い金曜12時〜</strong>（各5日間）</li>'
             + '<li>記録は<strong>この端末に保存</strong>されます</li></ul>',
           note: ""
         };
