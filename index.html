@@ -10152,13 +10152,14 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (!list.length) return 0;
           var reserveSquad = diagAllMode === "arena" && (squadIdx || 0) >= 1;
           var arenaDefFirst = diagAllMode === "arena" && diagAllSide === "defense" && (squadIdx || 0) === 0;
-          /* デバフ部隊の原則（平井さん 2027-01-01）: 第2部隊以降は1名でも
-             負けたら勝者に1.25%デバフが付くので、中途半端に戦力を上げても
-             意味がない。デバフ部隊は戦力でなく状態異常付与の確実性・自爆
-             だけで選び、主力SSRをデバフに回して戦力を盛らない。
-             サブ級（エース500万以上）の部隊だけは実戦部隊として戦力も見る */
+          /* デバフ部隊の原則（平井さん 2027-01-01訂正）: 状態異常は次の
+             試合に響かないので、デバフ部隊に入れても不要。目的は疲労
+             1.25%だけなので余りカードでよく、戦力も状態異常も評価しない。
+             状態異常役はメイン部隊で勝つために必要な場合のみ。
+             サブ級（エース500万以上）の部隊だけ実戦部隊として評価する */
           var acePow0 = list.reduce(function (a, c) { return Math.max(a, c.ch.power || 0); }, 0);
           var debuffSquad = diagAllMode === "guild" && (squadIdx || 0) >= 1 && acePow0 < 500;
+          if (debuffSquad) return list.length;
           var pow = list.reduce(function (a, c) {
             var p = Math.max(0, c.ch.power || 0);
             /* 低戦力の状態異常役は戦力項をほぼ無視し、特殊効果の点で比べる */
@@ -10166,25 +10167,6 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             return a + Math.sqrt(p) * 6;
           }, 0);
           if (debuffSquad) pow *= 0.1;
-          /* 付与の確実性: 0TU自爆は確定、入場・復讐・攻撃付与は覚醒数で
-             変わる確率（info.liveのprob）で重み付けする */
-          var debuffVal = 0;
-          if (debuffSquad) {
-            list.forEach(function (c) {
-              var f = c.flags;
-              function probOf(re) {
-                var s = (c.info.live || []).filter(function (x) { return re.test(x.name); })[0];
-                return s && s.prob != null ? s.prob : 50;
-              }
-              if (f.statusSelf) debuffVal += diagAllSide === "defense" ? 25 : 60;
-              else if (f.statusEntry) debuffVal += 15 + probOf(/入場(ポイズン|スリープ|スタン)/) * 0.45;
-              else if (f.statusRevenge) debuffVal += 12 + probOf(/復讐(ポイズン|スリープ|スタン)/) * 0.35;
-              else if (f.statusAttack) debuffVal += 8 + probOf(/(ポイズン|スリープ|スタン)/) * 0.2;
-              if (f.konjo) debuffVal += 8;
-              /* 主力級をデバフに置くのは無駄: メインへ回すよう減点 */
-              if ((c.ch.power || 0) >= 30) debuffVal -= Math.sqrt(c.ch.power) * 3;
-            });
-          }
           /* 部隊カバー加点: その部隊で最初の状態異常役を大きく評価し、
              全4部隊へ行き渡らせる。2体目は控えめ、3体目以降は減点 */
           var tiers = list.map(diagStatusTier).filter(function (t) { return t > 0; })
@@ -10337,7 +10319,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           diagOrderCtx = { mode: diagAllMode, side: diagAllSide, squadIdx: squadIdx || 0 };
           var base = diagScore(list);
           diagOrderCtx = null;
-          return base + pow + cover + reserveVal + reserveSelfVal + absorberVal + guildDefVal + dispersion + debuffVal - selfCost - fragileSupport;
+          return base + pow + cover + reserveVal + reserveSelfVal + absorberVal + guildDefVal + dispersion - selfCost - fragileSupport;
         }
         function diagAllRecommend(squads) {
           var cacheKey = diagMemberSel + "|" + diagAllMode + "|" + diagAllSide + "|" + squads.map(function (sq) {
@@ -10373,17 +10355,17 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             var base = Math.floor(owned.length / target), rem = owned.length % target;
             for (var i2 = 0; i2 < target; i2++) sizes.push(Math.min(6, base + (i2 < rem ? 1 : 0)));
           }
-          /* 主力優先（2027-01-01）: 戦力上位5枚は第1部隊へ先に寄せる。
+          /* 主力優先（2027-01-01）: 戦力上位6枚は第1部隊へ先に寄せる。
              元の部隊のエースを各部隊に残す方式だと、橘38万のような主力が
              第3部隊に固定され、第1部隊の控えに3万・1万が入る逆転が起きた。
              入場スキル等の価値は戦力差（38万対3万）を上回らないため、
-             控え枠もまず主力順に埋め、残り1枠で状態異常・役割を補う */
+             控え5・6番も状態異常の低戦力でなく勝率寄与（戦力）で選ぶ */
           var core = owned.slice().sort(function (a, b) {
             return (b.ch.power || 0) - (a.ch.power || 0);
-          }).slice(0, Math.min(5, sizes[0] || 6));
+          }).slice(0, Math.min(6, sizes[0] || 6));
           var coreSet = {};
           core.forEach(function (c) { c.core = 1; coreSet[c.card || c.name] = 1; });
-          /* 各部隊のエースは元の部隊に残す（主力5枚を除く） */
+          /* 各部隊のエースは元の部隊に残す（主力6枚を除く） */
           var seeds = [], reserved = {};
           for (var si2 = 0; si2 < target; si2++) {
             var seed = si2 === 0 ? core[0]
@@ -10410,6 +10392,9 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           for (var sround = 0; sround < 2; sround++) {
             for (var sgi = 0; sgi < target; sgi++) {
               if (groups[sgi].length >= sizes[sgi]) continue;
+              /* デバフ部隊に状態異常役を優先配分しない（余りカードでよい） */
+              if (diagAllMode === "guild" && sgi >= 1
+                && groups[sgi].reduce(function (a, c) { return Math.max(a, c.ch.power || 0); }, 0) < 500) continue;
               if (statusCount(groups[sgi]) > sround) continue;
               var sbest = null, sbestTier = -1, sbestGain = -1e18;
               var scur = diagAllSquadScore(groups[sgi], sgi);
@@ -10763,7 +10748,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               : '<strong class="diag-key">守り</strong>前提：相手先攻で前衛が初撃を受けるため、エースは控えからノーダメージ入場して反撃する並びにし、前衛はかばい・根性・復讐など初撃を受ける役で固めます。自爆役は前衛では発動前に倒れるリスクと1人欠ける代償で低く評価します。');
           /* 説明文は見出し横ⓘポップアップへ（縦長解消、平井さん 2026-12-29） */
           var benchNote = diagAllMode === "guild"
-            ? '<p><strong class="diag-key">実戦目安</strong>：一番強い部隊をメイン、次に強い部隊（2,000万超またはメインの半分以上）をサブ、メインと大きく離れた部隊（1,000万未満またはメインの4分の1未満）はデバフ要員（1.25%ずつ削る役）として分類します。メイン・サブの目安は、同編成の相手を属性変更・戦力換算した鏡像編成とのシミュレーションで勝率80%になる相手総戦力です。属性はエース基準で、編成相性やスキル連鎖（毒・睡眠・根性など）で前後します。使い方は、メイン（とサブ）部隊をロックして、他はゲーム内自動編成でデバフ要員として使ってください。デバフ用の部隊は簡略表示にしています。</p>'
+            ? '<p><strong class="diag-key">実戦目安</strong>：一番強い部隊をメイン、次に強い部隊（2,000万超またはメインの半分以上）をサブ、メインと大きく離れた部隊（1,000万未満またはメインの4分の1未満）はデバフ要員（1.25%ずつ削る役）として分類します。メイン・サブの目安は、同編成の相手を属性変更・戦力換算した鏡像編成とのシミュレーションで勝率80%になる相手総戦力です。属性はエース基準で、編成相性やスキル連鎖（毒・睡眠・根性など）で前後します。使い方は、メイン（とサブ）部隊をロックし、他は余りカードでOKです。状態異常は次の試合に響かず、デバフ部隊の目的は疲労1.25%だけです。状態異常役はメイン部隊で勝つために必要な場合だけ入れます。デバフ用の部隊は簡略表示にしています。</p>'
             : '';
           var allInfoHtml = '<p>' + modeNote + '</p><p>' + sideNote + '</p>' + benchNote + '<p>' + presetNote + '</p>'
             + '<p>登録済みの所持カード' + rec.ownedCount + '枚から、同じカードが重ならないよう第1〜第' + rec.target + '部隊へ振り分けました。'
@@ -10810,7 +10795,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
               var note = "";
               if (!debuffNoteShown) {
                 debuffNoteShown = true;
-                note = '<p class="diag-all-debuff-note">メイン（とサブ）をロックし、他はゲーム内自動編成でデバフ要員として使ってください。</p>';
+                note = '<p class="diag-all-debuff-note">メイン（とサブ）をロックし、他は余りカードでOKです。状態異常は次の試合に響かないので、デバフ部隊の目的は疲労1.25%だけです。</p>';
               }
               return note
                 + '<div class="diag-all-squad"><h4>第' + (r.idx + 1) + '部隊 ' + fmtNum(Math.round(r.total)) + '万（デバフ用）</h4>'
