@@ -1621,6 +1621,27 @@
       .mp-slot-edit input[type=number],.mp-slot-edit select{width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:2px 1px;font-size:.72rem;text-align:center}
       .mp-slot-reset,.mp-slot-remove{width:100%;max-width:100%;box-sizing:border-box;padding:2px 1px;font-size:.66rem;white-space:nowrap}
       .mp-slot-owned{font-size:.56rem;overflow-wrap:anywhere}
+      /* 仮想部隊の選択枠：横長カード（2027-01-01） */
+      .mp-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+      .mp-slot{display:flex;align-items:stretch;gap:7px;text-align:left;min-height:78px;padding:6px}
+      .mp-slot img{flex:none;width:44px;height:62px;aspect-ratio:auto;align-self:center}
+      .mp-slot-empty-icon{flex:none;width:44px;height:62px;align-self:center;display:grid;place-items:center;border:1px dashed rgba(201,162,39,.45);border-radius:6px;color:var(--ink-soft);font-size:.68rem}
+      .mp-slot-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+      .mp-slot-head{display:flex;align-items:baseline;gap:6px;min-width:0}
+      .mp-slot-head b{flex:none;color:var(--gold-bright);font-size:.66rem}
+      .mp-slot .mp-slot-name{flex:1;min-width:0;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+      .mp-slot-attr{flex:none;font-size:.66rem;color:var(--ink-soft);font-weight:700}
+      .mp-slot-edit{flex-direction:row;align-items:center;gap:5px;margin-top:0}
+      .mp-slot-edit label{flex:1;min-width:0;flex-direction:row;align-items:center;gap:3px;font-size:.64rem;text-align:left}
+      .mp-slot-edit select{flex:1;min-width:0;height:30px;padding:2px 3px;font-size:.76rem}
+      .mp-slot-actions{display:flex;gap:5px}
+      .mp-slot-reset,.mp-slot-remove{flex:1;width:auto;height:28px;padding:2px 4px;font-size:.68rem}
+      @media (max-width:640px){
+        .mp-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .mp-slot{min-height:74px;padding:5px;gap:6px}
+        .mp-slot img,.mp-slot-empty-icon{width:40px;height:56px}
+        .mp-slot .mp-slot-name{font-size:.74rem}
+      }
       /* マイページ名前選択：神社デザインのカスタムピッカー */
       .mp-profile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:end;margin:4px 0 10px}
       .mp-field{min-width:0}
@@ -12476,21 +12497,22 @@ function renderSlots(){
   var d=ensureMember(), box=$("mpSlots");
   box.innerHTML=[0,1,2,3,4,5].map(function(i){
     var img=d&&(d.virtual||[])[i], c=img&&analysisData&&analysisData.cards[img];
-    var inner='<div style="padding:20px 0;opacity:.6">空き</div>';
+    var pos=(i<4?"前衛"+(i+1):"控え"+(i-3));
+    var inner='<div class="mp-slot-empty-icon">空き</div><div class="mp-slot-main"><div class="mp-slot-head"><b>'+pos+'</b><div class="mp-slot-name" style="opacity:.6">未選択</div></div></div>';
     if(c){
       var own=stOf(img), eff=vst(img,i), mod=!!vOv(i);
       var starOpts=[0,1,2,3,4].map(function(n){return '<option value="'+n+'"'+(+eff.stars===n?" selected":"")+">★"+n+"</option>";}).join("");
-      inner=charIconHtml(img,"")+'<div class="mp-slot-name">'+escHtml(shortCardName(c))+'</div><div>'+escHtml(c.attr)+(own.owned?"":"・未所持")+(mod?'・修正中':"")+'</div>'
+      inner=charIconHtml(img,"")+'<div class="mp-slot-main">'
+        +'<div class="mp-slot-head"><b>'+pos+'</b><div class="mp-slot-name" title="'+escHtml(c.name)+'">'+escHtml(shortCardName(c))+'</div><span class="mp-slot-attr">'+escHtml(c.attr)+(own.owned?"":"・未所持")+(mod?'・修正中':"")+'</span></div>'
         +'<div class="mp-slot-edit">'
         +'<label>戦力 <select data-vf="power" data-vslot="'+i+'" aria-label="戦力（500万単位・8000万まで）">'+powerOpts(vPower(c,img,i),own.owned?"所持":"初期")+'</select></label>'
         +'<label>星 <select data-vf="stars" data-vslot="'+i+'">'+starOpts+'</select></label>'
         +'</div>'
         +(mod?'<div class="mp-slot-owned">'+(own.owned?'所持 '+fmtNum(estPower(c,own))+'万・★'+(+own.stars||0):'未所持・初期500万')+'</div>':"")
-        +'<button type="button" class="mp-slot-reset" data-vreset="'+i+'"'+(mod?"":" disabled")+'>リセット</button>'
-        +'<button type="button" class="mp-slot-remove" data-remove="'+i+'">外す</button>';
+        +'<div class="mp-slot-actions"><button type="button" class="mp-slot-reset" data-vreset="'+i+'"'+(mod?"":" disabled")+'>リセット</button>'
+        +'<button type="button" class="mp-slot-remove" data-remove="'+i+'">外す</button></div></div>';
     }
-    return '<div class="mp-slot'+(c&&vOv(i)?" modified":"")+'" data-slotbox="'+i+'" '+(img?'draggable="true" data-dragimg="'+escHtml(img)+'"':"")+'>'
-      +'<b>'+(i<4?"前衛"+(i+1):"控え"+(i-3))+'</b>'+inner+'</div>';
+    return '<div class="mp-slot'+(c&&vOv(i)?" modified":"")+'" data-slotbox="'+i+'" '+(img?'draggable="true" data-dragimg="'+escHtml(img)+'"':"")+'>'+inner+'</div>';
   }).join("");
   renderPool(); renderSummary();
 }
