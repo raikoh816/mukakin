@@ -1234,6 +1234,7 @@
       .pred-side-col .pred-side-btn { width:100%; }
       .pred-side-cap { font-size:.68rem; color:var(--ink-soft); text-align:center; }
       .pane-info-row { display:flex; justify-content:flex-end; margin:0 0 2px; }
+      #upGuildText::placeholder { color: rgba(90,75,50,.38); }
       .battle-subtabs { display:none; }
       body[data-active-tab="battle"] .battle-subtabs { display:flex; gap:6px; margin:14px 0 0; }
       section[data-battle-pane] { margin-top:10px; }
@@ -2727,14 +2728,7 @@
             <label for="upGuildText">新しいギルド名はこちら</label>
             <input type="text" id="upGuildText" placeholder="例：朝パン" />
           </div>
-          <div id="upEventFields">
-            <label>イベント</label>
-            <div class="up-events">
-              <label class="up-ev"><input type="radio" name="upEvent" value="統一" checked /> 統一</label>
-              <label class="up-ev"><input type="radio" name="upEvent" value="野望" /> 野望</label>
-              <label class="up-ev"><input type="radio" name="upEvent" value="野望＆統一" /> 野望＆統一</label>
-            </div>
-          </div>
+          <div id="upEventFields"><p class="finance-desc" style="margin:6px 0 0">イベントはギルドで自動判定します（幽遊・ひまわり＝野望、それ以外＝統一）</p></div>
           <div id="upDataOnlyWrap">
             <label class="up-ev" style="margin-top:8px"><input type="checkbox" id="upDataOnly" /> データのみ（最強キャラ・組合せランキング用）</label>
             <p class="finance-desc" style="margin:4px 0 0">対戦しない強い人の部隊を、最強キャラから探す・組合せランキングにだけ反映したい時にチェックしてください。対戦相手データや勝負予想・逆引き・順引きには出ません。チェックした時はギルド名の入力が必須です。</p>
@@ -6051,17 +6045,24 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           })();
         }
         document.getElementById("btnUpSend").addEventListener("click", function () {
-          var evSel = document.querySelector('input[name="upEvent"]:checked');
-          var evName = evSel ? evSel.value : "統一";
+          var evName = "統一"; // ギルド名で後段判定（幽遊・ひまわり＝野望）
           var dataOnly = upMode === "enemy" && !!(upDataOnlyEl && upDataOnlyEl.checked);
           var selfName = upMode === "self" && upSelfNameEl ? upSelfNameEl.value : "";
-          var sendEvent = upMode === "guild" ? "自ギルド" : (upMode === "self" ? "自分の部隊" : (dataOnly ? evName + "（データ）" : evName));
           var guild = upMode !== "enemy" ? "無課金の逆襲"
             : (dataOnly ? upGuildText.value.replace(/^\s+|\s+$/g, "")
               : (upGuildText.value.replace(/^\s+|\s+$/g, "") || upGuildSel.value));
+          if (guild === "幽遊" || guild === "ひまわり") evName = "野望";
+          var sendEvent = upMode === "guild" ? "自ギルド" : (upMode === "self" ? "自分の部隊" : (dataOnly ? evName + "（データ）" : evName));
           var fs = upFilesEl.files;
           if (upMode === "self" && !selfName) { upMsgEl.textContent = "自分の名前を選んでください（チーム画面に名前が出ないため）。"; return; }
           if (!guild) { upMsgEl.textContent = dataOnly ? "データのみの時はギルド名を入力してください。" : "ギルド名を選択するか、新しいギルド名を書いてください。"; return; }
+          if (upMode === "enemy" && upGuildText.value.replace(/^\s+|\s+$/g, "")) {
+            var norm = function (t) { return t.normalize("NFKC").replace(/[\s　]/g, ""); };
+            var opts = Array.prototype.slice.call(upGuildSel.options).map(function (o) { return o.value; }).filter(Boolean);
+            var hit = opts.filter(function (g) { return norm(g) === norm(guild); })[0];
+            if (hit && hit !== guild && window.confirm("「" + guild + "」は登録済みの「" + hit + "」と同じギルドですか？\nOKで「" + hit + "」として登録します。")) guild = hit;
+            if (guild === "幽遊" || guild === "ひまわり") { evName = "野望"; sendEvent = dataOnly ? evName + "（データ）" : evName; }
+          }
           if (!fs || !fs.length) { upMsgEl.textContent = "画像を選んでください。"; return; }
           var files = Array.prototype.slice.call(fs);
           upQueue.push({ files: files, guild: guild, sendEvent: sendEvent, selfName: selfName });
@@ -6157,6 +6158,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           });
           // 最新シーズンのみ表示：イベントごとに最新の開始日のグループだけ残す。
           // 旧シーズンのグループ（旧朝パン・ひよこ侍・橘家等）は表示・予想の選択肢から外す。
+          var allGroupsSnapshot = groups;
           var latestStart = {};
           order.forEach(function (k) {
             var g = groups[k];
@@ -6170,10 +6172,18 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             return (groups[b].updated || 0) - (groups[a].updated || 0);
           });
           var curGuild = upGuildSel.value;
-          var guildNames = [];
-          order.forEach(function (key) { if (!/（データ）$/.test(groups[key].event) && groups[key].guild !== "無課金の逆襲" && guildNames.indexOf(groups[key].guild) < 0) guildNames.push(groups[key].guild); }); // 敵アップのギルド選択に自ギルドを出さない（平井さん 2026-12-19）
-          upGuildSel.innerHTML = "<option value=\"\">選択してください</option>" + guildNames.map(function (g) {
-            return "<option value=\"" + escHtml(g) + "\">" + escHtml(g) + "</option>";
+          // 過去登録ギルドを全部出す（最新シーズン外も。手打ちで別ギルド化する事故防止、平井さん 2027-01-02）
+          var allGuildMap = {};
+          Object.keys(allGroupsSnapshot).forEach(function (key) {
+            var g = allGroupsSnapshot[key];
+            if (/（データ）$/.test(g.event) || g.event === "自ギルド" || g.guild === "無課金の逆襲") return;
+            if (!allGuildMap[g.guild] || (g.updated || 0) > allGuildMap[g.guild].updated) allGuildMap[g.guild] = { guild: g.guild, event: g.event, updated: g.updated || 0 };
+          });
+          var guildList = Object.keys(allGuildMap).map(function (k) { return allGuildMap[k]; }).sort(function (a, b) { return b.updated - a.updated; });
+          var guildNames = guildList.map(function (g) { return g.guild; });
+          upGuildSel.innerHTML = "<option value=\"\">選択してください</option>" + guildList.map(function (g) {
+            var ev = (g.guild === "幽遊" || g.guild === "ひまわり") ? "野望" : "統一";
+            return "<option value=\"" + escHtml(g.guild) + "\">" + escHtml(g.guild) + "（" + ev + "）</option>";
           }).join("");
           if (curGuild && guildNames.indexOf(curGuild) >= 0) upGuildSel.value = curGuild;
           scoutGroups = groups; scoutOrder = order;
@@ -13556,7 +13566,7 @@ var tries=0, iv=setInterval(function(){
           var mode=modal?modal.getAttribute('data-up-mode'):'enemy';
           if(files&&files.files&&files.files.length){
             var dOnly=document.getElementById('upDataOnly');
-            var evName=mode==='guild'?'自ギルド':(mode==='self'?'自分の部隊':(ev?ev.value:'')+((dOnly&&dOnly.checked)?'（データ）':''));
+            var gn=guildSel?guildSel.value:''; var evName=mode==='guild'?'自ギルド':(mode==='self'?'自分の部隊':((gn==='幽遊'||gn==='ひまわり')?'野望':'統一')+((dOnly&&dOnly.checked)?'（データ）':''));
             send('upload_submit',{feature_name:'scout',file_count:files.files.length,event_name:evName,target_type:mode,
               guild_name:mode!=='enemy'?'無課金の逆襲':clean(guildSel?guildSel.value:'')});
           }
