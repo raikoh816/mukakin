@@ -1965,7 +1965,7 @@
               <label class="mp-field-label" for="mpDisplay">表示名</label>
               <input class="mp-display-input" id="mpDisplay" type="text" maxlength="20" placeholder="短縮名" title="最初に設定した表示名で固定されます">
             </div>
-            <p class="mp-profile-note">表示名は文字数を減らすために短縮しています。変更したい場合問い合わせから連絡ください</p>
+            <p class="mp-profile-note">表示名は文字数を減らすために短縮しています。変更したい場合<button type="button" id="mpInquiryOpen" style="background:none;border:none;padding:0;color:#f0b84a;text-decoration:underline;font:inherit;cursor:pointer">問い合わせ</button>から連絡ください</p>
             <span class="mp-save-state" id="mpSaveState"></span>
           </div>
           <div class="mp-summary-bar" id="mpSummaryBar">
@@ -2452,6 +2452,22 @@
         </div>
       </section>
 
+
+      <div class="modal-overlay" id="inquiryModal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="inquiryTitle">
+          <h3 id="inquiryTitle">📮 問い合わせ（ネタ・要望ポスト）</h3>
+          <p style="margin:0;font-size:.92rem;line-height:1.6">表示名の変更希望などはこちらから送ってください。</p>
+          <label for="inquiryName">名前</label>
+          <select id="inquiryName"></select>
+          <label for="inquiryText">内容</label>
+          <textarea id="inquiryText" rows="4" placeholder="問い合わせ内容をどうぞ" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #c8ab63;background:#fff;color:#2b2118;font-size:1rem;font-family:inherit"></textarea>
+          <div class="modal-actions">
+            <span class="finance-send-msg" id="inquiryMsg"></span>
+            <button type="button" class="btn-post" id="inquiryClose">閉じる</button>
+            <button type="button" class="btn-post" id="inquirySend">送信する</button>
+          </div>
+        </div>
+      </div>
 
       <!-- ギルメン募集コピペ集 -->
       <section aria-labelledby="recruit-h" data-tab-group="other">
@@ -6578,6 +6594,49 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             btn.disabled = false;
           });
         });
+
+
+        /* 問い合わせポップアップ（マイページ表示名など） */
+        (function () {
+          var modal = document.getElementById("inquiryModal");
+          var openBtn = document.getElementById("mpInquiryOpen");
+          if (!modal || !openBtn) return;
+          var nameEl = document.getElementById("inquiryName");
+          var textEl = document.getElementById("inquiryText");
+          var msgEl = document.getElementById("inquiryMsg");
+          ["匿名", "湖柳"].concat(members).forEach(function (n) {
+            var opt = document.createElement("option");
+            opt.value = n; opt.textContent = memberShortName(n);
+            nameEl.appendChild(opt);
+          });
+          function close() { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); }
+          openBtn.addEventListener("click", function () {
+            var mp = document.getElementById("mpName");
+            if (mp && mp.value) nameEl.value = mp.value;
+            else if (postNameEl.value) nameEl.value = postNameEl.value;
+            if (!textEl.value) textEl.value = "表示名変更希望：";
+            msgEl.textContent = "";
+            modal.classList.add("open"); modal.setAttribute("aria-hidden", "false");
+            setTimeout(function () { textEl.focus(); }, 50);
+          });
+          document.getElementById("inquiryClose").addEventListener("click", close);
+          modal.addEventListener("click", function (ev) { if (ev.target === modal) close(); });
+          document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && modal.classList.contains("open")) close(); });
+          document.getElementById("inquirySend").addEventListener("click", function () {
+            var text = textEl.value.replace(/^\s+|\s+$/g, "");
+            if (!text || text === "表示名変更希望：") { msgEl.textContent = "内容を書いてください。"; textEl.focus(); return; }
+            var btn = this; btn.disabled = true; msgEl.textContent = "送信中…";
+            fetch(FIN_GAS_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" },
+              body: JSON.stringify({ token: FIN_TOKEN, type: "post", name: nameEl.value || "匿名", text: text })
+            }).then(function () {
+              msgEl.textContent = "送信しました！ 確認後に反映されます。";
+              textEl.value = ""; btn.disabled = false;
+              setTimeout(close, 900);
+            }, function () {
+              msgEl.textContent = "送信できませんでした。もう一度どうぞ。"; btn.disabled = false;
+            });
+          });
+        })();
 
         /* ---------- 出欠確認（GAS共有） ----------
            日付キー（当日）で毎日0時に自然に未回答へ戻る。自分の名前は端末に記憶。
