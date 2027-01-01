@@ -1606,6 +1606,9 @@
       .mp-pool-item.selected{outline:2px solid #e05252;background:rgba(224,82,82,.18)}
       .mp-pool-item.in-use{opacity:.45}
       .mp-pool-item.not-owned{opacity:.55}
+      .mp-pool-add{display:block;width:100%;margin-top:3px;padding:3px 0;border:1px solid rgba(201,162,39,.65);border-radius:999px;background:rgba(201,162,39,.14);color:var(--gold-bright);cursor:pointer;font:inherit;font-size:.95rem;font-weight:900;line-height:1.2}
+      .mp-pool-add:active{background:#b03a2e;color:#fff}
+      .mp-pool-add:disabled{opacity:.35;cursor:default}
       .mp-slot{min-height:96px;text-align:center;cursor:pointer;padding:5px 2px}
       .mp-slot img{width:42px;height:56px;object-fit:cover;border-radius:6px;cursor:pointer}
       .mp-pool.closed{display:none}
@@ -2123,7 +2126,7 @@
           <div class="mp-acc closed" id="vsAcc">
             <button type="button" class="mp-acc-head" id="vsAccHead" aria-expanded="false"><span>編成・sim分析</span><span class="acc-mark">▾ 開く</span></button>
             <div class="mp-acc-body">
-              <p class="ace-lead">前衛4＋控え2。アイコンをタップすると空き枠へ入ります。満員の時はアイコンを選んで枠をタップで入れ替え。ドラッグ＆ドロップもできます。<br>各枠で<b>戦力（500万単位・8,000万まで選択）と星</b>を試しに修正できます（所持カード自体は変わりません）。<b>未所持カードは初期500万</b>です。<b>リセット</b>を押すと所持の戦力・星（未所持は500万）に戻ります。</p>
+              <p class="ace-lead">前衛4＋控え2。アイコン下の<b>＋</b>を押すと空き枠へ入ります（アイコン自体をタップすると名前・肩書きが出ます）。満員の時は＋で選んで枠をタップで入れ替え。アイコンを枠へ<b>ドラッグ＆ドロップでも配置</b>できます。<br>各枠で<b>戦力（500万単位・8,000万まで選択）と星</b>を試しに修正できます（所持カード自体は変わりません）。<b>未所持カードは初期500万</b>です。<b>リセット</b>を押すと所持の戦力・星（未所持は500万）に戻ります。</p>
               <div class="mp-row"><button type="button" id="mpVirtualResetAll" class="mp-tab">全枠リセット（所持の戦力・星に戻す）</button></div>
               <div class="mp-slots-wrap"><div id="mpSlots" class="mp-slots"></div></div>
               <div class="mp-tabs" id="mpPoolFilter">
@@ -12596,7 +12599,8 @@ function renderPool(){
     return '<div class="mp-pool-item'+(selectedImg===c._img?" selected":"")+(used.indexOf(c._img)>=0?" in-use":"")+(st.owned?"":" not-owned")
       +'" draggable="true" data-poolimg="'+escHtml(c._img)+'" title="'+escHtml(c.name)+'">'
       +charIconHtml(c._img,"",' data-diag-card-name="'+escHtml(c.name)+'" data-diag-card-attr="'+escHtml(c.attr==="緑"?"地":c.attr)+'" data-diag-card-tag="'+escHtml(c.rarity+(c.attackType?"・"+c.attackType+"攻撃":""))+'" role="button" tabindex="0" aria-label="'+escHtml(c.name)+'の詳細"')
-      +'<div>'+fmtNum(poolPower(c))+'万'+(st.owned?"":"（未所持）")+'</div></div>';
+      +'<div>'+fmtNum(poolPower(c))+'万'+(st.owned?"":"（未所持）")+'</div>'
+      +'<button type="button" class="mp-pool-add" data-addimg="'+escHtml(c._img)+'" aria-label="'+escHtml(c.name)+'を空き枠へ入れる"'+(used.indexOf(c._img)>=0?" disabled":"")+'>＋</button></div>';
   }).join("")||'<p class="ace-empty">該当なし（マイページで所持を登録してください）</p>';
 }
 function placeVirtual(img,slot){
@@ -12805,9 +12809,10 @@ $("mpPoolToggle").addEventListener("click",function(){
   this.textContent=closed?"▾":"▴";
 });
 $("mpPool").addEventListener("click",function(e){
-  if(e.target.closest("[data-diag-card-name]"))return; /* アイコンタップは名前・肩書きポップアップ */
+  var add=e.target.closest("[data-addimg]");
+  if(!add&&e.target.closest("[data-diag-card-name]"))return; /* アイコンタップは名前・肩書きポップアップ */
   var it=e.target.closest("[data-poolimg]"); if(!it)return;
-  var img=it.getAttribute("data-poolimg"), d=ensureMember();
+  var img=add?add.getAttribute("data-addimg"):it.getAttribute("data-poolimg"), d=ensureMember();
   if(!d) return;
   d.virtual=d.virtual||[];
   if(d.virtual.indexOf(img)>=0){selectedImg=(selectedImg===img?"":img);renderPool();return;}
