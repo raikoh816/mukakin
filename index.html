@@ -1680,6 +1680,31 @@
         .mp-slot-edit select{width:82px}
         .mp-slot-reset,.mp-slot-remove{width:62px}
       }
+      /* 仮想部隊枠も横並び（平井さん 2027-01-01）: 前衛1〜4を1行、控えも同じ並び。
+         各セルはラベル→アイコン→戦力→星→リセット／外すの縦積みで枠内に収める */
+      .mp-slots{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+      .mp-slot{flex-direction:column;align-items:center;gap:3px;min-height:0;padding:6px 3px;text-align:center}
+      .mp-slot-pos{color:var(--gold-bright);font-size:.7rem;font-weight:900;line-height:1.25;white-space:nowrap}
+      .mp-slot img,.mp-slot-empty-icon{width:min(44px,100%);height:auto;aspect-ratio:40/54;align-self:center}
+      .mp-slot-empty-icon{display:grid;place-items:center}
+      .mp-slot-main{display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0;gap:3px}
+      .mp-slot-head{justify-content:center;min-height:0}
+      .mp-slot-head:empty{display:none}
+      .mp-slot .mp-slot-name{flex:none;font-size:.72rem}
+      .mp-slot-attr{font-size:.62rem;white-space:nowrap}
+      .mp-slot-edit{flex-direction:column;align-items:stretch;gap:3px}
+      .mp-slot-edit label{flex:none;font-size:0;gap:0}
+      .mp-slot-edit select{flex:none;width:100%;height:28px;padding:2px 1px;font-size:.74rem;text-align:center}
+      .mp-slot-actions{gap:3px}
+      .mp-slot-reset,.mp-slot-remove{flex:1;min-width:0;width:auto;height:26px;padding:2px 0;font-size:.6rem;white-space:nowrap;overflow:hidden}
+      .mp-slot-owned{font-size:.58rem;line-height:1.3}
+      @media (max-width:640px){
+        .mp-slots{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+        .mp-slot{padding:5px 2px;gap:2px}
+        .mp-slot img,.mp-slot-empty-icon{width:min(40px,100%)}
+        .mp-slot-edit select{height:27px;font-size:.7rem}
+        .mp-slot-reset,.mp-slot-remove{height:25px}
+      }
       /* 現状ベスト／育成プラン（2027-01-01）: 前提を混ぜない2タブ */
       .plan-premise{border:1px solid rgba(201,162,39,.5);border-left:4px solid #b03a2e;border-radius:10px;padding:9px 11px;margin:8px 0;line-height:1.6;background:rgba(255,255,255,.025)}
       .plan-premise b{color:var(--gold-bright)}
@@ -12574,12 +12599,12 @@ function renderSlots(){
   box.innerHTML=[0,1,2,3,4,5].map(function(i){
     var img=d&&(d.virtual||[])[i], c=img&&analysisData&&analysisData.cards[img];
     var pos=(i<4?"前衛"+(i+1):"控え"+(i-3));
-    var inner='<div class="mp-slot-empty-icon">空き</div><div class="mp-slot-main"><div class="mp-slot-head"><b>'+pos+'</b><div class="mp-slot-name" style="opacity:.6">未選択</div></div></div>';
+    var inner='<div class="mp-slot-pos">'+pos+'</div><div class="mp-slot-empty-icon">空き</div><div class="mp-slot-main"><div class="mp-slot-head"><div class="mp-slot-name" style="opacity:.6">未選択</div></div></div>';
     if(c){
       var own=stOf(img), eff=vst(img,i), mod=!!vOv(i);
       var starOpts=[0,1,2,3,4].map(function(n){return '<option value="'+n+'"'+(+eff.stars===n?" selected":"")+">★"+n+"</option>";}).join("");
-      inner=charIconHtml(img,"",' data-diag-card-name="'+escHtml(c.name)+'" data-diag-card-attr="'+escHtml(c.attr==="緑"?"地":c.attr)+'" data-diag-card-tag="'+escHtml(c.rarity+(c.attackType?"・"+c.attackType+"攻撃":""))+'" role="button" tabindex="0" aria-label="'+escHtml(c.name)+'の詳細"')+'<div class="mp-slot-main">'
-        +'<div class="mp-slot-head"><b>'+pos+'</b>'+((!own.owned||mod)?'<span class="mp-slot-attr">'+(own.owned?"":"未所持")+(mod?(own.owned?"修正中":"・修正中"):"")+'</span>':"")+'</div>'
+      inner='<div class="mp-slot-pos">'+pos+'</div>'+charIconHtml(img,"",' data-diag-card-name="'+escHtml(c.name)+'" data-diag-card-attr="'+escHtml(c.attr==="緑"?"地":c.attr)+'" data-diag-card-tag="'+escHtml(c.rarity+(c.attackType?"・"+c.attackType+"攻撃":""))+'" role="button" tabindex="0" aria-label="'+escHtml(c.name)+'の詳細"')+'<div class="mp-slot-main">'
+        +((!own.owned||mod)?'<div class="mp-slot-head"><span class="mp-slot-attr">'+(own.owned?"":"未所持")+(mod?(own.owned?"修正中":"・修正中"):"")+'</span></div>':"")
         +'<div class="mp-slot-edit">'
         +'<label>戦力 <select data-vf="power" data-vslot="'+i+'" aria-label="戦力（500万単位・8000万まで）">'+powerOpts(vPower(c,img,i),own.owned?"所持":"初期")+'</select></label>'
         +'<label>星 <select data-vf="stars" data-vslot="'+i+'">'+starOpts+'</select></label>'
