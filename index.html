@@ -1684,11 +1684,15 @@
       .plan-premise{border:1px solid rgba(201,162,39,.5);border-left:4px solid #b03a2e;border-radius:10px;padding:9px 11px;margin:8px 0;line-height:1.6;background:rgba(255,255,255,.025)}
       .plan-premise b{color:var(--gold-bright)}
       .plan-list{display:grid;gap:6px;margin:8px 0}
-      .plan-row{display:flex;gap:9px;align-items:center;border:1px solid rgba(201,162,39,.4);border-radius:11px;padding:6px 9px 6px 6px;background:rgba(255,255,255,.025);min-width:0}
-      .plan-row img{flex:none;width:40px;height:54px;object-fit:cover;border-radius:7px}
-      .plan-pos{flex:none;width:44px;text-align:center;color:var(--gold-bright);font-size:.72rem;font-weight:900;line-height:1.25}
-      .plan-main{flex:1;min-width:0}
-      .plan-meta{color:var(--ink);font-size:.86rem;font-weight:700;line-height:1.45}
+      /* 部隊は横並び（平井さん 2027-01-01）: 前衛1〜4を1行、控えも同じ並び。
+         各セルはラベル→アイコン→戦力の縦積み */
+      .plan-line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+      .plan-cell{border:1px solid rgba(201,162,39,.4);border-radius:11px;padding:6px 3px;background:rgba(255,255,255,.025);min-width:0;text-align:center}
+      .plan-cell img{display:block;margin:3px auto;width:min(52px,100%);height:auto;aspect-ratio:40/54;object-fit:cover;object-position:top center;border-radius:7px}
+      .plan-pos{text-align:center;color:var(--gold-bright);font-size:.72rem;font-weight:900;line-height:1.25}
+      .plan-meta{color:var(--ink);font-size:.72rem;font-weight:700;line-height:1.4;white-space:nowrap}
+      .plan-power{color:var(--gold-bright);font-size:.84rem;font-weight:900;line-height:1.4;white-space:nowrap}
+      .plan-future{color:var(--muted,#b8ab8d);font-size:.6rem;line-height:1.35;white-space:nowrap}
       .plan-steps{margin:8px 0;padding-left:1.35em;line-height:1.65}
       .plan-steps b{color:var(--gold-bright)}
       .plan-h{margin:14px 0 4px;font-size:1rem}
@@ -13082,14 +13086,21 @@ function planData(){
 }
 function planAttrLabel(c){return c.attr==="緑"?"地":c.attr;}
 function planRowsHtml(rec,mode){
-  return '<div class="plan-list">'+rec.members.map(function(c,i){
+  /* 横並び表示: 前衛1〜4を1行、控え1〜2も同じ並びで次の行 */
+  function cell(c,i){
     var o=c._own,st=o.st;
-    var meta="今 Lv"+(+st.lv||1)+"・★"+(+st.stars||0)+"・"+fmtNum(Math.round(o.power))+"万";
-    if(mode==="future") meta+=" → 完凸Lv200前提";
-    return '<div class="plan-row"><div class="plan-pos">'+(i<4?"前衛"+(i+1):"控え"+(i-3))+'</div>'
+    return '<div class="plan-cell"><div class="plan-pos">'+(i<4?"前衛"+(i+1):"控え"+(i-3))+'</div>'
       +charIconHtml(c.card,"",cardPopAttrsFor(c))
-      +'<div class="plan-main"><div class="plan-meta">'+meta+'</div></div></div>';
-  }).join("")+'</div>';
+      +'<div class="plan-meta">Lv'+(+st.lv||1)+' ★'+(+st.stars||0)+'</div>'
+      +'<div class="plan-power">'+fmtNum(Math.round(o.power))+'万</div>'
+      +(mode==="future"?'<div class="plan-future">→完凸Lv200</div>':"")
+      +'</div>';
+  }
+  var front=rec.members.slice(0,4),bench=rec.members.slice(4);
+  return '<div class="plan-list">'
+    +'<div class="plan-line">'+front.map(function(c,i){return cell(c,i);}).join("")+'</div>'
+    +(bench.length?'<div class="plan-line">'+bench.map(function(c,i){return cell(c,i+4);}).join("")+'</div>':"")
+    +'</div>';
 }
 /* 部隊説明（2027-01-01）: どういう部隊か・勝ち筋・役割分担・弱点を
    メンバーの役割フラグから自動生成する（現状／育成で前提の言い回しだけ変える） */
