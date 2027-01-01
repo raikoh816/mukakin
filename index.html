@@ -1574,6 +1574,17 @@
       .mp-slot{border:1px dashed rgba(201,162,39,.6);border-radius:10px;padding:8px;font-size:.85rem}
       .mp-slot select{width:100%;margin-top:4px}
       .mp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+      /* 仮想部隊 相手の階層選択（2027-01-01）: 敵ギルド名→名前→部隊 */
+      .mp-enemy-box{margin:10px 0 6px;padding:10px;border:1px solid rgba(201,162,39,.45);border-radius:12px;background:rgba(255,255,255,.02)}
+      .mp-enemy-title{font-weight:900;color:var(--gold-bright);margin-bottom:8px}
+      .mp-enemy-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+      .mp-enemy-field{min-width:0}
+      .mp-enemy-field label{display:block;margin:0 0 5px;font-size:.8rem;font-weight:800;color:var(--gold-bright)}
+      .mp-enemy-field select{width:100%;min-height:46px;box-sizing:border-box;padding:8px 10px;border:1.5px solid rgba(217,171,60,.6);border-radius:12px;background:rgba(0,0,0,.32);color:var(--ink);font:inherit;font-weight:800}
+      .mp-enemy-scope{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+      .mp-enemy-scope .mp-scope-label{font-size:.8rem;font-weight:800;color:var(--gold-bright)}
+      .mp-enemy-count{color:var(--ink-soft);font-size:.82rem;font-weight:700}
+      @media (max-width:640px){.mp-enemy-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mp-enemy-field.squad{grid-column:1/-1}}
       .mp-result{white-space:pre-wrap;line-height:1.6}
       .mp-summary-bar{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;margin:6px 0 10px}
       .mp-summary-bar b{color:#f0b84a}
@@ -2029,8 +2040,21 @@
                 <button type="button" class="mp-tab mp-attr-btn" data-pa="闇">🟣 闇</button>
               </div>
               <div id="mpPool" class="mp-pool"></div>
+              <div class="mp-enemy-box">
+                <div class="mp-enemy-title">相手を選ぶ（敵ギルド名 → 名前 → 部隊）</div>
+                <div class="mp-enemy-grid">
+                  <div class="mp-enemy-field"><label for="mpEnemyGuild">敵ギルド名</label><select id="mpEnemyGuild"><option value="">全部</option></select></div>
+                  <div class="mp-enemy-field"><label for="mpEnemyName">名前</label><select id="mpEnemyName"><option value="">全部</option></select></div>
+                  <div class="mp-enemy-field squad"><label for="mpEnemy">部隊</label><select id="mpEnemy"><option value="">選択してください</option></select></div>
+                </div>
+                <div class="mp-enemy-scope">
+                  <span class="mp-scope-label">対象</span>
+                  <button type="button" class="mp-tab active" data-enemy-scope="over2000">2,000万超の部隊</button>
+                  <button type="button" class="mp-tab" data-enemy-scope="all">全部</button>
+                  <span class="mp-enemy-count" id="mpEnemyCount"></span>
+                </div>
+              </div>
               <div class="mp-row">
-                <label>相手 <select id="mpEnemy"><option value="">選択してください</option></select></label>
                 <label><input type="radio" name="mpSide" value="atk" checked> 攻め</label>
                 <label><input type="radio" name="mpSide" value="def"> 守り</label>
                 <button type="button" id="mpSimBtn" class="mp-tab">sim分析（1000回）</button>
@@ -12287,6 +12311,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
 var LS="shrineMypageV1", store={};
 try{store=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){store={};}
 var rarity="SSR", member="", saveTimer=null, mpAttrFilter="";
+var enemyGuild="", enemyName="", enemyScope="over2000", enemyKey="";
 function $(id){return document.getElementById(id);}
 function cardsList(){ if(!analysisData||!analysisData.cards) return [];
   return Object.keys(analysisData.cards).map(function(k){var c=analysisData.cards[k];c._img=k;return c;}); }
@@ -12453,17 +12478,67 @@ function clearVirtual(slot){
   var d=ensureMember(); if(!d) return;
   d.virtual=d.virtual||[]; d.virtual[slot]=""; if(d.virtualStats)d.virtualStats[slot]=null; persist(); renderSlots();
 }
-function renderEnemy(){
-  var sel=$("mpEnemy"), cur=sel.value, opts=['<option value="">選択してください</option>'];
-  if(analysisData&&analysisData.squads){
-    Object.keys(analysisData.squads).sort().forEach(function(k){
-      (analysisData.squads[k]||[]).forEach(function(sq,i){
-        if((sq.total||0)<1000) return;
-        opts.push('<option value="'+escHtml(k+"#"+i)+'">'+escHtml(k.replace("|"," ")+" 第"+(i+1)+"部隊 "+fmtNum(sq.total)+"万")+'</option>');
-      });
+function enemyEntries(){
+  var out=[];
+  if(!analysisData||!analysisData.squads) return out;
+  Object.keys(analysisData.squads).forEach(function(k){
+    var sep=k.indexOf("|"); if(sep<0) return;
+    var guild=k.slice(0,sep), name=k.slice(sep+1);
+    if(guild==="無課金の逆襲") return;
+    (analysisData.squads[k]||[]).forEach(function(sq,i){
+      if(enemyScope==="over2000"&&(sq.total||0)<=2000) return;
+      out.push({key:k+"#"+i,guild:guild,name:name,idx:i,total:sq.total||0});
     });
-  }
-  sel.innerHTML=opts.join(""); sel.value=cur;
+  });
+  return out;
+}
+function renderEnemy(){
+  var guildSel=$("mpEnemyGuild"), nameSel=$("mpEnemyName"), sel=$("mpEnemy");
+  if(!guildSel||!nameSel||!sel) return;
+  var all=enemyEntries();
+  /* 敵ギルド名（最大部隊の大きい順） */
+  var guildMax={}, guildCount={}, guildNames={};
+  all.forEach(function(e){
+    guildMax[e.guild]=Math.max(guildMax[e.guild]||0,e.total);
+    guildCount[e.guild]=(guildCount[e.guild]||0)+1;
+    (guildNames[e.guild]=guildNames[e.guild]||{})[e.name]=1;
+  });
+  var guilds=Object.keys(guildMax).sort(function(a,b){return guildMax[b]-guildMax[a]||a.localeCompare(b,"ja");});
+  if(enemyGuild&&guilds.indexOf(enemyGuild)<0){enemyGuild="";enemyName="";enemyKey="";}
+  guildSel.innerHTML='<option value="">全部（'+guilds.length+'ギルド）</option>'+guilds.map(function(g){
+    return '<option value="'+escHtml(g)+'"'+(g===enemyGuild?" selected":"")+'>'+escHtml(g)+"（"+Object.keys(guildNames[g]).length+"名・"+guildCount[g]+"部隊）</option>";
+  }).join("");
+  guildSel.value=enemyGuild;
+  /* 名前（選択ギルド内／全部、最大部隊の大きい順） */
+  var nameMax={}, nameCount={};
+  all.forEach(function(e){
+    if(enemyGuild&&e.guild!==enemyGuild) return;
+    var nk=e.guild+"|"+e.name;
+    nameMax[nk]=Math.max(nameMax[nk]||0,e.total);
+    nameCount[nk]=(nameCount[nk]||0)+1;
+  });
+  var nameKeys=Object.keys(nameMax).sort(function(a,b){return nameMax[b]-nameMax[a]||a.localeCompare(b,"ja");});
+  if(enemyName&&nameKeys.indexOf(enemyName)<0){enemyName="";enemyKey="";}
+  nameSel.innerHTML='<option value="">全部（'+nameKeys.length+'名）</option>'+nameKeys.map(function(nk){
+    var nm=nk.slice(nk.indexOf("|")+1), gd=nk.slice(0,nk.indexOf("|"));
+    var label=enemyGuild?nm:gd+" "+nm;
+    return '<option value="'+escHtml(nk)+'"'+(nk===enemyName?" selected":"")+'>'+escHtml(label)+"（最大"+fmtNum(nameMax[nk])+"万・"+nameCount[nk]+"部隊）</option>";
+  }).join("");
+  nameSel.value=enemyName;
+  /* 部隊（総力の大きい順） */
+  var squads=all.filter(function(e){
+    if(enemyGuild&&e.guild!==enemyGuild) return false;
+    if(enemyName&&(e.guild+"|"+e.name)!==enemyName) return false;
+    return true;
+  }).sort(function(a,b){return b.total-a.total;});
+  if(enemyKey&&!squads.some(function(e){return e.key===enemyKey;})) enemyKey="";
+  sel.innerHTML='<option value="">選択してください</option>'+squads.map(function(e){
+    var label=(enemyName?"":e.guild+" "+e.name+" ")+"第"+(e.idx+1)+"部隊 "+fmtNum(e.total)+"万";
+    return '<option value="'+escHtml(e.key)+'"'+(e.key===enemyKey?" selected":"")+'>'+escHtml(label)+'</option>';
+  }).join("");
+  sel.value=enemyKey;
+  var cnt=$("mpEnemyCount");
+  if(cnt) cnt.textContent="該当 "+squads.length+"部隊"+(enemyScope==="over2000"?"（2,000万超のみ）":"（全部）");
 }
 function renderAll(){renderSummary();renderGrid();renderSlots();renderEnemy();}
 function renderNamePicker(){
@@ -12624,6 +12699,16 @@ $("mpSlots").addEventListener("drop",function(e){
     this.setAttribute("aria-expanded",open?"true":"false");
     this.querySelector(".acc-mark").textContent=open?"▴ 閉じる":"▾ 開く";
     if(open){renderSummary();renderGrid();renderSlots();renderEnemy();}
+  });
+});
+$("mpEnemyGuild").addEventListener("change",function(){enemyGuild=this.value;enemyName="";enemyKey="";renderEnemy();});
+$("mpEnemyName").addEventListener("change",function(){enemyName=this.value;enemyKey="";renderEnemy();});
+$("mpEnemy").addEventListener("change",function(){enemyKey=this.value;});
+document.querySelectorAll("[data-enemy-scope]").forEach(function(b){
+  b.addEventListener("click",function(){
+    enemyScope=b.getAttribute("data-enemy-scope");
+    document.querySelectorAll("[data-enemy-scope]").forEach(function(x){x.classList.toggle("active",x===b);});
+    renderEnemy();
   });
 });
 $("mpSimBtn").addEventListener("click",function(){
