@@ -1539,6 +1539,15 @@
       .mp-card{display:flex;align-items:stretch;gap:9px;border:1px solid rgba(201,162,39,.45);border-radius:12px;padding:6px 8px 6px 6px;font-size:.82rem;background:rgba(255,255,255,.025)}
       .mp-card.not-owned{opacity:.48}
       .mp-card img{flex:none;width:52px;height:68px;object-fit:cover;border-radius:8px}
+      .mp-icon-wrap{flex:none;width:52px;height:68px;border:2.5px solid #999;border-radius:10px;overflow:hidden;cursor:pointer;box-sizing:border-box}
+      .mp-icon-wrap img{width:100%;height:100%;border-radius:0}
+      .mp-icon-wrap.attr-dark{border-color:#7b5ea7;box-shadow:inset 0 0 0 1px rgba(123,94,167,.5)}
+      .mp-icon-wrap.attr-green{border-color:#4d9b5f;box-shadow:inset 0 0 0 1px rgba(77,155,95,.5)}
+      .mp-icon-wrap.attr-light{border-color:#d9a441;box-shadow:inset 0 0 0 1px rgba(217,164,65,.55)}
+      .mp-attr-tabs{margin-top:0}
+      .mp-attr-btn.active[data-a="緑"]{background:#2e7d46;border-color:#2e7d46}
+      .mp-attr-btn.active[data-a="光"]{background:#b8860b;border-color:#b8860b}
+      .mp-attr-btn.active[data-a="闇"]{background:#6a4c93;border-color:#6a4c93}
       .mp-card-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:1px 0}
       .mp-card-head{display:flex;align-items:baseline;gap:7px;min-width:0}
       .mp-card .mp-name{flex:1;min-width:0;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1968,8 +1977,13 @@
                 <button type="button" class="mp-tab" data-r="SR">SR</button>
                 <button type="button" class="mp-tab" data-r="R">R</button>
               </div>
+              <div class="mp-tabs mp-attr-tabs" id="mpAttrTabs" aria-label="属性フィルタ">
+                <button type="button" class="mp-tab mp-attr-btn active" data-a="">全部</button>
+                <button type="button" class="mp-tab mp-attr-btn" data-a="緑">🟢 地</button>
+                <button type="button" class="mp-tab mp-attr-btn" data-a="光">🟡 光</button>
+                <button type="button" class="mp-tab mp-attr-btn" data-a="闇">🟣 闇</button>
+              </div>
               <div class="mp-row">
-                <label>属性 <select id="mpAttr"><option value="">全部</option><option>光</option><option>緑</option><option>闇</option></select></label>
                 <label>検索 <input id="mpSearch" type="search" placeholder="カード名"></label>
                 <label><input id="mpOwnedOnly" type="checkbox"> 所持のみ</label>
               </div>
@@ -12196,7 +12210,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
 (function(){
 var LS="shrineMypageV1", store={};
 try{store=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){store={};}
-var rarity="SSR", member="", saveTimer=null;
+var rarity="SSR", member="", saveTimer=null, mpAttrFilter="";
 function $(id){return document.getElementById(id);}
 function cardsList(){ if(!analysisData||!analysisData.cards) return [];
   return Object.keys(analysisData.cards).map(function(k){var c=analysisData.cards[k];c._img=k;return c;}); }
@@ -12289,18 +12303,21 @@ function renderSummary(){
 function renderGrid(){
   var grid=$("mpGrid");
   if(!member){grid.innerHTML='<p class="ace-empty">名前を選んでください。</p>';return;}
-  var attr=$("mpAttr").value,q=$("mpSearch").value.trim(),ownOnly=$("mpOwnedOnly").checked;
+  var attr=mpAttrFilter,q=$("mpSearch").value.trim(),ownOnly=$("mpOwnedOnly").checked;
   var list=cardsList().filter(function(c){return c.rarity===rarity&&(!attr||c.attr===attr)
     &&(!q||c.name.indexOf(q)>=0)&&(!ownOnly||stOf(c._img).owned);})
     .sort(function(a,b){return estPower(b,stOf(b._img))-estPower(a,stOf(a._img));});
   grid.innerHTML=list.map(function(c){
     var st=stOf(c._img);
     var stars=[0,1,2,3,4].map(function(n){return '<option value="'+n+'"'+(+st.stars===n?" selected":"")+">★"+n+"</option>";}).join("");
+    var attrCls={"闇":"attr-dark","緑":"attr-green","地":"attr-green","光":"attr-light"}[c.attr]||"";
+    var attrLabel=c.attr==="緑"?"地":c.attr;
+    var popTag=c.rarity+"・"+attrLabel+"属性"+(c.attackType?"・"+c.attackType+"攻撃":"");
     return '<div class="mp-card'+(st.owned?"":" not-owned")+'" data-img="'+escHtml(c._img)+'">'
-      +charIconHtml(c._img,"")
+      +'<div class="mp-icon-wrap '+attrCls+'" data-diag-card-name="'+escHtml(c.name)+'" data-diag-card-attr="'+escHtml(attrLabel)+'" data-diag-card-tag="'+escHtml(popTag)+'" role="button" tabindex="0" aria-label="'+escHtml(c.name)+'の詳細">'+charIconHtml(c._img,"")+'</div>'
       +'<div class="mp-card-main">'
       +'<div class="mp-card-head"><div class="mp-name" title="'+escHtml(c.name)+'">'+escHtml(c.name)+'</div>'
-      +'<div class="mp-card-meta">'+escHtml(c.attr)+'・'+escHtml(c.attackType||"")+'</div></div>'
+      +'<div class="mp-card-meta">'+escHtml(attrLabel)+'・'+escHtml(c.attackType||"")+'</div></div>'
       +'<div class="mp-card-controls">'
       +'<label>星<select data-f="stars" aria-label="星">'+stars+'</select></label>'
       +'<label>Lv<input type="number" data-f="lv" min="1" max="200" value="'+(+st.lv||1)+'" aria-label="レベル"></label>'
@@ -12434,8 +12451,14 @@ $("mpRarity").addEventListener("click",function(e){
   this.querySelectorAll(".mp-tab").forEach(function(x){x.classList.toggle("active",x===b);});
   renderGrid();
 });
-["mpAttr","mpSearch","mpOwnedOnly"].forEach(function(id){
+["mpSearch","mpOwnedOnly"].forEach(function(id){
   $(id).addEventListener("input",renderGrid); $(id).addEventListener("change",renderGrid);
+});
+$("mpAttrTabs").addEventListener("click",function(e){
+  var b=e.target.closest("[data-a]"); if(!b)return;
+  mpAttrFilter=b.getAttribute("data-a");
+  this.querySelectorAll(".mp-attr-btn").forEach(function(x){x.classList.toggle("active",x===b);});
+  renderGrid();
 });
 $("mpGrid").addEventListener("change",function(e){
   var card=e.target.closest("[data-img]"); if(!card)return;
