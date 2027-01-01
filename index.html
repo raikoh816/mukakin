@@ -1681,6 +1681,13 @@
       .plan-steps{margin:8px 0;padding-left:1.35em;line-height:1.65}
       .plan-steps b{color:var(--gold-bright)}
       .plan-h{margin:14px 0 4px;font-size:1rem}
+      .plan-explain{border:1px solid rgba(201,162,39,.45);border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(255,255,255,.025);line-height:1.65}
+      .plan-explain h4{margin:10px 0 4px;font-size:.95rem;color:var(--gold-bright)}
+      .plan-explain h4:first-child{margin-top:0}
+      .plan-explain p{margin:4px 0}
+      .plan-explain ul{margin:4px 0;padding-left:1.25em}
+      .plan-explain li{margin:2px 0}
+      .plan-explain b{color:var(--gold-bright)}
       /* マイページ名前選択：神社デザインのカスタムピッカー */
       .mp-profile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:end;margin:4px 0 10px}
       .mp-field{min-width:0}
@@ -13035,6 +13042,82 @@ function planRowsHtml(rec,mode){
       +'<div class="plan-meta">'+meta+'</div></div></div>';
   }).join("")+'</div>';
 }
+/* 部隊説明（2027-01-01）: どういう部隊か・勝ち筋・役割分担・弱点を
+   メンバーの役割フラグから自動生成する（現状／育成で前提の言い回しだけ変える） */
+function planExplainHtml(rec,mode){
+  var ms=rec.members;
+  function has(f){return ms.filter(function(c){return c.flags[f];});}
+  function nm(list){return list.map(function(c){return shortName(c.name);}).join("・");}
+  function attrOf(c){return planAttrLabel(c);}
+  var sleep=has("sleep"),dream=has("dream"),poison=has("poison"),eater=has("eater"),
+      stun=has("stun"),flip=has("flip"),guard=has("guard"),cleanse=has("cleanse"),
+      heal=has("heal"),konjo=has("konjo"),aoe=has("aoe"),serial=has("serial"),
+      survivor=ms.filter(function(c){return c.flags.survivor||c.flags.lone;});
+  var benchEntry=ms.filter(function(c,i){return i>=4&&c.flags.entry;});
+  var ace=ms.slice().sort(function(a,b){
+    return mode==="future"?(b.quality-a.quality):((b.ch.power||0)-(a.ch.power||0));})[0];
+  var totalPow=ms.reduce(function(a,c){return a+(c.ch.power||0);},0)||1;
+  var aceShare=(ace.ch.power||0)/totalPow;
+  /* 型の判定 */
+  var types=[];
+  if(sleep.length&&dream.length)types.push("睡眠連鎖型");
+  if(poison.length&&eater.length)types.push("毒連鎖型");
+  if(stun.length>=2)types.push("スタンで止める型");
+  if(aoe.length>=2||serial.length)types.push("全体攻撃で崩す型");
+  if(guard.length+cleanse.length+heal.length>=2)types.push("受けて粘る支援型");
+  if(mode==="now"&&aceShare>=0.4)types.push("エース集中型");
+  if(!types.length)types.push("バランス型");
+  var typeText=types.slice(0,2).join("＋");
+  var intro=(mode==="future"
+    ? "育てきった時のこの部隊は<b>"+escHtml(typeText)+"</b>です。軸は<b>"+escHtml(shortName(ace.name))+"</b>（"+escHtml(ace.role)+"）で、"
+    : "今のこの部隊は<b>"+escHtml(typeText)+"</b>です。軸は<b>"+escHtml(shortName(ace.name))+"</b>（"+fmtNum(Math.round(ace.ch.power||0))+"万・部隊の"+Math.round(aceShare*100)+"%）で、");
+  var cores=[];
+  if(sleep.length&&dream.length)cores.push("眠らせ（"+nm(sleep)+"）→ドリームハンター（"+nm(dream)+"）");
+  if(poison.length&&eater.length)cores.push("毒撒き（"+nm(poison)+"）→ポイズンイーター（"+nm(eater)+"）");
+  if(stun.length)cores.push("スタン（"+nm(stun)+"）で相手の手番を止める");
+  if(flip.length)cores.push("再行動付与（"+nm(flip)+"）で決め技をもう1回");
+  intro+=cores.length?escHtml(cores.join("、"))+"、これが勝ち筋の中心です。"
+    :"状態異常の連鎖より、戦力と役割の噛み合いで押し切るのが勝ち筋です。";
+  /* 勝ち筋 */
+  var win=[];
+  if(sleep.length&&dream.length)win.push("まず"+nm(sleep)+"で敵を眠らせ、眠った敵を"+nm(dream)+"のドリームハンターで落とす。眠らせ役が複数いるほど、起こされても貼り直せます。");
+  if(poison.length&&eater.length)win.push(nm(poison)+"で毒を撒き、毒の入った敵を"+nm(eater)+"のポイズンイーターで回収する。毒は戦力差・疲労で割り引かれにくいので、格上にも刺さります。");
+  if(stun.length)win.push(nm(stun)+"のスタンで要の敵の手番を止め、その間に前衛で殴り切る。");
+  if(flip.length)win.push(nm(flip)+"の再行動付与で、軸や回収役の決め技をもう1回回して連鎖を加速させる。");
+  if(aoe.length)win.push(nm(aoe)+"の全体攻撃で前衛をまとめて削り、状態異常や回収役が通りやすい盤面を作る。");
+  if(guard.length||cleanse.length||heal.length)win.push([guard.length?"かばい（"+nm(guard)+"）":"",cleanse.length?"浄化（"+nm(cleanse)+"）":"",heal.length?"回復（"+nm(heal)+"）":""].filter(Boolean).join("・")+"で要を守り、連鎖が回るまでの時間を稼ぐ。");
+  if(benchEntry.length)win.push("控えの"+nm(benchEntry)+"は入場スキル持ちで、前衛が崩れた後半に入って盤面を動かす二段構えです。");
+  if(survivor.length)win.push(nm(survivor)+"は後半の切り札（サバイバー／孤軍奮闘）で、人数が減った終盤に捲る役です。");
+  if(!win.length)win.push("大きな連鎖はないので、属性有利と戦力差で正面から押し切る形です。相手の属性を見て当てる部隊を選ぶと安定します。");
+  /* 役割分担 */
+  var roles=ms.map(function(c,i){
+    return "<li><b>"+(i<4?"前衛"+(i+1):"控え"+(i-3))+" "+escHtml(shortName(c.name))+"</b>（"+escHtml(attrOf(c))+"）— "+escHtml(c.role)
+      +(c===ace?"。部隊の軸":"")+"</li>";
+  }).join("");
+  /* 弱点 */
+  var weak=[];
+  var weakTo={"緑":"闇","闇":"光","光":"地"};
+  var attrPow={},attrCnt={};
+  ms.forEach(function(c){attrPow[c.attr]=(attrPow[c.attr]||0)+(c.ch.power||0);attrCnt[c.attr]=(attrCnt[c.attr]||0)+1;});
+  var topAttr=Object.keys(attrCnt).sort(function(a,b){return attrCnt[b]-attrCnt[a];})[0];
+  if(topAttr&&attrCnt[topAttr]>=3)weak.push((topAttr==="緑"?"地":topAttr)+"属性が"+attrCnt[topAttr]+"人と偏っているので、不利な"+weakTo[topAttr]+"属性のエースがいる部隊には属性不利（×0.8）がかかりやすいです。");
+  if(!cleanse.length)weak.push("浄化役がいないので、毒・睡眠連鎖の相手では状態異常を消せずに崩されやすいです。");
+  if(!guard.length)weak.push("かばい役がいないので、軸や回収役を初手で眠らされたり集中攻撃されたりすると連鎖が止まります。");
+  if(poison.length&&!eater.length)weak.push("毒撒きはいますが回収役（ポイズンイーター）がいないので、毒の削りだけで落とし切る形になります。");
+  if(sleep.length&&!dream.length)weak.push("眠らせ役はいますがドリームハンターがいないので、眠らせた敵を落とす速度が落ちます。");
+  if(sleep.length&&dream.length)weak.push("睡眠連鎖が中心なので、浄化持ちや眠りにくい相手では勝ち筋が細ります。その時はスタン・全体攻撃側で殴り切る形に切り替わります。");
+  if(mode==="now"&&aceShare>=0.5)weak.push(shortName(ace.name)+"に戦力の"+Math.round(aceShare*100)+"%が寄っているので、眠らされたり疲労が溜まったりすると一気に弱くなります。");
+  var locked=ms.filter(function(c){return (+c._own.st.lv||1)<76;});
+  if(mode==="future"&&locked.length)weak.push("今は"+nm(locked)+"がLv76未満でスキル未解放のため、この形は育成が進むまでは完成しません（育成順の上位から開けてください）。");
+  if(mode==="now"&&locked.length)weak.push(nm(locked)+"はLv76未満でスキル未解放のため、今は戦力枠としての働きが中心です。");
+  var benchPow=ms.slice(4).reduce(function(a,c){return a+(c.ch.power||0);},0);
+  if(mode==="now"&&ms.length>=6&&benchPow/totalPow<0.12)weak.push("控えの戦力が部隊の"+Math.round(benchPow/totalPow*100)+"%と薄く、前衛が崩れた後の捲り手が弱いです。");
+  if(!weak.length)weak.push("目立った穴はありません。状態異常の発動率と属性相性で勝負が決まる部隊です。");
+  return '<div class="plan-explain"><h4>この部隊はどういう部隊か</h4><p>'+intro+'</p>'
+    +'<h4>勝ち筋</h4><ul>'+win.map(function(w){return "<li>"+escHtml(w)+"</li>";}).join("")+'</ul>'
+    +'<h4>役割分担</h4><ul>'+roles+'</ul>'
+    +'<h4>弱点・注意</h4><ul>'+weak.map(function(w){return "<li>"+escHtml(w)+"</li>";}).join("")+'</ul></div>';
+}
 function planGrowSteps(rec){
   var ace=rec.members.slice().sort(function(a,b){return b.quality-a.quality;})[0];
   var ranked=rec.members.map(function(c){
@@ -13089,6 +13172,7 @@ function renderPlan(){
       +'<p class="mp-summary-bar"><span>現状ベスト <b>'+fmtNum(Math.round(rec.total))+'万</b>（'+rec.members.length+'人）</span>'
       +(bestSq?'<span>登録済み最強部隊 '+fmtNum(Math.round(bestSq.total||0))+'万との差 <b>'+(diff>=0?"+":"")+fmtNum(diff)+'万</b></span>':"")+'</p>'
       +planRowsHtml(rec,"now")
+      +planExplainHtml(rec,"now")
       +'<p class="ace-empty">並びは前衛4＋控え2の推奨順です。野望・統一の全部隊配分は下の「自分の部隊診断 → 全部隊推奨」で見られます。</p>';
   }else{
     var nowSet={},futSet={};
@@ -13103,6 +13187,7 @@ function renderPlan(){
           +(outNames.length?escHtml(outNames.join("・"))+'が外れます':"")
         : 'メンバーは現状ベストと同じです')+'</span></p>'
       +planRowsHtml(rec,"future")
+      +planExplainHtml(rec,"future")
       +planGrowSteps(rec)
       +'<p class="ace-empty">この6人以外へのリンゴ・凸素材は、原則後回しで大丈夫です。新しいSSRを引いたらマイページで所持に切り替えて、ここが変わるか見てください。</p>';
   }
