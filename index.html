@@ -1548,7 +1548,7 @@
       .mp-attr-btn.active[data-a="緑"]{background:#2e7d46;border-color:#2e7d46}
       .mp-attr-btn.active[data-a="光"]{background:#b8860b;border-color:#b8860b}
       .mp-attr-btn.active[data-a="闇"]{background:#6a4c93;border-color:#6a4c93}
-      .mp-card-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:1px 0}
+      .mp-card-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:1px 0}
       .mp-card-head{display:flex;align-items:baseline;gap:7px;min-width:0}
       .mp-card .mp-name{flex:1;min-width:0;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .mp-card-meta{flex:none;color:var(--ink-soft);font-size:.74rem;font-weight:700}
@@ -1562,11 +1562,12 @@
       @media (max-width:640px){
         .mp-grid{grid-template-columns:minmax(0,1fr)}
         .mp-card{gap:7px;padding-right:6px}
-        .mp-card-controls{gap:4px}
-        .mp-card select{width:54px}
-        .mp-card input[data-f="lv"]{width:52px}
-        .mp-card input[data-f="power"]{width:62px}
-        .mp-own{padding:4px 8px}
+        .mp-card-controls{gap:3px}
+        .mp-card-controls label{gap:2px}
+        .mp-card select{width:48px;padding:3px 2px}
+        .mp-card input[data-f="lv"]{width:44px;padding:3px 2px}
+        .mp-card input[data-f="power"]{width:52px;padding:3px 2px}
+        .mp-own{padding:4px 7px}
       }
       .mp-own.on{background:#b03a2e;color:#fff;border:1px solid #b03a2e}
       .mp-slots-wrap{position:sticky;top:6px;z-index:40;background:var(--card);padding:6px;border:1px solid rgba(201,162,39,.45);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
@@ -12534,8 +12535,6 @@ function renderGrid(){
     return '<div class="mp-card'+(st.owned?"":" not-owned")+'" data-img="'+escHtml(c._img)+'">'
       +'<div class="mp-icon-wrap '+attrCls+'" data-diag-card-name="'+escHtml(c.name)+'" data-diag-card-attr="'+escHtml(attrLabel)+'" data-diag-card-tag="'+escHtml(popTag)+'" role="button" tabindex="0" aria-label="'+escHtml(c.name)+'の詳細">'+charIconHtml(c._img,"")+'</div>'
       +'<div class="mp-card-main">'
-      +'<div class="mp-card-head"><div class="mp-name" title="'+escHtml(c.name)+'">'+escHtml(c.name)+'</div>'
-      +'<div class="mp-card-meta">'+escHtml(attrLabel)+'・'+escHtml(c.attackType||"")+'</div></div>'
       +'<div class="mp-card-controls">'
       +'<label>星<select data-f="stars" aria-label="星">'+stars+'</select></label>'
       +'<label>Lv<input type="number" data-f="lv" min="1" max="200" value="'+(+st.lv||1)+'" aria-label="レベル"></label>'
