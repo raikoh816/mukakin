@@ -1599,6 +1599,17 @@
       .mp-slot-reset:disabled{opacity:.35;cursor:default}
       .mp-slot-owned{font-size:.62rem;opacity:.75;line-height:1.2}
       .mp-slot.modified{border-color:#e05252;border-style:solid}
+      /* 仮想部隊6枠をスマホでも横1行に収める（2027-01-01） */
+      .mp-slots-wrap{box-sizing:border-box;max-width:100%;overflow:hidden}
+      .mp-slots{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%;max-width:100%}
+      .mp-slot{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;padding:5px 2px;font-size:.72rem}
+      .mp-slot b{display:block;font-size:.68rem;white-space:nowrap}
+      .mp-slot img{width:min(42px,100%);height:auto;aspect-ratio:3/4}
+      .mp-slot .mp-slot-name{font-size:.6rem;overflow-wrap:anywhere}
+      .mp-slot-edit label{flex-direction:column;align-items:stretch;gap:1px;font-size:.6rem;text-align:center}
+      .mp-slot-edit input[type=number],.mp-slot-edit select{width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:2px 1px;font-size:.72rem;text-align:center}
+      .mp-slot-reset,.mp-slot-remove{width:100%;max-width:100%;box-sizing:border-box;padding:2px 1px;font-size:.66rem;white-space:nowrap}
+      .mp-slot-owned{font-size:.56rem;overflow-wrap:anywhere}
       /* マイページ名前選択：神社デザインのカスタムピッカー */
       .mp-profile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:end;margin:4px 0 10px}
       .mp-field{min-width:0}
@@ -2010,6 +2021,12 @@
                 <button type="button" class="mp-tab" data-pr="SR">SR</button>
                 <button type="button" class="mp-tab" data-pr="R">R</button>
                 <button type="button" class="mp-tab" id="mpPoolToggle" aria-expanded="true" aria-controls="mpPool" title="アイコン一覧の表示／非表示">▴ アイコン</button>
+              </div>
+              <div class="mp-tabs mp-attr-tabs" id="mpPoolAttrTabs" aria-label="仮想部隊アイコンの属性フィルタ">
+                <button type="button" class="mp-tab mp-attr-btn active" data-pa="">全部</button>
+                <button type="button" class="mp-tab mp-attr-btn" data-pa="緑">🟢 地</button>
+                <button type="button" class="mp-tab mp-attr-btn" data-pa="光">🟡 光</button>
+                <button type="button" class="mp-tab mp-attr-btn" data-pa="闇">🟣 闇</button>
               </div>
               <div id="mpPool" class="mp-pool"></div>
               <div class="mp-row">
@@ -12326,7 +12343,7 @@ function renderGrid(){
       +'</div></div></div>';
   }).join("")||'<p class="ace-empty">該当なし</p>';
 }
-var poolFilter="owned", selectedImg="";
+var poolFilter="owned", poolAttrFilter="", selectedImg="";
 function shortCardName(c){var m=c.name.match(/「([^」]+)」/);return m?m[1]:c.name;}
 function renderSlots(){
   var d=ensureMember(), box=$("mpSlots");
@@ -12354,7 +12371,7 @@ function renderPool(){
   var box=$("mpPool"); if(!box) return;
   var d=ensureMember(), used=(d&&d.virtual)||[];
   var list=cardsList().filter(function(c){
-    return poolFilter==="owned"?stOf(c._img).owned:c.rarity===poolFilter;
+    return (poolFilter==="owned"?stOf(c._img).owned:c.rarity===poolFilter)&&(!poolAttrFilter||c.attr===poolAttrFilter||(poolAttrFilter==="緑"&&c.attr==="地"));
   }).sort(function(a,b){return estPower(b,stOf(b._img))-estPower(a,stOf(a._img));});
   box.innerHTML=list.map(function(c){
     var st=stOf(c._img);
@@ -12475,6 +12492,12 @@ $("mpPoolFilter").addEventListener("click",function(e){
   var b=e.target.closest("[data-pr]"); if(!b)return;
   poolFilter=b.getAttribute("data-pr");
   this.querySelectorAll(".mp-tab").forEach(function(x){x.classList.toggle("active",x===b);});
+  renderPool();
+});
+$("mpPoolAttrTabs").addEventListener("click",function(e){
+  var b=e.target.closest("[data-pa]"); if(!b)return;
+  poolAttrFilter=b.getAttribute("data-pa");
+  this.querySelectorAll(".mp-attr-btn").forEach(function(x){x.classList.toggle("active",x===b);});
   renderPool();
 });
 $("mpPoolToggle").addEventListener("click",function(){
