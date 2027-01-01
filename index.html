@@ -1575,6 +1575,38 @@
       .mp-slot-reset:disabled{opacity:.35;cursor:default}
       .mp-slot-owned{font-size:.62rem;opacity:.75;line-height:1.2}
       .mp-slot.modified{border-color:#e05252;border-style:solid}
+      /* マイページ名前選択：神社デザインのカスタムピッカー */
+      .mp-profile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:end;margin:4px 0 10px}
+      .mp-field{min-width:0}
+      .mp-field-label{display:block;margin:0 0 6px;font-size:.82rem;font-weight:800;letter-spacing:.08em;color:var(--gold-bright)}
+      .mp-name-picker{position:relative}
+      .mp-name-btn{width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border:1.5px solid var(--gold);border-radius:14px;background:linear-gradient(180deg,rgba(240,223,174,.10),rgba(0,0,0,.28));color:var(--ink);font:inherit;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 16px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent}
+      .mp-name-btn:active{transform:translateY(1px)}
+      .mp-name-btn:focus-visible{outline:2px solid var(--vermillion);outline-offset:2px}
+      .mp-name-current{flex:1;min-width:0;text-align:left;font-size:1.08rem;font-weight:900;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .mp-name-current.is-placeholder{color:var(--ink-soft);font-size:.98rem}
+      .mp-name-chevron{flex:none;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(217,171,60,.75);border-radius:50%;color:var(--gold-bright);font-size:1rem;line-height:1;transition:transform .18s ease}
+      .mp-name-picker.open .mp-name-chevron{transform:rotate(180deg)}
+      .mp-name-panel{position:absolute;z-index:80;top:calc(100% + 8px);left:0;width:min(560px,calc(100vw - 56px));max-height:min(52vh,420px);overflow:auto;padding:10px;border:1.5px solid var(--gold);border-radius:16px;background:linear-gradient(180deg,#242838,#171a26);box-shadow:0 18px 42px rgba(0,0,0,.55)}
+      .mp-name-panel[hidden]{display:none}
+      .mp-name-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+      .mp-name-option{min-height:46px;padding:8px 6px;border:1px solid rgba(217,171,60,.42);border-radius:11px;background:rgba(255,255,255,.035);color:var(--ink);font:inherit;font-size:.94rem;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent}
+      .mp-name-option:active{transform:translateY(1px)}
+      .mp-name-option.selected{border-color:#c0452f;background:linear-gradient(180deg,#c0452f,#9c2b1a);color:#fff;box-shadow:0 5px 14px rgba(156,43,26,.35)}
+      .mp-display-input{width:100%;min-height:52px;box-sizing:border-box;padding:10px 16px;border:1.5px solid rgba(217,171,60,.55);border-radius:14px;background:rgba(0,0,0,.28);color:var(--ink);-webkit-text-fill-color:var(--ink);font:inherit;font-size:1.08rem;font-weight:900;opacity:1}
+      .mp-display-input:disabled{opacity:.82}
+      .mp-profile-note{grid-column:1/-1;margin:0;color:var(--ink-soft);font-size:.86rem;line-height:1.55}
+      .mp-save-state{grid-column:1/-1;min-height:1.2em;color:var(--gold-bright);font-size:.82rem;font-weight:700}
+      .mp-save-state:empty{display:none}
+      .mp-self-upload{width:100%;min-height:52px;margin:10px 0 4px;padding:10px 16px;border:1.5px solid var(--gold);border-radius:14px;background:linear-gradient(180deg,#c0452f,#9c2b1a);color:#fff;font:inherit;font-size:1rem;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(156,43,26,.28);-webkit-tap-highlight-color:transparent}
+      .mp-self-upload:active{transform:translateY(1px)}
+      .mp-self-upload-note{margin:4px 0 10px;color:var(--ink-soft);font-size:.84rem;line-height:1.5;text-align:center}
+      @media (max-width:640px){
+        .mp-profile{grid-template-columns:minmax(0,1fr);gap:12px}
+        .mp-name-panel{width:calc(100vw - 56px)}
+        .mp-name-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+        .mp-name-option{font-size:.9rem}
+      }
     </style>
   </head>
   <body data-active-tab="shrine">
@@ -1880,10 +1912,26 @@
       <section aria-labelledby="mypage-h" data-tab-group="training">
         <div class="sec-head"><h2 id="mypage-h">マイページ</h2><div class="rule"></div><span class="note">所持カード</span></div>
         <div class="card ace-card">
-          <div class="mp-row">
-            <label>名前 <select id="mpName"><option value="">選択してください</option></select></label>
-            <label>表示名 <input id="mpDisplay" type="text" maxlength="20" placeholder="短縮名" title="最初に設定した表示名で固定されます"></label><span class="note">表示名は文字数を減らすために短縮しています。変更したい場合問い合わせから連絡ください</span>
-            <span id="mpSaveState"></span>
+          <div class="mp-profile">
+            <div class="mp-field">
+              <span class="mp-field-label" id="mpNameLabel">名前</span>
+              <div class="mp-name-picker" id="mpNamePicker">
+                <button type="button" class="mp-name-btn" id="mpNameBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="mpNameLabel mpNameCurrent">
+                  <span class="mp-name-current is-placeholder" id="mpNameCurrent">選択してください</span>
+                  <span class="mp-name-chevron" aria-hidden="true">▾</span>
+                </button>
+                <div class="mp-name-panel" id="mpNamePanel" role="listbox" aria-labelledby="mpNameLabel" hidden>
+                  <div class="mp-name-grid" id="mpNameGrid"></div>
+                </div>
+                <select id="mpName" hidden aria-hidden="true" tabindex="-1"><option value="">選択してください</option></select>
+              </div>
+            </div>
+            <div class="mp-field">
+              <label class="mp-field-label" for="mpDisplay">表示名</label>
+              <input class="mp-display-input" id="mpDisplay" type="text" maxlength="20" placeholder="短縮名" title="最初に設定した表示名で固定されます">
+            </div>
+            <p class="mp-profile-note">表示名は文字数を減らすために短縮しています。変更したい場合問い合わせから連絡ください</p>
+            <span class="mp-save-state" id="mpSaveState"></span>
           </div>
           <div class="mp-summary-bar" id="mpSummaryBar">
             <span>総所持枚数 <b id="mpTotalOwned">-</b></span>
@@ -1893,6 +1941,8 @@
           <div class="mp-acc closed" id="mpAcc">
             <button type="button" class="mp-acc-head" id="mpAccHead" aria-expanded="false"><span>所持カード一覧・編集</span><span class="acc-mark">▾ 開く</span></button>
             <div class="mp-acc-body">
+              <button type="button" class="mp-self-upload" id="mpSelfUploadBtn" data-up-mode="self">🙋 自分の部隊を登録する</button>
+              <p class="mp-self-upload-note">部隊画面のスクショを送ると、所持カードの初期表示に反映されます</p>
               <ul class="up-list">
                 <li>名前を選ぶと、登録済み部隊から所持カードを初期表示します</li>
                 <li>星・メモリーランク・レベル・戦力は手で直せます。所持／非所持も切り替えられます</li>
@@ -12307,6 +12357,21 @@ function renderEnemy(){
   sel.innerHTML=opts.join(""); sel.value=cur;
 }
 function renderAll(){renderSummary();renderGrid();renderSlots();renderEnemy();}
+function renderNamePicker(){
+  var grid=$("mpNameGrid"), current=$("mpNameCurrent");
+  if(!grid||!current) return;
+  grid.innerHTML=members().map(function(n){
+    var selected=n===member;
+    return '<button type="button" class="mp-name-option'+(selected?" selected":"")+'" role="option" aria-selected="'+(selected?"true":"false")+'" data-mp-name="'+escHtml(n)+'" title="'+escHtml(n)+'">'+escHtml(memberShortName(n))+'</button>';
+  }).join("");
+  current.textContent=member?memberShortName(member):"選択してください";
+  current.classList.toggle("is-placeholder",!member);
+}
+function closeNamePicker(){
+  var picker=$("mpNamePicker"), panel=$("mpNamePanel"), btn=$("mpNameBtn");
+  if(!picker||!panel||!btn) return;
+  picker.classList.remove("open"); panel.hidden=true; btn.setAttribute("aria-expanded","false");
+}
 function initNames(){
   var sel=$("mpName");
   if(sel.options.length>1||!members().length) return;
@@ -12315,9 +12380,33 @@ function initNames(){
   });
   var saved=""; try{saved=localStorage.getItem("shrineDiagMember")||"";}catch(e){}
   if(saved&&members().indexOf(saved)>=0){sel.value=saved;member=saved;ensureMember();renderAll();loadShared();}
+  renderNamePicker();
 }
 $("mpName").addEventListener("change",function(){
-  member=this.value; ensureMember(); renderAll(); loadShared();
+  member=this.value; renderNamePicker(); ensureMember(); renderAll(); loadShared();
+});
+$("mpNameBtn").addEventListener("click",function(){
+  var picker=$("mpNamePicker"), panel=$("mpNamePanel"), willOpen=panel.hidden;
+  if(willOpen){renderNamePicker();picker.classList.add("open");panel.hidden=false;this.setAttribute("aria-expanded","true");
+    var selected=panel.querySelector(".mp-name-option.selected");
+    if(selected)selected.scrollIntoView({block:"nearest"});
+  }else closeNamePicker();
+});
+$("mpNameGrid").addEventListener("click",function(e){
+  var option=e.target.closest("[data-mp-name]"); if(!option)return;
+  var sel=$("mpName"); sel.value=option.getAttribute("data-mp-name");
+  closeNamePicker(); sel.dispatchEvent(new Event("change",{bubbles:true}));
+});
+document.addEventListener("click",function(e){
+  var picker=$("mpNamePicker");
+  if(picker&&!picker.contains(e.target))closeNamePicker();
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape")closeNamePicker();
+});
+$("mpSelfUploadBtn").addEventListener("click",function(){
+  var selfName=$("upSelfName");
+  if(selfName&&member)selfName.value=member;
 });
 $("mpDisplay").addEventListener("change",function(){
   var d=ensureMember(); if(!d||d.displayNameSet){renderSummary();return;}
