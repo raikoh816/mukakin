@@ -1550,6 +1550,21 @@
       .mp-slot select{width:100%;margin-top:4px}
       .mp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
       .mp-result{white-space:pre-wrap;line-height:1.6}
+      .mp-summary-bar{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;margin:6px 0 10px}
+      .mp-summary-bar b{color:#f0b84a}
+      .mp-acc.closed>.mp-acc-body{display:none}
+      .mp-acc-head{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid rgba(201,162,39,.55);border-radius:10px;background:transparent;color:inherit;cursor:pointer;font-weight:700;font-size:1rem}
+      .mp-pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;max-height:340px;overflow:auto;padding:4px}
+      .mp-pool-item{border:1px solid rgba(201,162,39,.35);border-radius:8px;padding:3px;text-align:center;cursor:grab;font-size:.62rem;line-height:1.15;background:rgba(255,255,255,.03)}
+      .mp-pool-item img{width:44px;height:58px;object-fit:cover;border-radius:5px;pointer-events:none}
+      .mp-pool-item.selected{outline:2px solid #e05252;background:rgba(224,82,82,.18)}
+      .mp-pool-item.in-use{opacity:.45}
+      .mp-pool-item.not-owned{opacity:.55}
+      .mp-slot{min-height:104px;text-align:center;cursor:pointer}
+      .mp-slot img{width:52px;height:68px;object-fit:cover;border-radius:6px;pointer-events:none}
+      .mp-slot.dragover{outline:2px dashed #e05252}
+      .mp-slot .mp-slot-name{font-size:.72rem;font-weight:700;line-height:1.2}
+      .mp-slot-remove{margin-top:3px;padding:2px 10px;border-radius:999px;cursor:pointer}
     </style>
   </head>
   <body data-active-tab="shrine">
@@ -1851,43 +1866,70 @@
       </section>
 
 
-      <!-- マイページ・仮想部隊（2027-01-01） -->
+      <!-- マイページ（2027-01-01） -->
       <section aria-labelledby="mypage-h" data-tab-group="training">
-        <div class="sec-head"><h2 id="mypage-h">マイページ・仮想部隊</h2><div class="rule"></div><span class="note">所持カードと試し編成</span></div>
+        <div class="sec-head"><h2 id="mypage-h">マイページ</h2><div class="rule"></div><span class="note">所持カード</span></div>
         <div class="card ace-card">
-          <ul class="up-list">
-            <li>名前を選ぶと、登録済み部隊から所持カードを初期表示します</li>
-            <li>星・メモリーランク・レベル・戦力は手で直せます。所持／非所持も切り替えられます</li>
-            <li>保存はこの端末＋共有保存（共有はGAS再デプロイ後に有効）</li>
-            <li>仮想部隊は6枠組んで、相手部隊とのsim勝率を出せます</li>
-          </ul>
           <div class="mp-row">
             <label>名前 <select id="mpName"><option value="">選択してください</option></select></label>
             <label>表示名 <input id="mpDisplay" type="text" maxlength="20" placeholder="短縮名"></label>
-            <span id="mpSummary"></span>
-          </div>
-          <div class="mp-tabs" id="mpRarity">
-            <button type="button" class="mp-tab active" data-r="SSR">SSR</button>
-            <button type="button" class="mp-tab" data-r="SR">SR</button>
-            <button type="button" class="mp-tab" data-r="R">R</button>
-          </div>
-          <div class="mp-row">
-            <label>属性 <select id="mpAttr"><option value="">全部</option><option>光</option><option>緑</option><option>闇</option></select></label>
-            <label>検索 <input id="mpSearch" type="search" placeholder="カード名"></label>
-            <label><input id="mpOwnedOnly" type="checkbox"> 所持のみ</label>
             <span id="mpSaveState"></span>
           </div>
-          <div id="mpGrid" class="mp-grid"><p class="ace-empty">名前を選んでください。</p></div>
-          <h3>仮想部隊（6枠）</h3>
-          <p class="ace-lead">前衛4＋控え2。所持カードから選べます（非所持も試せます）。</p>
-          <div id="mpSlots" class="mp-slots"></div>
-          <div class="mp-row">
-            <label>相手 <select id="mpEnemy"><option value="">選択してください</option></select></label>
-            <label><input type="radio" name="mpSide" value="atk" checked> 攻め</label>
-            <label><input type="radio" name="mpSide" value="def"> 守り</label>
-            <button type="button" id="mpSimBtn" class="mp-tab">sim分析（1000回）</button>
+          <div class="mp-summary-bar" id="mpSummaryBar">
+            <span>総所持枚数 <b id="mpTotalOwned">-</b></span>
+            <span id="mpSummary">SSR -・SR -・R -</span>
+            <span>部隊数 <b id="mpSquadCount">-</b></span>
           </div>
-          <div id="mpResult" class="mp-result"></div>
+          <div class="mp-acc closed" id="mpAcc">
+            <button type="button" class="mp-acc-head" id="mpAccHead" aria-expanded="false"><span>所持カード一覧・編集</span><span class="acc-mark">▾ 開く</span></button>
+            <div class="mp-acc-body">
+              <ul class="up-list">
+                <li>名前を選ぶと、登録済み部隊から所持カードを初期表示します</li>
+                <li>星・メモリーランク・レベル・戦力は手で直せます。所持／非所持も切り替えられます</li>
+                <li>保存はこの端末＋共有保存</li>
+              </ul>
+              <div class="mp-tabs" id="mpRarity">
+                <button type="button" class="mp-tab active" data-r="SSR">SSR</button>
+                <button type="button" class="mp-tab" data-r="SR">SR</button>
+                <button type="button" class="mp-tab" data-r="R">R</button>
+              </div>
+              <div class="mp-row">
+                <label>属性 <select id="mpAttr"><option value="">全部</option><option>光</option><option>緑</option><option>闇</option></select></label>
+                <label>検索 <input id="mpSearch" type="search" placeholder="カード名"></label>
+                <label><input id="mpOwnedOnly" type="checkbox"> 所持のみ</label>
+              </div>
+              <div id="mpGrid" class="mp-grid"><p class="ace-empty">名前を選んでください。</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 仮想部隊（2027-01-01） -->
+      <section aria-labelledby="virtual-h" data-tab-group="training">
+        <div class="sec-head"><h2 id="virtual-h">仮想部隊</h2><div class="rule"></div><span class="note">試し編成とsim分析</span></div>
+        <div class="card ace-card">
+          <div class="mp-summary-bar"><span>仮想部隊 <b id="mpVirtualTotal">-</b></span></div>
+          <div class="mp-acc closed" id="vsAcc">
+            <button type="button" class="mp-acc-head" id="vsAccHead" aria-expanded="false"><span>編成・sim分析</span><span class="acc-mark">▾ 開く</span></button>
+            <div class="mp-acc-body">
+              <p class="ace-lead">前衛4＋控え2。下のアイコンをドラッグ＆ドロップ、またはタップで選んで枠をタップしてください。</p>
+              <div id="mpSlots" class="mp-slots"></div>
+              <div class="mp-tabs" id="mpPoolFilter">
+                <button type="button" class="mp-tab active" data-pr="owned">所持</button>
+                <button type="button" class="mp-tab" data-pr="SSR">SSR</button>
+                <button type="button" class="mp-tab" data-pr="SR">SR</button>
+                <button type="button" class="mp-tab" data-pr="R">R</button>
+              </div>
+              <div id="mpPool" class="mp-pool"></div>
+              <div class="mp-row">
+                <label>相手 <select id="mpEnemy"><option value="">選択してください</option></select></label>
+                <label><input type="radio" name="mpSide" value="atk" checked> 攻め</label>
+                <label><input type="radio" name="mpSide" value="def"> 守り</label>
+                <button type="button" id="mpSimBtn" class="mp-tab">sim分析（1000回）</button>
+              </div>
+              <div id="mpResult" class="mp-result"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -12136,14 +12178,21 @@ function stOf(img){var d=ensureMember();return (d&&d.cards[img])||{owned:0,stars
 function setSt(img,patch){var d=ensureMember();if(!d)return;
   d.cards[img]=Object.assign({},stOf(img),patch);persist();renderSummary();}
 function renderSummary(){
-  var d=ensureMember(); if(!d){$("mpSummary").textContent="";return;}
-  var all=cardsList(), out=[];
+  var d=ensureMember();
+  if(!d){$("mpSummary").textContent="SSR -・SR -・R -";$("mpTotalOwned").textContent="-";$("mpSquadCount").textContent="-";$("mpVirtualTotal").textContent="-";return;}
+  var all=cardsList(), out=[], totalOwn=0;
   ["SSR","SR","R"].forEach(function(r){
     var tot=all.filter(function(c){return c.rarity===r;}).length;
     var own=all.filter(function(c){return c.rarity===r&&stOf(c._img).owned;}).length;
-    out.push(r+" "+own+"/"+tot);
+    totalOwn+=own; out.push(r+" "+own+"/"+tot);
   });
   $("mpSummary").textContent=out.join("・");
+  $("mpTotalOwned").textContent=totalOwn+"枚";
+  var sqs=(analysisData&&analysisData.squads["無課金の逆襲|"+member])||[];
+  $("mpSquadCount").textContent=sqs.length+"部隊";
+  var v=(d.virtual||[]).filter(Boolean), vp=0;
+  v.forEach(function(img){var c=analysisData&&analysisData.cards[img];if(c)vp+=estPower(c,stOf(img));});
+  $("mpVirtualTotal").textContent=v.length?fmtNum(Math.round(vp))+"万（"+v.length+"人）":"未編成";
   if(document.activeElement!==$("mpDisplay")) $("mpDisplay").value=d.displayName||memberShortName(member);
 }
 function renderGrid(){
@@ -12168,26 +12217,44 @@ function renderGrid(){
       +'</div>';
   }).join("")||'<p class="ace-empty">該当なし</p>';
 }
+var poolFilter="owned", selectedImg="";
+function shortCardName(c){var m=c.name.match(/「([^」]+)」/);return m?m[1]:c.name;}
 function renderSlots(){
   var d=ensureMember(), box=$("mpSlots");
-  var opts='<option value="">空き</option>'+cardsList().slice()
-    .sort(function(a,b){return estPower(b,stOf(b._img))-estPower(a,stOf(a._img));})
-    .map(function(c){return '<option value="'+escHtml(c._img)+'">'+escHtml(c.rarity+" "+c.name)+(stOf(c._img).owned?"":"（非所持）")+'</option>';}).join("");
   box.innerHTML=[0,1,2,3,4,5].map(function(i){
-    return '<div class="mp-slot"><b>'+(i<4?"前衛"+(i+1):"控え"+(i-3))+'</b>'
-      +'<select data-slot="'+i+'">'+opts+'</select><div data-slotinfo="'+i+'"></div></div>';
+    var img=d&&(d.virtual||[])[i], c=img&&analysisData&&analysisData.cards[img];
+    var inner=c?charIconHtml(img,"")+'<div class="mp-slot-name">'+escHtml(shortCardName(c))+'</div><div>'+fmtNum(estPower(c,stOf(img)))+'万・'+escHtml(c.attr)+'</div><button type="button" class="mp-slot-remove" data-remove="'+i+'">外す</button>'
+      :'<div style="padding:28px 0;opacity:.6">空き<br>ここへドロップ</div>';
+    return '<div class="mp-slot" data-slotbox="'+i+'" '+(img?'draggable="true" data-dragimg="'+escHtml(img)+'"':"")+'>'
+      +'<b>'+(i<4?"前衛"+(i+1):"控え"+(i-3))+'</b>'+inner+'</div>';
   }).join("");
-  if(d) (d.virtual||[]).forEach(function(img,i){
-    var sel=box.querySelector('[data-slot="'+i+'"]'); if(sel) sel.value=img||"";
-  });
-  updateSlotInfo();
+  renderPool(); renderSummary();
 }
-function updateSlotInfo(){
-  document.querySelectorAll("[data-slot]").forEach(function(sel){
-    var i=sel.getAttribute("data-slot"), info=document.querySelector('[data-slotinfo="'+i+'"]');
-    var c=analysisData&&analysisData.cards[sel.value];
-    info.textContent=c?("戦力 "+fmtNum(estPower(c,stOf(sel.value)))+"万・"+c.attr):"";
-  });
+function renderPool(){
+  var box=$("mpPool"); if(!box) return;
+  var d=ensureMember(), used=(d&&d.virtual)||[];
+  var list=cardsList().filter(function(c){
+    return poolFilter==="owned"?stOf(c._img).owned:c.rarity===poolFilter;
+  }).sort(function(a,b){return estPower(b,stOf(b._img))-estPower(a,stOf(a._img));});
+  box.innerHTML=list.map(function(c){
+    var st=stOf(c._img);
+    return '<div class="mp-pool-item'+(selectedImg===c._img?" selected":"")+(used.indexOf(c._img)>=0?" in-use":"")+(st.owned?"":" not-owned")
+      +'" draggable="true" data-poolimg="'+escHtml(c._img)+'" title="'+escHtml(c.name)+'">'
+      +charIconHtml(c._img,"")+'<div>'+escHtml(shortCardName(c))+'</div><div>'+fmtNum(estPower(c,st))+'万</div></div>';
+  }).join("")||'<p class="ace-empty">該当なし（マイページで所持を登録してください）</p>';
+}
+function placeVirtual(img,slot){
+  var d=ensureMember(); if(!d||!img) return;
+  d.virtual=d.virtual||[];
+  var from=d.virtual.indexOf(img);
+  var displaced=d.virtual[slot]||"";
+  if(from>=0&&from!==slot) d.virtual[from]=displaced;
+  d.virtual[slot]=img;
+  selectedImg=""; persist(); renderSlots();
+}
+function clearVirtual(slot){
+  var d=ensureMember(); if(!d) return;
+  d.virtual=d.virtual||[]; d.virtual[slot]=""; persist(); renderSlots();
 }
 function renderEnemy(){
   var sel=$("mpEnemy"), cur=sel.value, opts=['<option value="">選択してください</option>'];
@@ -12237,13 +12304,51 @@ $("mpGrid").addEventListener("click",function(e){
   var card=e.target.closest("[data-img]"), img=card.getAttribute("data-img");
   setSt(img,{owned:stOf(img).owned?0:1}); renderGrid(); renderSlots();
 });
-$("mpSlots").addEventListener("change",function(e){
-  var d=ensureMember(); if(!d)return;
-  d.virtual=d.virtual||[];
-  document.querySelectorAll("[data-slot]").forEach(function(sel){
-    d.virtual[+sel.getAttribute("data-slot")]=sel.value;
+$("mpPoolFilter").addEventListener("click",function(e){
+  var b=e.target.closest("[data-pr]"); if(!b)return;
+  poolFilter=b.getAttribute("data-pr");
+  this.querySelectorAll(".mp-tab").forEach(function(x){x.classList.toggle("active",x===b);});
+  renderPool();
+});
+$("mpPool").addEventListener("click",function(e){
+  var it=e.target.closest("[data-poolimg]"); if(!it)return;
+  var img=it.getAttribute("data-poolimg");
+  selectedImg=(selectedImg===img?"":img); renderPool();
+});
+$("mpSlots").addEventListener("click",function(e){
+  var rm=e.target.closest("[data-remove]");
+  if(rm){clearVirtual(+rm.getAttribute("data-remove"));return;}
+  var box=e.target.closest("[data-slotbox]"); if(!box)return;
+  var slot=+box.getAttribute("data-slotbox");
+  if(selectedImg) placeVirtual(selectedImg,slot);
+});
+document.addEventListener("dragstart",function(e){
+  var it=e.target.closest&&e.target.closest("[data-poolimg],[data-dragimg]");
+  if(!it) return;
+  var img=it.getAttribute("data-poolimg")||it.getAttribute("data-dragimg");
+  e.dataTransfer.setData("text/plain",img);
+  e.dataTransfer.effectAllowed="move";
+});
+$("mpSlots").addEventListener("dragover",function(e){
+  var box=e.target.closest("[data-slotbox]"); if(!box)return;
+  e.preventDefault(); box.classList.add("dragover");
+});
+$("mpSlots").addEventListener("dragleave",function(e){
+  var box=e.target.closest("[data-slotbox]"); if(box)box.classList.remove("dragover");
+});
+$("mpSlots").addEventListener("drop",function(e){
+  var box=e.target.closest("[data-slotbox]"); if(!box)return;
+  e.preventDefault(); box.classList.remove("dragover");
+  var img=e.dataTransfer.getData("text/plain");
+  if(img) placeVirtual(img,+box.getAttribute("data-slotbox"));
+});
+[["mpAccHead","mpAcc"],["vsAccHead","vsAcc"]].forEach(function(pair){
+  $(pair[0]).addEventListener("click",function(){
+    var box=$(pair[1]), open=box.classList.toggle("closed")===false;
+    this.setAttribute("aria-expanded",open?"true":"false");
+    this.querySelector(".acc-mark").textContent=open?"▴ 閉じる":"▾ 開く";
+    if(open){renderSummary();renderGrid();renderSlots();renderEnemy();}
   });
-  persist(); updateSlotInfo();
 });
 $("mpSimBtn").addEventListener("click",function(){
   var out=$("mpResult"), d=ensureMember();
