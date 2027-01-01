@@ -1710,15 +1710,15 @@
       .plan-premise{border:1px solid rgba(201,162,39,.5);border-left:4px solid #b03a2e;border-radius:10px;padding:9px 11px;margin:8px 0;line-height:1.6;background:rgba(255,255,255,.025)}
       .plan-premise b{color:var(--gold-bright)}
       .plan-list{display:grid;gap:6px;margin:8px 0}
-      /* 部隊は横並び（平井さん 2027-01-01）: 前衛1〜4を1行、控えも同じ並び。
-         各セルはラベル→アイコン→戦力の縦積み */
-      .plan-line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-      .plan-cell{border:1px solid rgba(201,162,39,.4);border-radius:11px;padding:6px 3px;background:rgba(255,255,255,.025);min-width:0;text-align:center}
-      .plan-cell img{display:block;margin:3px auto;width:min(52px,100%);height:auto;aspect-ratio:40/54;object-fit:cover;object-position:top center;border-radius:7px}
-      .plan-pos{text-align:center;color:var(--gold-bright);font-size:.72rem;font-weight:900;line-height:1.25}
-      .plan-meta{color:var(--ink);font-size:.72rem;font-weight:700;line-height:1.4;white-space:nowrap}
-      .plan-power{color:var(--gold-bright);font-size:.84rem;font-weight:900;line-height:1.4;white-space:nowrap}
-      .plan-future{color:var(--muted,#b8ab8d);font-size:.6rem;line-height:1.35;white-space:nowrap}
+      /* 部隊はマル並び（平井さん 2027-01-01）: 6人1行。
+         各セルはラベル→アイコン→Lv★→戦力の縦積み、名前・肩書きはポップアップ */
+      .plan-line{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+      .plan-cell{border:1px solid rgba(201,162,39,.4);border-radius:9px;padding:4px 1px;background:rgba(255,255,255,.025);min-width:0;text-align:center;overflow:hidden}
+      .plan-cell img{display:block;margin:2px auto;width:100%;max-width:52px;height:auto;aspect-ratio:40/54;object-fit:cover;object-position:top center;border-radius:6px}
+      .plan-pos{text-align:center;color:var(--gold-bright);font-size:.62rem;font-weight:900;line-height:1.25;white-space:nowrap}
+      .plan-meta{color:var(--ink);font-size:.6rem;font-weight:700;line-height:1.35;white-space:nowrap}
+      .plan-power{color:var(--gold-bright);font-size:.68rem;font-weight:900;line-height:1.35;white-space:nowrap}
+      .plan-future{color:var(--muted,#b8ab8d);font-size:.52rem;line-height:1.3;white-space:nowrap}
       .plan-steps{margin:8px 0;padding-left:1.35em;line-height:1.65}
       .plan-steps b{color:var(--gold-bright)}
       .plan-h{margin:14px 0 4px;font-size:1rem}
@@ -13112,21 +13112,19 @@ function planData(){
 }
 function planAttrLabel(c){return c.attr==="緑"?"地":c.attr;}
 function planRowsHtml(rec,mode){
-  /* 横並び表示: 前衛1〜4を1行、控え1〜2も同じ並びで次の行 */
+  /* マル並び表示: 前衛4＋控え2の6人を1行に */
   function cell(c,i){
     var o=c._own,st=o.st;
     return '<div class="plan-cell"><div class="plan-pos">'+(i<4?"前衛"+(i+1):"控え"+(i-3))+'</div>'
       +charIconHtml(c.card,"",cardPopAttrsFor(c))
       +'<div class="plan-meta">Lv'+(+st.lv||1)+' ★'+(+st.stars||0)+'</div>'
       +'<div class="plan-power">'+fmtNum(Math.round(o.power))+'万</div>'
-      +(mode==="future"?'<div class="plan-future">→完凸Lv200</div>':"")
+      +(mode==="future"?'<div class="plan-future">→完凸</div>':"")
       +'</div>';
   }
-  var front=rec.members.slice(0,4),bench=rec.members.slice(4);
-  return '<div class="plan-list">'
-    +'<div class="plan-line">'+front.map(function(c,i){return cell(c,i);}).join("")+'</div>'
-    +(bench.length?'<div class="plan-line">'+bench.map(function(c,i){return cell(c,i+4);}).join("")+'</div>':"")
-    +'</div>';
+  return '<div class="plan-list"><div class="plan-line">'
+    +rec.members.map(function(c,i){return cell(c,i);}).join("")
+    +'</div></div>';
 }
 /* 部隊説明（2027-01-01）: どういう部隊か・勝ち筋・役割分担・弱点を
    メンバーの役割フラグから自動生成する（現状／育成で前提の言い回しだけ変える） */
