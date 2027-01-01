@@ -2534,7 +2534,7 @@
            自ギルド表示フィルタや診断・成長記録で隠れないようにする。 */
         var RENAMED = { "ちょす": "2ちょすのちょす", "738": "安室奈美恵" };
         function currentName(n) { return RENAMED[n] || n; }
-        /* メンバー名の短縮表示（成長記録・出欠確認で共通、平井さん 2026-12-29） */
+        /* ギルメン名の短縮表示（成長ランキング基準。ギルチャ文章・神社表示で共通、平井さん 2027-01-01） */
         var MEMBER_SHORT = {
           "2ちょすのちょす": "ちょす", "MUGENmadice": "MUGEN",
           "ocean822839": "ocean", "kajin1116": "kajin",
@@ -2545,6 +2545,10 @@
           if (MEMBER_SHORT[n]) return MEMBER_SHORT[n];
           var s = String(n).replace(/[0-9０-９]/g, "").replace(/[！？!?]+$/g, "").trim();
           return s || n;
+        }
+        /* 自ギルドの人だけ短縮。敵ギルドの名前はそのまま出す。 */
+        function displayMemberName(guild, n) {
+          return guild === "無課金の逆襲" ? memberShortName(n) : n;
         }
         var tags = {};
 
@@ -2656,7 +2660,8 @@
           fillAvatar(av, iconFor(name), "avatar-sm");
           line.appendChild(av);
           var nm = document.createElement("span");
-          nm.textContent = name;
+          nm.textContent = memberShortName(name);
+          nm.title = name;
           line.appendChild(nm);
           d.appendChild(line);
           if (tags[name]) {
@@ -2913,7 +2918,7 @@
           if (!o || !o.rival) return "";
           var arr = rivalLines[rivalTier(f.rank)];
           var t = arr[(o.rp || 0) % arr.length];
-          return t.replace("{name}", o.rival);
+          return t.replace("{name}", memberShortName(o.rival));
         }
 
         /* 潮汐・曜日クジラ連動（2026-12-19 平井さん指示）：月齢から潮回りを概算し、曜日別クジラ都市伝説（ちえ袋番外編）と合わせて1行出す */
@@ -3191,7 +3196,7 @@
           });
           return rows.map(function (r) {
             return {
-              name: (r.short || r.member),
+              name: (g.event === "自ギルド" ? memberShortName(r.member) : (r.short || r.member)),
               member: r.member,
               guild: g.guild,
               squads: r.squads.map(function (s, si) {
@@ -5114,7 +5119,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         finNameEl.appendChild(opt0);
         ["湖柳"].concat(members).forEach(function (n) {
           var opt = document.createElement("option");
-          opt.value = n; opt.textContent = n;
+          opt.value = n; opt.textContent = memberShortName(n);
           finNameEl.appendChild(opt);
         });
         if (store.finName && finNameEl.querySelector("option[value='" + store.finName + "']")) finNameEl.value = store.finName;
@@ -5411,7 +5416,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           var title = "ワニナシ金融 ランキング（" + Number(parts[1]) + "/" + Number(parts[2]) + "の回）";
           var medals = ["🥇", "🥈", "🥉"];
           var trs = list.map(function (r, i) {
-            return "<tr><td>" + (medals[i] || (i + 1)) + "</td><td>" + escHtml(r.name) + "</td>" +
+            return "<tr><td>" + (medals[i] || (i + 1)) + "</td><td title=\"" + escHtml(r.name) + "\">" + escHtml(memberShortName(r.name)) + "</td>" +
               "<td class=\"gain\">+" + fmtNum(r.gain) + "</td>" +
               "<td class=\"rate\">" + (typeof r.rate === "number" ? r.rate.toFixed(2) + "倍" : "—") + "</td></tr>";
           }).join("");
@@ -5451,7 +5456,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         if (upSelfNameEl && typeof members !== "undefined") {
           ["湖柳"].concat(members).forEach(function (n) {
             var opt = document.createElement("option");
-            opt.value = n; opt.textContent = n;
+            opt.value = n; opt.textContent = memberShortName(n);
             upSelfNameEl.appendChild(opt);
           });
           try { upSelfNameEl.value = localStorage.getItem("shrineDiagMember") || ""; } catch (e) {}
@@ -5630,8 +5635,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           showUpToast("📤 送信を開始しました（" + files.length + "枚）　画面はそのまま使えます", "", 0);
           runUpQueue();
         });
-        function scoutLine(r, withUnit) {
-          var name = r.short || r.member;
+        function scoutLine(r, withUnit, guild) {
+          var name = guild === "無課金の逆襲" ? memberShortName(r.member) : (r.short || r.member);
           var u = withUnit ? "万" : "";
           var parts = r.squads.map(function (s) { return fmtNum(s.t) + u + "(" + s.a + fmtNum(s.p) + u + ")"; });
           return name + " " + parts.join("/");
@@ -5683,7 +5688,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             groups.slice(0, 6).forEach(function (g) {
               var label;
               if (g.members.length > 1) label = (g.event === "自ギルド" ? "自ギルド" : g.guild) + "データ更新（" + g.members.length + "名）";
-              else if (g.event === "自ギルド" || g.guild === "無課金の逆襲") label = g.member + "データ更新";
+              else if (g.event === "自ギルド" || g.guild === "無課金の逆襲") label = memberShortName(g.member) + "データ更新";
               else label = g.guild + "・" + g.member + "データ更新";
               showLatestUpdate(g.ts, label, g.members);
             });
@@ -5802,8 +5807,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             function top(r) { var m = 0; r.squads.forEach(function (s) { if (s.t > m) m = s.t; }); return m; }
             return top(b) - top(a);
           });
-          var lines = sortedRows.map(function (r) { return r.short || r.member; }); // 行表示はユーザー名のみ、総戦力は開いた各部隊の見出しに出す（平井さん 2026-12-18）
-          var msgs = packScoutMessages(g.guild, sortedRows.map(function (r) { return scoutLine(r); })); // ギルチャコピーは短縮のため単位なし＋「※単位は万」
+          var lines = sortedRows.map(function (r) { return g.event === "自ギルド" ? memberShortName(r.member) : (r.short || r.member); }); // 行表示はユーザー名のみ、総戦力は開いた各部隊の見出しに出す（平井さん 2026-12-18）
+          var msgs = packScoutMessages(g.guild, sortedRows.map(function (r) { return scoutLine(r, false, g.guild); })); // ギルチャコピーは短縮のため単位なし＋「※単位は万」
           var squadTotal = 0, squadMembers = 0;
           sortedRows.forEach(function (r) {
             var c = r.squads.filter(function (sq) { return sq.t >= 2000; }).length;
@@ -6128,7 +6133,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           box.innerHTML = ordered.map(function (e, i) {
             var d = String(e.date).split("-");
             var cls = (i === 0) ? "whale-entry whale-entry-latest" : "whale-entry whale-entry-past";
-            return '<div class="' + cls + '">' + Number(d[0]) + "年" + Number(d[1]) + "月" + Number(d[2]) + "日　" + escHtml(e.name) + "</div>";
+            return '<div class="' + cls + '">' + Number(d[0]) + "年" + Number(d[1]) + "月" + Number(d[2]) + "日　" + escHtml(memberShortName(e.name)) + "</div>";
           }).join("");
         })();
 
@@ -6330,7 +6335,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         var postMsgEl = document.getElementById("postMsg");
         ["匿名", "湖柳"].concat(members).forEach(function (n) {
           var opt = document.createElement("option");
-          opt.value = n; opt.textContent = n;
+          opt.value = n; opt.textContent = memberShortName(n);
           postNameEl.appendChild(opt);
         });
         if (store.postName && postNameEl.querySelector("option[value='" + store.postName + "']")) postNameEl.value = store.postName;
@@ -6404,7 +6409,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           try { myName = localStorage.getItem("att-my-name") || ""; } catch (e) {}
           if (rosterAll.indexOf(myName) < 0) myName = "";
           nameSel.innerHTML = '<option value="">名前を選んでください</option>' + rosterAll.map(function (n) {
-            return '<option value="' + escHtml(n) + '"' + (n === myName ? " selected" : "") + ">" + escHtml(n) + "</option>";
+            return '<option value="' + escHtml(n) + '"' + (n === myName ? " selected" : "") + ">" + escHtml(memberShortName(n)) + "</option>";
           }).join("");
           Object.keys(stateSels).forEach(function (k) {
             stateSels[k].innerHTML = OPTIONS.map(function (o) { return '<option value="' + o + '">' + o + "</option>"; }).join("");
@@ -7412,16 +7417,16 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
                 var analysis = aceSquadAnalysis(e.comp, e.ace);
                 if (e.dupOthers && e.dupOthers.length) {
                   analysis.push("※ " + e.dupOthers.map(function (o) {
-                    return o.guild + "・" + o.member + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
+                    return o.guild + "・" + displayMemberName(o.guild, o.member) + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
                   }).join("、") + "も同じ部隊あります");
                 }
                 if (e.orderDiffOthers && e.orderDiffOthers.length) {
                   analysis.push("※ " + e.orderDiffOthers.map(function (o) {
-                    return o.guild + "・" + o.member + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
+                    return o.guild + "・" + displayMemberName(o.guild, o.member) + "（部隊 " + fmtNum(Math.round(o.squadTotal)) + "万）";
                   }).join("、") + "も同じキャラ構成ですが、並び順が違います");
                 }
                 return '<div class="ace-squad">'
-                  + '<div class="ace-squad-head"><span class="ace-squad-who">' + escHtml(e.guild) + '・' + escHtml(e.member) + '</span>'
+                  + '<div class="ace-squad-head"><span class="ace-squad-who">' + escHtml(e.guild) + '・' + escHtml(displayMemberName(e.guild, e.member)) + '</span>'
                   + '<span class="ace-squad-meta">部隊 ' + fmtNum(Math.round(e.squadTotal)) + '万／このキャラ ' + fmtNum(Math.round(e.ace.power)) + '万</span>'
                   + '</div>'
                   + aceSquadThumbsHtml(e.comp)
@@ -7437,7 +7442,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
             return '<div class="ace-char-item"><button type="button" class="' + cls + '" data-ace-char="' + i + '" aria-expanded="' + (open ? "true" : "false") + '">'
               + charIconHtml(top.ace.card)
               + '<span class="ace-char-text"><span class="ace-char-name">' + escHtml(name) + '</span>'
-              + '<span class="ace-char-meta">最強 ' + fmtNum(Math.round(top.ace.power)) + '万（' + escHtml(top.guild) + '・' + escHtml(top.member) + '）／' + byChar[name].length + '部隊' + (open ? '　▲ 閉じる' : '　▼ 部隊を見る') + '</span></span>'
+              + '<span class="ace-char-meta">最強 ' + fmtNum(Math.round(top.ace.power)) + '万（' + escHtml(top.guild) + '・' + escHtml(displayMemberName(top.guild, top.member)) + '）／' + byChar[name].length + '部隊' + (open ? '　▲ 閉じる' : '　▼ 部隊を見る') + '</span></span>'
               + '</button>'
               + (open ? aceDetailHtml(name) : "")
               + '</div>';
@@ -7684,7 +7689,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               byChar[c.name].count++;
               if ((c.power || 0) > byChar[c.name].maxPower) {
                 byChar[c.name].maxPower = c.power || 0;
-                byChar[c.name].maxWho = e.guild + "・" + e.member;
+                byChar[c.name].maxWho = e.guild + "・" + displayMemberName(e.guild, e.member);
               }
             });
           });
@@ -7799,7 +7804,7 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
               if (!p.card && inf.ch.card) p.card = inf.ch.card;
               if ((inf.ch.power || 0) > p.maxPower) {
                 p.maxPower = inf.ch.power || 0;
-                p.maxWho = e.guild + "・" + e.member;
+                p.maxWho = e.guild + "・" + displayMemberName(e.guild, e.member);
                 if (inf.ch.card) p.card = inf.ch.card;
               }
             });
@@ -10879,7 +10884,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
             + '<button type="button" class="ace-attr-btn' + (diagAllSide === "defense" ? " active" : "") + '" data-diag-all-side="defense">守り</button>'
             + diagInfoBtnHtml((diagAllMode === "arena" ? "闘技場・遺跡用" : "野望・統一用") + "／" + (diagAllSide === "attack" ? "攻め" : "守り") + "の説明", allInfoHtml, "※選択中の" + (diagAllMode === "arena" ? "闘技場・遺跡用" : "野望・統一用") + "／" + (diagAllSide === "attack" ? "攻め" : "守り") + "の説明です")
             + '</div></div></div>';
-          var html = '<div class="diag-all-head"><h3 class="ace-detail-h">' + escHtml(diagMemberSel) + 'さんの全部隊推奨編成</h3>'
+          var html = '<div class="diag-all-head"><h3 class="ace-detail-h">' + escHtml(memberShortName(diagMemberSel)) + 'さんの全部隊推奨編成</h3>'
             + '<span class="diag-all-owned">登録' + rec.ownedCount + '枚・' + squads.length + '部隊分</span></div>'
             + '<ul style="margin:6px 0 0;padding-left:1.2em;font-size:.85rem;line-height:1.6">'
             + '<li><strong class="diag-key">現在の所持カードの実数値</strong>（レベル・星そのまま）で最強部隊を作ります。将来育てる前提では選びません</li>'
@@ -11364,7 +11369,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           var squads = compSquadsFor("無課金の逆襲", diagMemberSel) || [];
           if (!squads.length) {
             squadsEl.innerHTML = "";
-            detailEl.innerHTML = '<p class="ace-empty">' + escHtml(diagMemberSel) + 'さんの編成データがまだ登録されていません。対戦相手データの「自分の部隊アップ」から自分のチーム画面を送ると、ここで診断できるようになります。</p>';
+            detailEl.innerHTML = '<p class="ace-empty">' + escHtml(memberShortName(diagMemberSel)) + 'さんの編成データがまだ登録されていません。対戦相手データの「自分の部隊アップ」から自分のチーム画面を送ると、ここで診断できるようになります。</p>';
             diagResultSync("診断結果を見る");
             return;
           }
@@ -11554,7 +11559,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
           if (!sel) return;
           ["湖柳"].concat(members).forEach(function (n) {
             var opt = document.createElement("option");
-            opt.value = n; opt.textContent = n;
+            opt.value = n; opt.textContent = memberShortName(n);
             sel.appendChild(opt);
           });
           if (diagMemberSel && sel.querySelector("option[value='" + diagMemberSel + "']")) sel.value = diagMemberSel;
