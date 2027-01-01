@@ -1231,7 +1231,7 @@
       .pred-side-btn { flex: 1 1 0; font: inherit; font-weight: 700; font-size: .9rem; padding: 9px 6px; border-radius: 999px; border: 1.5px solid var(--gold); background: transparent; color: var(--ink); cursor: pointer; }
       .pred-side-btn.is-active { background: #b3543f; color: #fff; }
       .battle-subtabs { display:none; }
-      body[data-active-tab="battle"] .battle-subtabs { display:flex; gap:6px; margin:20px 0 0; }
+      body[data-active-tab="battle"] .battle-subtabs { display:flex; gap:6px; margin:14px 0 0; }
       section[data-battle-pane] { margin-top:10px; }
       section[data-battle-pane] .sec-head { display:none; }
       .battle-subtab { flex:1 1 0; font:inherit; font-weight:800; font-size:.92rem; padding:10px 2px; border-radius:12px; border:1.5px solid var(--gold); background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap; }
@@ -1943,6 +1943,12 @@
         </div>
       </section>
 
+          <div class="scout-upload-block" data-tab-group="battle" style="margin-top:20px">
+            <div class="scout-upload-head"><span>データアップ</span><button class="diag-info-btn" id="scoutTipsBtn" type="button" aria-label="説明を見る">ⓘ</button></div>
+            <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadEnemyBtn" data-up-mode="enemy" type="button">🔭 敵データ</button><button class="btn-sub" id="scoutUploadGuildBtn" data-up-mode="guild" type="button">🏠 自ギルド一括</button><button class="btn-sub" id="scoutUploadSelfBtn" data-up-mode="self" type="button">🙋 自データ</button></p>
+            <p style="margin:6px 2px 0;font-size:.62rem;line-height:1.4;opacity:.75">※画像は端末で横1080px・JPEG82%に圧縮して送信します（1枚約270KB目安）。枚数が多い時はWi-Fi推奨です</p>
+          </div>
+
       <!-- 戦闘サブタブ（平井さん 2027-01-02）: データ／順引き／逆引き／残時間、下に勝負予想 -->
       <div class="battle-subtabs" role="tablist" aria-label="戦闘メニュー" data-tab-group="battle">
         <button type="button" class="battle-subtab is-active" data-battle-sub="scout" role="tab" aria-selected="true">データ</button>
@@ -1959,11 +1965,6 @@
           <span class="note">偵察</span>
         </div>
         <div class="card scout-intro">
-          <div class="scout-upload-block">
-            <div class="scout-upload-head"><span>データアップ</span><button class="diag-info-btn" id="scoutTipsBtn" type="button" aria-label="説明を見る">ⓘ</button></div>
-            <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadEnemyBtn" data-up-mode="enemy" type="button">🔭 敵データ</button><button class="btn-sub" id="scoutUploadGuildBtn" data-up-mode="guild" type="button">🏠 自ギルド一括</button><button class="btn-sub" id="scoutUploadSelfBtn" data-up-mode="self" type="button">🙋 自データ</button></p>
-            <p style="margin:6px 2px 0;font-size:.62rem;line-height:1.4;opacity:.75">※画像は端末で横1080px・JPEG82%に圧縮して送信します（1枚約270KB目安）。枚数が多い時はWi-Fi推奨です</p>
-          </div>
           <div id="scoutGuilds" style="min-height:180px"><p class="finance-desc">登録済みギルド：読み込み中…</p></div>
           <div id="scoutList" style="min-height:420px"></div>
         </div>
