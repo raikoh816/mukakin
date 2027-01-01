@@ -1945,7 +1945,7 @@
 
           <div class="scout-upload-block" data-tab-group="battle" style="margin-top:20px">
             <div class="scout-upload-head"><span>データアップ</span><button class="diag-info-btn" id="scoutTipsBtn" type="button" aria-label="説明を見る">ⓘ</button></div>
-            <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadEnemyBtn" data-up-mode="enemy" type="button">🔭 敵データ</button><button class="btn-sub" id="scoutUploadGuildBtn" data-up-mode="guild" type="button">🏠 自ギルド一括</button><button class="btn-sub" id="scoutUploadSelfBtn" data-up-mode="self" type="button">🙋 自データ</button></p>
+            <p class="scout-btn-row"><button class="btn-sub" id="scoutUploadEnemyBtn" data-up-mode="enemy" type="button">敵データ</button><button class="btn-sub" id="scoutUploadGuildBtn" data-up-mode="guild" type="button">自ギルド一括</button><button class="btn-sub" id="scoutUploadSelfBtn" data-up-mode="self" type="button">自データ</button></p>
             <p style="margin:6px 2px 0;font-size:.62rem;line-height:1.4;opacity:.75">※画像は端末で横1080px・JPEG82%に圧縮して送信します（1枚約270KB目安）。枚数が多い時はWi-Fi推奨です</p>
           </div>
 
@@ -2711,7 +2711,7 @@
            親 section が display:none でポップアップごと見えなくなるため。 -->
       <div class="modal-overlay" id="scoutModal" aria-hidden="true">
         <div class="modal-card">
-          <h3 id="upTitle">🔭 敵データ アップロード</h3>
+          <h3 id="upTitle">敵データ アップロード</h3>
           <div id="upDesc"></div>
           <div id="upSelfFields" style="display:none">
             <label for="upSelfName">自分の名前（チーム画面に名前が出ないため、必ず選んでください）</label>
@@ -5917,8 +5917,8 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
         function syncUploadEta() { if (upEtaEl) upEtaEl.innerHTML = uploadEtaText(upFilesEl && upFilesEl.files ? upFilesEl.files.length : 0); }
         if (upFilesEl) upFilesEl.addEventListener("change", syncUploadEta);
         var UP_MODES = {
-          enemy: { title: "🔭 敵データ アップロード", desc: "<ul class=\"up-list\"><li>対戦相手の<strong>「第1 - 第4部隊」画面</strong>のスクショを送ってください</li><li>相手の名前はスクショから読み取ります</li></ul>" },
-          guild: { title: "🏠 自ギルド一括アップロード", desc: "<ul class=\"up-list\"><li>メンバーの<strong>「第1 - 第4部隊」画面</strong>をまとめて送ってください</li><li>名前はスクショから読み取ります（ギルド名入力は不要）</li></ul>" },
+          enemy: { title: "敵データ アップロード", desc: "<ul class=\"up-list\"><li>対戦相手の<strong>「第1 - 第4部隊」画面</strong>のスクショを送ってください</li><li>相手の名前はスクショから読み取ります</li></ul>" },
+          guild: { title: "自ギルド一括アップロード", desc: "<ul class=\"up-list\"><li>メンバーの<strong>「第1 - 第4部隊」画面</strong>をまとめて送ってください</li><li>名前はスクショから読み取ります（ギルド名入力は不要）</li></ul>" },
           self: { title: "🙋 自分の部隊アップロード", desc: "<ul class=\"up-list\"><li>ゲームで<strong>「キャラ」→「チーム」</strong>を開く</li><li><strong>第1部隊から下まで</strong>スクロールしながら撮る</li><li><strong>第5部隊以降も撮ってください</strong>（所持カードを把握でき、編成提案がしやすくなります）</li><li>第5部隊以降も診断・並び順推奨が見られます</li><li>任意：気になるキャラ<strong>1人分の詳細3枚</strong>（キャラ詳細トップ／メモリー詳細／能力値）</li><li>詳細があると、メモリー・装備・秘石まで見て「次に伸ばすもの」を推奨できます</li><li><strong>全キャラ分は不要</strong>です</li></ul>" }
         };
         function openScoutUpload(mode) {
