@@ -1642,6 +1642,31 @@
         .mp-slot img,.mp-slot-empty-icon{width:40px;height:56px}
         .mp-slot .mp-slot-name{font-size:.74rem}
       }
+      /* 仮想部隊の選択枠：1キャラ1行（2027-01-01） */
+      .mp-slots{grid-template-columns:minmax(0,1fr);gap:6px}
+      .mp-slot{min-height:64px;padding:5px 8px;gap:9px;align-items:center}
+      .mp-slot img,.mp-slot-empty-icon{width:40px;height:56px}
+      .mp-slot-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head head" "edit actions" "owned owned";align-items:center;column-gap:10px;row-gap:3px}
+      .mp-slot-head{grid-area:head}
+      .mp-slot .mp-slot-name{font-size:.92rem}
+      .mp-slot-head b{font-size:.74rem}
+      .mp-slot-attr{font-size:.74rem}
+      .mp-slot-edit{grid-area:edit;gap:8px}
+      .mp-slot-edit label{flex:none;font-size:.72rem;gap:4px}
+      .mp-slot-edit select{flex:none;width:104px;height:32px;font-size:.84rem}
+      .mp-slot-actions{grid-area:actions;gap:6px}
+      .mp-slot-reset,.mp-slot-remove{flex:none;width:78px;height:32px;font-size:.76rem}
+      .mp-slot-owned{grid-area:owned}
+      @media (max-width:640px){
+        .mp-slots{grid-template-columns:minmax(0,1fr)}
+        .mp-slot{min-height:60px;padding:5px 6px;gap:7px}
+        .mp-slot img,.mp-slot-empty-icon{width:36px;height:50px}
+        .mp-slot .mp-slot-name{font-size:.86rem}
+        .mp-slot-main{column-gap:6px}
+        .mp-slot-edit{gap:5px}
+        .mp-slot-edit select{width:82px}
+        .mp-slot-reset,.mp-slot-remove{width:62px}
+      }
       /* マイページ名前選択：神社デザインのカスタムピッカー */
       .mp-profile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:end;margin:4px 0 10px}
       .mp-field{min-width:0}
