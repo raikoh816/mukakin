@@ -1667,6 +1667,19 @@
         .mp-slot-edit select{width:82px}
         .mp-slot-reset,.mp-slot-remove{width:62px}
       }
+      /* 現状ベスト／育成プラン（2027-01-01）: 前提を混ぜない2タブ */
+      .plan-premise{border:1px solid rgba(201,162,39,.5);border-left:4px solid #b03a2e;border-radius:10px;padding:9px 11px;margin:8px 0;line-height:1.6;background:rgba(255,255,255,.025)}
+      .plan-premise b{color:var(--gold-bright)}
+      .plan-list{display:grid;gap:6px;margin:8px 0}
+      .plan-row{display:flex;gap:9px;align-items:center;border:1px solid rgba(201,162,39,.4);border-radius:11px;padding:6px 9px 6px 6px;background:rgba(255,255,255,.025);min-width:0}
+      .plan-row img{flex:none;width:40px;height:54px;object-fit:cover;border-radius:7px}
+      .plan-pos{flex:none;width:44px;text-align:center;color:var(--gold-bright);font-size:.72rem;font-weight:900;line-height:1.25}
+      .plan-main{flex:1;min-width:0}
+      .plan-name{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .plan-meta{color:var(--ink-soft);font-size:.78rem;line-height:1.45}
+      .plan-steps{margin:8px 0;padding-left:1.35em;line-height:1.65}
+      .plan-steps b{color:var(--gold-bright)}
+      .plan-h{margin:14px 0 4px;font-size:1rem}
       /* マイページ名前選択：神社デザインのカスタムピッカー */
       .mp-profile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:end;margin:4px 0 10px}
       .mp-field{min-width:0}
@@ -1749,6 +1762,7 @@
         <div class="menu-group">
           <div class="menu-group-title">🌱 育成</div>
           <div class="menu-tree">
+            <button type="button" data-goto="plan-h">🏆 現状ベスト／育成プラン</button>
             <button type="button" data-goto="diag-h">🩺 自分の部隊診断</button>
             <button type="button" data-goto="ace-h">👑 最強キャラから探す</button>
             <button type="button" data-goto="combo-h">🧩 組合せランキング</button>
@@ -2142,6 +2156,19 @@
               <div id="mpResult" class="mp-result"></div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- 現状ベスト／育成プラン（2027-01-01） -->
+      <section aria-labelledby="plan-h" data-tab-group="training">
+        <div class="sec-head"><h2 id="plan-h">現状ベスト／育成プラン</h2><div class="rule"></div><span class="note">前提を分けて表示</span></div>
+        <div class="card ace-card">
+          <p class="ace-lead">マイページで選んだ名前の所持カードから、<b>今すぐ強い1部隊</b>と<b>育てきった時の1部隊＋育成順</b>を分けます。SSRが増えた時は、まず育成プランで「育てる価値があるか」を見てください。</p>
+          <div class="mp-tabs" id="planTabs" role="tablist" aria-label="現状ベストと育成プランの切替">
+            <button type="button" class="mp-tab active" data-plan-mode="now" role="tab" aria-selected="true">現状ベスト</button>
+            <button type="button" class="mp-tab" data-plan-mode="future" role="tab" aria-selected="false">育成プラン</button>
+          </div>
+          <div id="planBody"><p class="ace-empty">マイページで名前を選んでください。</p></div>
         </div>
       </section>
 
@@ -12392,6 +12419,7 @@ var LS="shrineMypageV1", store={};
 try{store=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){store={};}
 var rarity="SSR", member="", saveTimer=null, mpAttrFilter="";
 var enemyGuild="", enemyName="", enemyScope="over2000", enemyKey="", ownSquadIdx=0;
+var planMode="now", planCache={key:"",now:null,future:null};
 function $(id){return document.getElementById(id);}
 function cardsList(){ if(!analysisData||!analysisData.cards) return [];
   return Object.keys(analysisData.cards).map(function(k){var c=analysisData.cards[k];c._img=k;return c;}); }
@@ -12660,7 +12688,7 @@ function squadAceText(infos){
   var c=analysisData.cards[ace.ch.card];
   return (c?shortCardName(c):ace.ch.name)+" "+fmtNum(Math.round(ace.ch.power))+"万";
 }
-function renderAll(){renderSummary();renderGrid();renderSlots();renderEnemy();renderOwnSquads();}
+function renderAll(){renderSummary();renderGrid();renderSlots();renderEnemy();renderOwnSquads();renderPlan();}
 function renderNamePicker(){
   var grid=$("mpNameGrid"), current=$("mpNameCurrent");
   if(!grid||!current) return;
@@ -12909,6 +12937,180 @@ $("mpSimBtn").addEventListener("click",function(){
       +"残HP平均 自分 "+r.hpA.toFixed(0)+"% / 相手 "+r.hpB.toFixed(0)+"%\n"
       +"※戦力は500万単位（8,000万まで）で選択した修正値、未所持カードは初期500万です。リセットで所持値（未所持は500万）に戻ります。";
   },10);
+});
+
+/* ---------- 現状ベスト／育成プラン（2027-01-01） ----------
+   前提を混ぜない:
+   - 現状ベスト = 今の所持・Lv・星・戦力そのままで1部隊最強（将来前提なし）
+   - 育成プラン = 所持を完凸・Lv200まで育てきった前提で1部隊を組み、育成順を出す
+   所持はマイページ登録（手動追加した新SSR含む）を正とする */
+function planOwned(){
+  var d=ensureMember(); if(!d||!analysisData) return [];
+  return cardsList().filter(function(c){return stOf(c._img).owned;}).map(function(c){
+    var st=stOf(c._img);
+    return {img:c._img,card:c,st:st,power:estPower(c,st)};
+  });
+}
+function planCands(mode){
+  var pool=recoPool(), by={};
+  pool.forEach(function(c){by[c.card]=c;});
+  return planOwned().map(function(o){
+    var ch;
+    if(mode==="future"){
+      var assumed=by[o.img]?by[o.img].ch.power:(o.card.rarity==="SSR"?1800:o.card.rarity==="SR"?250:80);
+      ch={card:o.img,name:o.card.name,rarity:o.card.rarity,attr:o.card.attr,stars:4,lv:200,power:assumed};
+    }else{
+      ch={card:o.img,name:o.card.name,rarity:o.card.rarity,attr:o.card.attr,
+        stars:+o.st.stars||0,lv:+o.st.lv||1,power:o.power};
+    }
+    var cand=diagCand(ch,0,by);
+    cand._own=o;
+    return cand;
+  });
+}
+function planScore(list,mode){
+  if(!list.length) return -1e18;
+  if(mode==="now") return diagAllSquadScore(list,0);
+  /* 育成プラン: 完凸Lv200前提の噛み合い・役割・品質で選ぶ（今の戦力は入れない） */
+  return diagScore(list)+list.reduce(function(a,c){return a+c.quality*0.6;},0);
+}
+function planPick(mode){
+  var all=planCands(mode);
+  if(!all.length) return null;
+  var size=Math.min(6,all.length);
+  var indiv=all.slice().sort(function(a,b){
+    return mode==="now" ? (b.ch.power||0)-(a.ch.power||0)
+      : (b.quality+(b.rarity==="SSR"?20:0))-(a.quality+(a.rarity==="SSR"?20:0));
+  });
+  var candPool=indiv.slice(0,Math.max(size,24));
+  all.forEach(function(c){ if(diagStatusTier(c)>=3&&candPool.indexOf(c)<0) candPool.push(c); });
+  var members=[indiv[0]];
+  while(members.length<size){
+    var best=null,bestScore=-1e18,cur=planScore(members,mode);
+    candPool.forEach(function(c){
+      if(members.indexOf(c)>=0) return;
+      var gain=planScore(members.concat([c]),mode)-cur;
+      /* 現状は戦力を強く効かせ、低Lvの新SSRが将来性だけで入らないようにする */
+      if(mode==="now") gain+=Math.sqrt(Math.max(0,c.ch.power||0))*2;
+      if(gain>bestScore){bestScore=gain;best=c;}
+    });
+    if(!best) break;
+    members.push(best);
+  }
+  for(var round=0;round<12;round++){
+    var curScore=planScore(members,mode),swap=null,swapScore=curScore;
+    for(var i=0;i<members.length;i++)for(var j=0;j<candPool.length;j++){
+      if(members.indexOf(candPool[j])>=0) continue;
+      var trial=members.slice();trial[i]=candPool[j];
+      var sc=planScore(trial,mode);
+      if(mode==="now") sc+=trial.reduce(function(a,c){return a+Math.sqrt(Math.max(0,c.ch.power||0))*2;},0);
+      if(sc>swapScore+0.5){swapScore=sc;swap=[i,candPool[j]];}
+    }
+    if(!swap) break;
+    members[swap[0]]=swap[1];
+  }
+  var ordered=recoBestOrder(members,null,null,{mode:"guild",side:"attack",squadIdx:0}).members;
+  return {members:ordered,ownedCount:all.length,
+    total:ordered.reduce(function(a,c){return a+(c.ch.power||0);},0)};
+}
+function planData(){
+  var owned=planOwned();
+  var key=member+"|"+owned.map(function(o){
+    return o.img+":"+(+o.st.stars||0)+":"+(+o.st.lv||1)+":"+o.power;
+  }).sort().join(",");
+  if(planCache.key!==key){
+    planCache={key:key,now:planPick("now"),future:planPick("future")};
+  }
+  return planCache;
+}
+function planAttrLabel(c){return c.attr==="緑"?"地":c.attr;}
+function planRowsHtml(rec,mode){
+  return '<div class="plan-list">'+rec.members.map(function(c,i){
+    var o=c._own,st=o.st;
+    var meta=escHtml(c.rarity)+"・"+escHtml(planAttrLabel(c))+"・"+escHtml(c.role)
+      +"／今 Lv"+(+st.lv||1)+"・★"+(+st.stars||0)+"・"+fmtNum(Math.round(o.power))+"万";
+    if(mode==="future") meta+=" → 完凸Lv200前提";
+    return '<div class="plan-row"><div class="plan-pos">'+(i<4?"前衛"+(i+1):"控え"+(i-3))+'</div>'
+      +charIconHtml(c.card,"",cardPopAttrsFor(c))
+      +'<div class="plan-main"><div class="plan-name" title="'+escHtml(c.name)+'">'+escHtml(c.name)+'</div>'
+      +'<div class="plan-meta">'+meta+'</div></div></div>';
+  }).join("")+'</div>';
+}
+function planGrowSteps(rec){
+  var ace=rec.members.slice().sort(function(a,b){return b.quality-a.quality;})[0];
+  var ranked=rec.members.map(function(c){
+    var st=c._own.st,lv=+st.lv||1,score=c.quality+(c===ace?35:0);
+    var keyRole=c.flags.poison||c.flags.sleep||c.flags.eater||c.flags.dream||c.flags.flip||c.flags.guard||c.flags.cleanse;
+    if(keyRole)score+=18;
+    if(lv<76)score+=22; else if(lv<101)score+=14; else if(lv<200)score+=6;
+    var target,why;
+    if(lv<76){target="Lv76";why="スキル解放（Lv76）を開けるのが先";}
+    else if(lv<101){target="Lv101";why="Lv101解放スキルまで進める";}
+    else if(lv<200){target="Lv200";why=c===ace?"軸なのでLv200まで仕上げる":"Lv200まで仕上げる";}
+    else{target="仕上げ";why="Lv200到達済み。凸・メモリー・秘石を仕上げる";}
+    if(c===ace)why="軸（育てきった時の中心）。"+why;
+    else if(keyRole)why="要の役割（"+c.role+"）。"+why;
+    return {c:c,score:score,target:target,why:why};
+  }).sort(function(a,b){return b.score-a.score;});
+  var steps=ranked.map(function(x,i){
+    return '<li><b>'+(i+1)+'. '+escHtml(shortName(x.c.name))+'を'+x.target+'へ</b>（今Lv'+(+x.c._own.st.lv||1)+'・★'+(+x.c._own.st.stars||0)+'）— '+escHtml(x.why)+'</li>';
+  }).join("");
+  var dup=rec.members.filter(function(c){return (+c._own.st.stars||0)<4;})
+    .sort(function(a,b){return (b.quality+(b===ace?35:0))-(a.quality+(a===ace?35:0));});
+  var dupHtml=dup.length
+    ? '<ol class="plan-steps">'+dup.map(function(c){
+        var ladder=(c.starInfo&&c.starInfo.ladder||[]).map(function(s){
+          return s.name+" "+s.prob+"%→完凸"+s.maxProb+"%";
+        }).join("／");
+        return '<li><b>'+escHtml(shortName(c.name))+'</b>（今★'+(+c._own.st.stars||0)+'）'
+          +(ladder?" — 発動率 "+escHtml(ladder):" — 凸で戦力・発動率が伸びる")+'</li>';
+      }).join("")+'</ol>'
+    : '<p class="ace-empty">6人とも完凸済みです。</p>';
+  return '<h4 class="plan-h">育成順（Lv76 → Lv101 → Lv200）</h4>'
+    +'<p class="ace-empty" style="margin:0">まず全員のLv76解放、次に軸と要のLv101、最後に軸からLv200へ。一気に1人だけ200にするより、解放スキルが揃う方が部隊として早く強くなります（軸が突出している場合は軸Lv200を前倒し）。</p>'
+    +'<ol class="plan-steps">'+steps+'</ol>'
+    +'<h4 class="plan-h">凸素材の優先順</h4>'+dupHtml;
+}
+function renderPlan(){
+  var body=$("planBody"); if(!body) return;
+  document.querySelectorAll("[data-plan-mode]").forEach(function(b){
+    var on=b.getAttribute("data-plan-mode")===planMode;
+    b.classList.toggle("active",on); b.setAttribute("aria-selected",on?"true":"false");
+  });
+  if(!member||!analysisData){body.innerHTML='<p class="ace-empty">マイページで名前を選んでください。</p>';return;}
+  var data=planData(), rec=planMode==="now"?data.now:data.future;
+  if(!rec||!rec.members.length){
+    body.innerHTML='<p class="ace-empty">所持カードが登録されていません。マイページで所持を登録するか、自分の部隊を登録してください。</p>';return;
+  }
+  var name=escHtml(memberShortName(member));
+  if(planMode==="now"){
+    var sqs=ownSquads(), bestSq=sqs.slice().sort(function(a,b){return (b.total||0)-(a.total||0);})[0];
+    var diff=bestSq?Math.round(rec.total-(bestSq.total||0)):null;
+    body.innerHTML='<div class="plan-premise"><b>前提：今のまま</b> — '+name+'さんの所持'+rec.ownedCount+'枚を、今のLv・星・戦力そのままで組み替えた1部隊最強です。将来育てる前提では選んでいません。引いたばかりでLvが低いSSRが入らないのは正常で、その判断は「育成プラン」側で見てください。</div>'
+      +'<p class="mp-summary-bar"><span>現状ベスト <b>'+fmtNum(Math.round(rec.total))+'万</b>（'+rec.members.length+'人）</span>'
+      +(bestSq?'<span>登録済み最強部隊 '+fmtNum(Math.round(bestSq.total||0))+'万との差 <b>'+(diff>=0?"+":"")+fmtNum(diff)+'万</b></span>':"")+'</p>'
+      +planRowsHtml(rec,"now")
+      +'<p class="ace-empty">並びは前衛4＋控え2の推奨順です。野望・統一の全部隊配分は下の「自分の部隊診断 → 全部隊推奨」で見られます。</p>';
+  }else{
+    var nowSet={},futSet={};
+    (data.now?data.now.members:[]).forEach(function(c){nowSet[c.card]=c;});
+    rec.members.forEach(function(c){futSet[c.card]=c;});
+    var inNames=rec.members.filter(function(c){return !nowSet[c.card];}).map(function(c){return shortName(c.name);});
+    var outNames=(data.now?data.now.members:[]).filter(function(c){return !futSet[c.card];}).map(function(c){return shortName(c.name);});
+    body.innerHTML='<div class="plan-premise"><b>前提：育てきった時</b> — '+name+'さんの所持'+rec.ownedCount+'枚だけを、全員完凸・Lv200まで育てた前提で評価して組んだ1部隊です。今の戦力は選定に入れていないので、今弱い新SSRでも将来枠として入ります。未所持カードは入れていません。</div>'
+      +'<p class="mp-summary-bar"><span>育成プランの1部隊</span><span>現状ベストとの違い：'
+      +(inNames.length||outNames.length
+        ? (inNames.length?'<b>'+escHtml(inNames.join("・"))+'</b>が将来枠で入り、':"")
+          +(outNames.length?escHtml(outNames.join("・"))+'が外れます':"")
+        : 'メンバーは現状ベストと同じです')+'</span></p>'
+      +planRowsHtml(rec,"future")
+      +planGrowSteps(rec)
+      +'<p class="ace-empty">この6人以外へのリンゴ・凸素材は、原則後回しで大丈夫です。新しいSSRを引いたらマイページで所持に切り替えて、ここが変わるか見てください。</p>';
+  }
+}
+$("planTabs").addEventListener("click",function(e){
+  var b=e.target.closest("[data-plan-mode]"); if(!b)return;
+  planMode=b.getAttribute("data-plan-mode"); renderPlan();
 });
 var tries=0, iv=setInterval(function(){
   tries++; if(typeof loadAnalysisData==="function") loadAnalysisData();
