@@ -1872,7 +1872,7 @@
         <div class="card ace-card">
           <div class="mp-row">
             <label>名前 <select id="mpName"><option value="">選択してください</option></select></label>
-            <label>表示名 <input id="mpDisplay" type="text" maxlength="20" placeholder="短縮名"></label>
+            <label>表示名 <input id="mpDisplay" type="text" maxlength="20" placeholder="短縮名" title="最初に設定した表示名で固定されます"></label><span class="note">表示名は最初に設定したもので固定</span>
             <span id="mpSaveState"></span>
           </div>
           <div class="mp-summary-bar" id="mpSummaryBar">
@@ -12140,8 +12140,9 @@ function ensureMember(){
       var old=cards[ch.card];
       if(!old||(ch.power||0)>(old.power||0)) cards[ch.card]={owned:1,stars:ch.stars||0,lv:ch.lv||1,mem:0,power:Math.round(ch.power||0)};
     });});
-    store[member]={displayName:memberShortName(member),cards:cards,virtual:[],updatedAt:0};
+    store[member]={displayName:memberShortName(member),displayNameSet:false,cards:cards,virtual:[],updatedAt:0};
   }
+  if(store[member].displayName&&store[member].displayNameSet===undefined)store[member].displayNameSet=true;
   return store[member];
 }
 function persist(sync){
@@ -12163,8 +12164,16 @@ function loadShared(){
   var cb="mpCb"+Date.now();
   window[cb]=function(res){
     try{
-      if(res&&res.data&&res.data.updatedAt>(store[member]?store[member].updatedAt||0:0)){
-        store[member]=res.data; persist(false); renderAll();
+      if(res&&res.data){
+        var local=store[member];
+        if(res.data.updatedAt>(local?local.updatedAt||0:0)){
+          store[member]=res.data;
+          if(store[member].displayName)store[member].displayNameSet=true;
+          persist(false); renderAll();
+        }else if(res.data.displayName&&(!local||!local.displayNameSet)){
+          var d=ensureMember(); d.displayName=res.data.displayName; d.displayNameSet=true;
+          persist(false); renderAll();
+        }
       }
     }catch(e){}
     delete window[cb];
@@ -12193,7 +12202,10 @@ function renderSummary(){
   var v=(d.virtual||[]).filter(Boolean), vp=0;
   v.forEach(function(img){var c=analysisData&&analysisData.cards[img];if(c)vp+=estPower(c,stOf(img));});
   $("mpVirtualTotal").textContent=v.length?fmtNum(Math.round(vp))+"万（"+v.length+"人）":"未編成";
-  if(document.activeElement!==$("mpDisplay")) $("mpDisplay").value=d.displayName||memberShortName(member);
+  var disp=$("mpDisplay");
+  if(document.activeElement!==disp||d.displayNameSet) disp.value=d.displayName||memberShortName(member);
+  disp.disabled=!!d.displayNameSet; disp.readOnly=!!d.displayNameSet;
+  disp.title=d.displayNameSet?"最初に設定した表示名で固定されています":"表示名は最初に設定したもので固定されます";
 }
 function renderGrid(){
   var grid=$("mpGrid");
@@ -12282,7 +12294,8 @@ $("mpName").addEventListener("change",function(){
   member=this.value; ensureMember(); renderAll(); loadShared();
 });
 $("mpDisplay").addEventListener("change",function(){
-  var d=ensureMember(); if(!d)return; d.displayName=this.value.trim()||memberShortName(member); persist();
+  var d=ensureMember(); if(!d||d.displayNameSet){renderSummary();return;}
+  d.displayName=this.value.trim()||memberShortName(member); d.displayNameSet=true; persist(); renderSummary();
 });
 $("mpRarity").addEventListener("click",function(e){
   var b=e.target.closest("[data-r]"); if(!b)return;
