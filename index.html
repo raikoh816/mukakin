@@ -2023,7 +2023,7 @@
           <div class="mp-acc closed" id="vsAcc">
             <button type="button" class="mp-acc-head" id="vsAccHead" aria-expanded="false"><span>編成・sim分析</span><span class="acc-mark">▾ 開く</span></button>
             <div class="mp-acc-body">
-              <p class="ace-lead">前衛4＋控え2。アイコンをタップすると空き枠へ入ります。満員の時はアイコンを選んで枠をタップで入れ替え。ドラッグ＆ドロップもできます。<br>各枠で<b>戦力（万）と星</b>を試しに修正できます（所持カード自体は変わりません）。<b>リセット</b>を押すと所持の戦力・星に戻ります。</p>
+              <p class="ace-lead">前衛4＋控え2。アイコンをタップすると空き枠へ入ります。満員の時はアイコンを選んで枠をタップで入れ替え。ドラッグ＆ドロップもできます。<br>各枠で<b>戦力（500万単位・8,000万まで選択）と星</b>を試しに修正できます（所持カード自体は変わりません）。<b>未所持カードは初期500万</b>です。<b>リセット</b>を押すと所持の戦力・星（未所持は500万）に戻ります。</p>
               <div class="mp-row"><button type="button" id="mpVirtualResetAll" class="mp-tab">全枠リセット（所持の戦力・星に戻す）</button></div>
               <div class="mp-slots-wrap"><div id="mpSlots" class="mp-slots"></div></div>
               <div class="mp-tabs" id="mpPoolFilter">
@@ -2040,6 +2040,16 @@
                 <button type="button" class="mp-tab mp-attr-btn" data-pa="闇">🟣 闇</button>
               </div>
               <div id="mpPool" class="mp-pool"></div>
+              <div class="mp-enemy-box">
+                <div class="mp-enemy-title">既存の自分の部隊と比較</div>
+                <div class="mp-row" style="margin:0">
+                  <label>既存部隊 <select id="mpOwnSquad"><option value="">名前を選んでください</option></select></label>
+                  <button type="button" id="mpOwnLoadBtn" class="mp-tab">仮想に読み込む</button>
+                  <button type="button" id="mpCompareBtn" class="mp-tab">仮想と比較・分析</button>
+                </div>
+                <div class="mp-enemy-count">編成・総力・属性の差分に加え、下で相手を選んでいれば「仮想 vs 相手」と「既存 vs 相手」の勝率（各1000回）も比べます。</div>
+                <div id="mpCompareResult" class="mp-result"></div>
+              </div>
               <div class="mp-enemy-box">
                 <div class="mp-enemy-title">相手を選ぶ（敵ギルド名 → 名前 → 部隊）</div>
                 <div class="mp-enemy-grid">
@@ -12311,7 +12321,7 @@ if (bodyEl) accAnimate(bodyEl, !closing, function (v) { bodyEl.style.display = v
 var LS="shrineMypageV1", store={};
 try{store=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){store={};}
 var rarity="SSR", member="", saveTimer=null, mpAttrFilter="";
-var enemyGuild="", enemyName="", enemyScope="over2000", enemyKey="";
+var enemyGuild="", enemyName="", enemyScope="over2000", enemyKey="", ownSquadIdx=0;
 function $(id){return document.getElementById(id);}
 function cardsList(){ if(!analysisData||!analysisData.cards) return [];
   return Object.keys(analysisData.cards).map(function(k){var c=analysisData.cards[k];c._img=k;return c;}); }
@@ -12378,6 +12388,15 @@ function loadShared(){
 function stOf(img){var d=ensureMember();return (d&&d.cards[img])||{owned:0,stars:0,lv:1,mem:0,power:0};}
 function vOv(slot){var d=ensureMember();return (d&&d.virtualStats&&d.virtualStats[slot])||null;}
 function vst(img,slot){var ov=vOv(slot);return ov?Object.assign({},stOf(img),ov):stOf(img);}
+function vPower(c,img,slot){var ov=vOv(slot);if(ov&&ov.power!=null)return +ov.power;var st=stOf(img);return st.owned?estPower(c,st):500;}
+function poolPower(c){var st=stOf(c._img);return st.owned?estPower(c,st):500;}
+function powerOpts(cur,baseLabel){
+  var vals=[];for(var v=500;v<=8000;v+=500)vals.push(v);
+  var opts="";
+  if(vals.indexOf(Math.round(cur))<0)opts+='<option value="'+cur+'" selected>'+fmtNum(Math.round(cur))+'万'+(baseLabel?"（"+baseLabel+"）":"")+'</option>';
+  opts+=vals.map(function(v){return '<option value="'+v+'"'+(Math.round(cur)===v?" selected":"")+'>'+fmtNum(v)+'万</option>';}).join("");
+  return opts;
+}
 function setSt(img,patch){var d=ensureMember();if(!d)return;
   d.cards[img]=Object.assign({},stOf(img),patch);persist();renderSummary();}
 function renderSummary(){
@@ -12394,7 +12413,7 @@ function renderSummary(){
   var sqs=(analysisData&&analysisData.squads["無課金の逆襲|"+member])||[];
   $("mpSquadCount").textContent=sqs.length+"部隊";
   var v=(d.virtual||[]).filter(Boolean), vp=0;
-  (d.virtual||[]).forEach(function(img,i){if(!img)return;var c=analysisData&&analysisData.cards[img];if(c)vp+=estPower(c,vst(img,i));});
+  (d.virtual||[]).forEach(function(img,i){if(!img)return;var c=analysisData&&analysisData.cards[img];if(c)vp+=vPower(c,img,i);});
   $("mpVirtualTotal").textContent=v.length?fmtNum(Math.round(vp))+"万（"+v.length+"人）":"未編成";
   var disp=$("mpDisplay");
   if(document.activeElement!==disp||d.displayNameSet) disp.value=d.displayName||memberShortName(member);
@@ -12437,12 +12456,12 @@ function renderSlots(){
     if(c){
       var own=stOf(img), eff=vst(img,i), mod=!!vOv(i);
       var starOpts=[0,1,2,3,4].map(function(n){return '<option value="'+n+'"'+(+eff.stars===n?" selected":"")+">★"+n+"</option>";}).join("");
-      inner=charIconHtml(img,"")+'<div class="mp-slot-name">'+escHtml(shortCardName(c))+'</div><div>'+escHtml(c.attr)+(mod?'・修正中':"")+'</div>'
+      inner=charIconHtml(img,"")+'<div class="mp-slot-name">'+escHtml(shortCardName(c))+'</div><div>'+escHtml(c.attr)+(own.owned?"":"・未所持")+(mod?'・修正中':"")+'</div>'
         +'<div class="mp-slot-edit">'
-        +'<label>戦力(万) <input type="number" min="0" data-vf="power" data-vslot="'+i+'" value="'+Math.round(estPower(c,eff))+'"></label>'
+        +'<label>戦力 <select data-vf="power" data-vslot="'+i+'" aria-label="戦力（500万単位・8000万まで）">'+powerOpts(vPower(c,img,i),own.owned?"所持":"初期")+'</select></label>'
         +'<label>星 <select data-vf="stars" data-vslot="'+i+'">'+starOpts+'</select></label>'
         +'</div>'
-        +(mod?'<div class="mp-slot-owned">所持 '+fmtNum(estPower(c,own))+'万・★'+(+own.stars||0)+'</div>':"")
+        +(mod?'<div class="mp-slot-owned">'+(own.owned?'所持 '+fmtNum(estPower(c,own))+'万・★'+(+own.stars||0):'未所持・初期500万')+'</div>':"")
         +'<button type="button" class="mp-slot-reset" data-vreset="'+i+'"'+(mod?"":" disabled")+'>リセット</button>'
         +'<button type="button" class="mp-slot-remove" data-remove="'+i+'">外す</button>';
     }
@@ -12456,12 +12475,12 @@ function renderPool(){
   var d=ensureMember(), used=(d&&d.virtual)||[];
   var list=cardsList().filter(function(c){
     return (poolFilter==="owned"?stOf(c._img).owned:c.rarity===poolFilter)&&(!poolAttrFilter||c.attr===poolAttrFilter||(poolAttrFilter==="緑"&&c.attr==="地"));
-  }).sort(function(a,b){return estPower(b,stOf(b._img))-estPower(a,stOf(a._img));});
+  }).sort(function(a,b){return poolPower(b)-poolPower(a);});
   box.innerHTML=list.map(function(c){
     var st=stOf(c._img);
     return '<div class="mp-pool-item'+(selectedImg===c._img?" selected":"")+(used.indexOf(c._img)>=0?" in-use":"")+(st.owned?"":" not-owned")
       +'" draggable="true" data-poolimg="'+escHtml(c._img)+'" title="'+escHtml(c.name)+'">'
-      +charIconHtml(c._img,"")+'<div>'+escHtml(shortCardName(c))+'</div><div>'+fmtNum(estPower(c,st))+'万</div></div>';
+      +charIconHtml(c._img,"")+'<div>'+escHtml(shortCardName(c))+'</div><div>'+fmtNum(poolPower(c))+'万'+(st.owned?"":"（未所持）")+'</div></div>';
   }).join("")||'<p class="ace-empty">該当なし（マイページで所持を登録してください）</p>';
 }
 function placeVirtual(img,slot){
@@ -12540,7 +12559,37 @@ function renderEnemy(){
   var cnt=$("mpEnemyCount");
   if(cnt) cnt.textContent="該当 "+squads.length+"部隊"+(enemyScope==="over2000"?"（2,000万超のみ）":"（全部）");
 }
-function renderAll(){renderSummary();renderGrid();renderSlots();renderEnemy();}
+function ownSquads(){return (member&&analysisData&&analysisData.squads["無課金の逆襲|"+member])||[];}
+function renderOwnSquads(){
+  var sel=$("mpOwnSquad"); if(!sel) return;
+  var sqs=ownSquads();
+  if(ownSquadIdx>=sqs.length) ownSquadIdx=0;
+  sel.innerHTML=sqs.length?sqs.map(function(sq,i){
+    return '<option value="'+i+'"'+(i===ownSquadIdx?" selected":"")+'>第'+(i+1)+'部隊 '+fmtNum(Math.round(sq.total||0))+'万（'+(sq.chars||[]).length+'人）</option>';
+  }).join(""):'<option value="">登録部隊なし</option>';
+  sel.value=sqs.length?String(ownSquadIdx):"";
+}
+function virtualInfos(){
+  var d=ensureMember(); if(!d) return [];
+  return (d.virtual||[]).map(function(img,slot){return {img:img,slot:slot};})
+    .filter(function(x){return !!x.img&&analysisData.cards[x.img];})
+    .map(function(en){
+      var c=analysisData.cards[en.img], st=vst(en.img,en.slot);
+      return charInfo({card:en.img,name:c.name,rarity:c.rarity,attr:c.attr,
+        stars:+st.stars||0,lv:+st.lv||1,power:vPower(c,en.img,en.slot)},en.slot);
+    });
+}
+function squadAttrText(infos){
+  var m={}; infos.forEach(function(x){var a=x.ch.attr==="緑"?"地":x.ch.attr;m[a]=(m[a]||0)+1;});
+  return ["地","光","闇"].filter(function(a){return m[a];}).map(function(a){return a+m[a];}).join("・")||"-";
+}
+function squadAceText(infos){
+  if(!infos.length) return "-";
+  var ace=infos.slice().sort(function(a,b){return b.ch.power-a.ch.power;})[0];
+  var c=analysisData.cards[ace.ch.card];
+  return (c?shortCardName(c):ace.ch.name)+" "+fmtNum(Math.round(ace.ch.power))+"万";
+}
+function renderAll(){renderSummary();renderGrid();renderSlots();renderEnemy();renderOwnSquads();}
 function renderNamePicker(){
   var grid=$("mpNameGrid"), current=$("mpNameCurrent");
   if(!grid||!current) return;
@@ -12698,7 +12747,7 @@ $("mpSlots").addEventListener("drop",function(e){
     var box=$(pair[1]), open=box.classList.toggle("closed")===false;
     this.setAttribute("aria-expanded",open?"true":"false");
     this.querySelector(".acc-mark").textContent=open?"▴ 閉じる":"▾ 開く";
-    if(open){renderSummary();renderGrid();renderSlots();renderEnemy();}
+    if(open){renderSummary();renderGrid();renderSlots();renderEnemy();renderOwnSquads();}
   });
 });
 $("mpEnemyGuild").addEventListener("change",function(){enemyGuild=this.value;enemyName="";enemyKey="";renderEnemy();});
@@ -12711,6 +12760,62 @@ document.querySelectorAll("[data-enemy-scope]").forEach(function(b){
     renderEnemy();
   });
 });
+$("mpOwnSquad").addEventListener("change",function(){ownSquadIdx=+this.value||0;});
+$("mpOwnLoadBtn").addEventListener("click",function(){
+  var out=$("mpCompareResult"), d=ensureMember(), sq=ownSquads()[ownSquadIdx];
+  if(!d){out.textContent="名前を選んでください。";return;}
+  if(!sq){out.textContent="既存部隊が登録されていません。";return;}
+  d.virtual=(sq.chars||[]).slice(0,6).map(function(ch){return ch.card;});
+  d.virtualStats=(sq.chars||[]).slice(0,6).map(function(ch){return {power:ch.power||0,stars:ch.stars||0};});
+  persist(); renderSlots();
+  out.textContent="既存の第"+(ownSquadIdx+1)+"部隊（"+fmtNum(Math.round(sq.total||0))+"万）を仮想部隊に読み込みました。カードの入れ替え・戦力（500万単位）・星を試して、下の相手でsim分析できます。";
+});
+$("mpCompareBtn").addEventListener("click",function(){
+  var out=$("mpCompareResult"), d=ensureMember(), sq=ownSquads()[ownSquadIdx];
+  if(!d){out.textContent="名前を選んでください。";return;}
+  if(!sq){out.textContent="既存部隊が登録されていません。";return;}
+  var vInfos=virtualInfos();
+  if(!vInfos.length){out.textContent="仮想部隊にカードを選んでください（「仮想に読み込む」から始めるのもおすすめです）。";return;}
+  var oInfos=(sq.chars||[]).map(charInfo);
+  var vTotal=vInfos.reduce(function(a,x){return a+x.ch.power;},0);
+  var oTotal=oInfos.reduce(function(a,x){return a+x.ch.power;},0);
+  var vCards=vInfos.map(function(x){return x.ch.card;}), oCards=oInfos.map(function(x){return x.ch.card;});
+  function names(cards){return cards.map(function(img){var c=analysisData.cards[img];return c?shortCardName(c):img;}).join("・")||"なし";}
+  var onlyV=vCards.filter(function(x){return oCards.indexOf(x)<0;});
+  var onlyO=oCards.filter(function(x){return vCards.indexOf(x)<0;});
+  var common=vCards.filter(function(x){return oCards.indexOf(x)>=0;});
+  var diff=Math.round(vTotal-oTotal);
+  var lines=[
+    "【仮想 vs 既存 第"+(ownSquadIdx+1)+"部隊】",
+    "総力 仮想 "+fmtNum(Math.round(vTotal))+"万（"+vInfos.length+"人） / 既存 "+fmtNum(Math.round(oTotal))+"万（"+oInfos.length+"人） / 差 "+(diff>=0?"+":"")+fmtNum(diff)+"万",
+    "属性 仮想 "+squadAttrText(vInfos)+" / 既存 "+squadAttrText(oInfos),
+    "エース 仮想 "+squadAceText(vInfos)+" / 既存 "+squadAceText(oInfos),
+    "共通 "+common.length+"枚："+names(common),
+    "仮想のみ："+names(onlyV),
+    "既存のみ："+names(onlyO)
+  ];
+  var ev=$("mpEnemy").value;
+  if(!ev){
+    lines.push("相手を選ぶと、仮想と既存それぞれの勝率（各1000回）も比較できます。");
+    out.textContent=lines.join("\n"); return;
+  }
+  var parts=ev.split("#"), enemy=(analysisData.squads[parts[0]]||[])[+parts[1]];
+  if(!enemy){out.textContent=lines.join("\n")+"\n相手データが見つかりません。";return;}
+  var atk=document.querySelector('input[name="mpSide"]:checked').value==="atk";
+  out.textContent=lines.join("\n")+"\n計算中…";
+  setTimeout(function(){
+    var infosB=enemy.chars.map(charInfo);
+    var rv=runSimulation(vInfos,infosB,atk?0:1,1000);
+    var ro=runSimulation(oInfos,infosB,atk?0:1,1000);
+    var wd=rv.winRate-ro.winRate;
+    lines.push("相手 "+parts[0].replace("|"," ")+" 第"+(+parts[1]+1)+"部隊 "+fmtNum(enemy.total)+"万（"+(atk?"攻め":"守り")+"）");
+    lines.push("勝率 仮想 "+rv.winRate.toFixed(1)+"% / 既存 "+ro.winRate.toFixed(1)+"% / 差 "+(wd>=0?"+":"")+wd.toFixed(1)+"pt（各1000回）");
+    lines.push("残HP平均 仮想 "+rv.hpA.toFixed(0)+"% / 既存 "+ro.hpA.toFixed(0)+"%（相手は仮想戦 "+rv.hpB.toFixed(0)+"% / 既存戦 "+ro.hpB.toFixed(0)+"%）");
+    lines.push(wd>=2?"判定：この相手には仮想部隊の方が勝ちやすい形です。":wd<=-2?"判定：この相手には既存部隊の方が勝ちやすい形です。":"判定：この相手では仮想と既存で大きな差はありません（±2pt以内）。");
+    lines.push("※戦力は500万単位（8,000万まで）の選択値、未所持カードは初期500万で計算しています。");
+    out.textContent=lines.join("\n");
+  },10);
+});
 $("mpSimBtn").addEventListener("click",function(){
   var out=$("mpResult"), d=ensureMember();
   if(!d){out.textContent="名前を選んでください。";return;}
@@ -12721,11 +12826,7 @@ $("mpSimBtn").addEventListener("click",function(){
   if(!ev){out.textContent="相手部隊を選んでください。";return;}
   var parts=ev.split("#"), enemy=(analysisData.squads[parts[0]]||[])[+parts[1]];
   if(!enemy){out.textContent="相手データが見つかりません。";return;}
-  var infosA=entries.map(function(en,i){
-    var img=en.img, c=analysisData.cards[img], st=vst(img,en.slot);
-    return charInfo({card:img,name:c.name,rarity:c.rarity,attr:c.attr,
-      stars:+st.stars||0,lv:+st.lv||1,power:estPower(c,st)},i);
-  });
+  var infosA=virtualInfos();
   var infosB=enemy.chars.map(charInfo);
   var atk=document.querySelector('input[name="mpSide"]:checked').value==="atk";
   out.textContent="計算中…";
@@ -12735,7 +12836,7 @@ $("mpSimBtn").addEventListener("click",function(){
     out.textContent="仮想部隊 "+fmtNum(Math.round(total))+"万（"+imgs.length+"人） vs 相手 "+fmtNum(enemy.total)+"万\n"
       +(atk?"攻め":"守り")+"勝率 "+r.winRate.toFixed(1)+"%（1000回）\n"
       +"残HP平均 自分 "+r.hpA.toFixed(0)+"% / 相手 "+r.hpB.toFixed(0)+"%\n"
-      +"※戦力・星は各枠の修正値（リセットで所持値に戻ります）。未修正の枠は所持の戦力・星です。";
+      +"※戦力は500万単位（8,000万まで）で選択した修正値、未所持カードは初期500万です。リセットで所持値（未所持は500万）に戻ります。";
   },10);
 });
 var tries=0, iv=setInterval(function(){
