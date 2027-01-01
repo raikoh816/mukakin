@@ -1535,15 +1535,30 @@
       .mp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
       .mp-tab{padding:6px 14px;border-radius:999px;border:1px solid var(--gold,#c9a227);background:transparent;color:inherit;cursor:pointer;font-weight:700}
       .mp-tab.active{background:#b03a2e;color:#fff;border-color:#b03a2e}
-      .mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-      .mp-card{border:1px solid rgba(201,162,39,.45);border-radius:10px;padding:8px;font-size:.82rem}
-      .mp-card.not-owned{opacity:.42}
-      .mp-card img{width:44px;height:58px;object-fit:cover;border-radius:6px;float:left;margin-right:6px}
-      .mp-card .mp-name{font-weight:700;line-height:1.25;min-height:2.5em}
-      .mp-card label{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:4px;clear:both}
-      .mp-card input[type=number]{width:64px}
-      .mp-card select{max-width:76px}
-      .mp-own{width:100%;margin-top:6px;padding:5px;border-radius:8px;cursor:pointer;font-weight:700}
+      .mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:7px}
+      .mp-card{display:flex;align-items:stretch;gap:9px;border:1px solid rgba(201,162,39,.45);border-radius:12px;padding:6px 8px 6px 6px;font-size:.82rem;background:rgba(255,255,255,.025)}
+      .mp-card.not-owned{opacity:.48}
+      .mp-card img{flex:none;width:52px;height:68px;object-fit:cover;border-radius:8px}
+      .mp-card-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:1px 0}
+      .mp-card-head{display:flex;align-items:baseline;gap:7px;min-width:0}
+      .mp-card .mp-name{flex:1;min-width:0;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .mp-card-meta{flex:none;color:var(--ink-soft);font-size:.74rem;font-weight:700}
+      .mp-card-controls{display:flex;align-items:center;gap:6px;min-width:0}
+      .mp-card-controls label{display:flex;align-items:center;gap:3px;flex:none;color:var(--gold-bright);font-size:.72rem;font-weight:800}
+      .mp-card input[type=number],.mp-card select{height:34px;box-sizing:border-box;padding:3px 5px;border:1px solid rgba(201,162,39,.55);border-radius:8px;background:rgba(0,0,0,.32);color:var(--ink);-webkit-text-fill-color:var(--ink);font:inherit;font-size:.86rem;font-weight:800;text-align:center}
+      .mp-card select{width:58px}
+      .mp-card input[data-f="lv"]{width:56px}
+      .mp-card input[data-f="power"]{width:68px}
+      .mp-own{flex:none;height:34px;margin-left:auto;padding:4px 10px;border:1px solid rgba(201,162,39,.55);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;font:inherit;font-size:.8rem;font-weight:900}
+      @media (max-width:640px){
+        .mp-grid{grid-template-columns:minmax(0,1fr)}
+        .mp-card{gap:7px;padding-right:6px}
+        .mp-card-controls{gap:4px}
+        .mp-card select{width:54px}
+        .mp-card input[data-f="lv"]{width:52px}
+        .mp-card input[data-f="power"]{width:62px}
+        .mp-own{padding:4px 8px}
+      }
       .mp-own.on{background:#b03a2e;color:#fff;border:1px solid #b03a2e}
       .mp-slots-wrap{position:sticky;top:6px;z-index:40;background:var(--card);padding:6px;border:1px solid rgba(201,162,39,.45);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
       .mp-slots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0}
@@ -1945,7 +1960,7 @@
               <p class="mp-self-upload-note">部隊画面のスクショを送ると、所持カードの初期表示に反映されます</p>
               <ul class="up-list">
                 <li>名前を選ぶと、登録済み部隊から所持カードを初期表示します</li>
-                <li>星・メモリーランク・レベル・戦力は手で直せます。所持／非所持も切り替えられます</li>
+                <li>星・レベル・総力は手で直せます。所持／非所持も切り替えられます</li>
                 <li>保存はこの端末＋共有保存</li>
               </ul>
               <div class="mp-tabs" id="mpRarity">
@@ -12283,14 +12298,15 @@ function renderGrid(){
     var stars=[0,1,2,3,4].map(function(n){return '<option value="'+n+'"'+(+st.stars===n?" selected":"")+">★"+n+"</option>";}).join("");
     return '<div class="mp-card'+(st.owned?"":" not-owned")+'" data-img="'+escHtml(c._img)+'">'
       +charIconHtml(c._img,"")
-      +'<div class="mp-name">'+escHtml(c.name)+'</div>'
-      +'<div>'+escHtml(c.attr)+'・'+escHtml(c.attackType||"")+'・推定'+fmtNum(estPower(c,st))+'万</div>'
-      +'<label>星 <select data-f="stars">'+stars+'</select></label>'
-      +'<label>レベル <input type="number" data-f="lv" min="1" max="200" value="'+(+st.lv||1)+'"></label>'
-      +'<label>メモリーランク <input type="number" data-f="mem" min="0" max="99" value="'+(+st.mem||0)+'"></label>'
-      +'<label>戦力(万) <input type="number" data-f="power" min="0" value="'+(+st.power||0)+'" placeholder="推定"></label>'
+      +'<div class="mp-card-main">'
+      +'<div class="mp-card-head"><div class="mp-name" title="'+escHtml(c.name)+'">'+escHtml(c.name)+'</div>'
+      +'<div class="mp-card-meta">'+escHtml(c.attr)+'・'+escHtml(c.attackType||"")+'</div></div>'
+      +'<div class="mp-card-controls">'
+      +'<label>星<select data-f="stars" aria-label="星">'+stars+'</select></label>'
+      +'<label>Lv<input type="number" data-f="lv" min="1" max="200" value="'+(+st.lv||1)+'" aria-label="レベル"></label>'
+      +'<label>総力<input type="number" data-f="power" min="0" value="'+(+st.power||0)+'" placeholder="'+fmtNum(estPower(c,st))+'" aria-label="総力（万）">万</label>'
       +'<button type="button" class="mp-own'+(st.owned?" on":"")+'" data-own="1">'+(st.owned?"所持":"非所持")+'</button>'
-      +'</div>';
+      +'</div></div></div>';
   }).join("")||'<p class="ace-empty">該当なし</p>';
 }
 var poolFilter="owned", selectedImg="";
