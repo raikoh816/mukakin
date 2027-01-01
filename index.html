@@ -2055,7 +2055,7 @@
                 <button type="button" class="mp-tab" data-pr="SSR">SSR</button>
                 <button type="button" class="mp-tab" data-pr="SR">SR</button>
                 <button type="button" class="mp-tab" data-pr="R">R</button>
-                <button type="button" class="mp-tab" id="mpPoolToggle" aria-expanded="true" aria-controls="mpPool" title="アイコン一覧の表示／非表示">▴ アイコン</button>
+                <button type="button" class="mp-tab" id="mpPoolToggle" aria-expanded="true" aria-controls="mpPool" title="開く／閉じる" aria-label="開く／閉じる">▴</button>
               </div>
               <div class="mp-tabs mp-attr-tabs" id="mpPoolAttrTabs" aria-label="仮想部隊アイコンの属性フィルタ">
                 <button type="button" class="mp-tab mp-attr-btn active" data-pa="">全部</button>
@@ -12710,7 +12710,7 @@ $("mpPoolAttrTabs").addEventListener("click",function(e){
 $("mpPoolToggle").addEventListener("click",function(){
   var pool=$("mpPool"), closed=pool.classList.toggle("closed");
   this.setAttribute("aria-expanded",closed?"false":"true");
-  this.textContent=closed?"▾ アイコン":"▴ アイコン";
+  this.textContent=closed?"▾":"▴";
 });
 $("mpPool").addEventListener("click",function(e){
   var it=e.target.closest("[data-poolimg]"); if(!it)return;
