@@ -1230,6 +1230,10 @@
       .pred-side { display: flex; gap: 8px; margin: 10px 0 4px; }
       .pred-side-btn { flex: 1 1 0; font: inherit; font-weight: 700; font-size: .9rem; padding: 9px 6px; border-radius: 999px; border: 1.5px solid var(--gold); background: transparent; color: var(--ink); cursor: pointer; }
       .pred-side-btn.is-active { background: #b3543f; color: #fff; }
+      .battle-subtabs { display:none; }
+      body[data-active-tab="battle"] .battle-subtabs { display:flex; gap:6px; margin:0 0 14px; }
+      .battle-subtab { flex:1 1 0; font:inherit; font-weight:800; font-size:.92rem; padding:10px 2px; border-radius:12px; border:1.5px solid var(--gold); background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap; }
+      .battle-subtab.is-active { background:#b3543f; color:#fff; border-color:#b3543f; }
       .pred-logic { margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--card-edge); border-radius: 10px; font-size: .88rem; line-height: 1.75; color: var(--ink-soft); }
       .pred-logic .pl-head { font-weight: 800; color: var(--ink); margin-top: 12px; }
       .pred-logic .pl-head:first-child { margin-top: 0; }
@@ -1937,8 +1941,16 @@
         </div>
       </section>
 
+      <!-- 戦闘サブタブ（平井さん 2027-01-02）: データ／順引き／逆引き／残時間、下に勝負予想 -->
+      <div class="battle-subtabs" role="tablist" aria-label="戦闘メニュー" data-tab-group="battle">
+        <button type="button" class="battle-subtab is-active" data-battle-sub="scout" role="tab" aria-selected="true">データ</button>
+        <button type="button" class="battle-subtab" data-battle-sub="fwd" role="tab" aria-selected="false">順引き</button>
+        <button type="button" class="battle-subtab" data-battle-sub="rev" role="tab" aria-selected="false">逆引き</button>
+        <button type="button" class="battle-subtab" data-battle-sub="timer" role="tab" aria-selected="false">残時間</button>
+      </div>
+
       <!-- 野望・統一対戦相手データ -->
-      <section aria-labelledby="scout-h" data-tab-group="battle">
+      <section aria-labelledby="scout-h" data-tab-group="battle" data-battle-pane="scout">
         <div class="sec-head">
           <h2 id="scout-h">野望・統一対戦相手データ</h2>
           <div class="rule"></div>
@@ -1958,7 +1970,7 @@
 
 
       <!-- 残り時間計算機（旧デバフ計算機の場所。平井さん 2026-12-18） -->
-      <section aria-labelledby="timer-h" id="timer-sec" data-tab-group="battle">
+      <section aria-labelledby="timer-h" id="timer-sec" data-tab-group="battle" data-battle-pane="timer" hidden>
         <div class="sec-head">
           <h2 id="timer-h">残り時間計算機</h2>
           <div class="rule"></div>
@@ -2003,7 +2015,7 @@
       </section>
 
       <!-- 逆引き勝敗予想 -->
-      <section aria-labelledby="rev-title" id="rev-h" data-tab-group="battle">
+      <section aria-labelledby="rev-title" id="rev-h" data-tab-group="battle" data-battle-pane="rev" hidden>
         <div class="sec-head">
           <h2 id="rev-title">逆引き勝敗予想</h2>
           <div class="rule"></div>
@@ -2025,7 +2037,7 @@
       </section>
 
       <!-- 順引き勝敗予想 -->
-      <section aria-labelledby="fwd-title" id="fwd-h" data-tab-group="battle">
+      <section aria-labelledby="fwd-title" id="fwd-h" data-tab-group="battle" data-battle-pane="fwd" hidden>
         <div class="sec-head">
           <h2 id="fwd-title">順引き勝敗予想</h2>
           <div class="rule"></div>
@@ -3446,6 +3458,7 @@
             if (!el) return;
             var sec = el.closest ? el.closest("section") : null;
             if (sec && sec.getAttribute("data-tab-group")) activateTab(sec.getAttribute("data-tab-group"), false);
+            if (sec && sec.getAttribute("data-battle-pane") && window.activateBattleSub) window.activateBattleSub(sec.getAttribute("data-battle-pane"));
             var acc = el.closest ? el.closest("section.accordion") : null;
             if (acc && acc._setAcc && acc.classList.contains("closed")) acc._setAcc(true);
             requestAnimationFrame(function () { el.scrollIntoView({ behavior: "smooth", block: "start" }); });
@@ -7280,6 +7293,21 @@ aceAttrA: topA.ch.attr, aceAttrB: topB.ch.attr, infosAf: infosAf, infosB: infosB
           var el = document.getElementById("attendance-h");
           if (el) requestAnimationFrame(function () { el.scrollIntoView({ behavior: "smooth", block: "start" }); });
         }); });
+
+        /* ---------- 戦闘サブタブ（平井さん 2027-01-02） ---------- */
+        window.activateBattleSub = function (key) {
+          document.querySelectorAll("[data-battle-sub]").forEach(function (b) {
+            var on = b.getAttribute("data-battle-sub") === key;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          document.querySelectorAll("[data-battle-pane]").forEach(function (sec) {
+            sec.hidden = sec.getAttribute("data-battle-pane") !== key;
+          });
+        };
+        document.querySelectorAll("[data-battle-sub]").forEach(function (b) {
+          b.addEventListener("click", function () { window.activateBattleSub(b.getAttribute("data-battle-sub")); });
+        });
 
         /* ---------- 固定メニュー ---------- */
         var menuBtn = document.getElementById("menuBtn");
