@@ -1653,6 +1653,16 @@
         .mp-name-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
         .mp-name-option{font-size:.9rem}
       }
+
+      /* URL移転告知（GitHub Pages版のみ表示。CF版ではJSで出さない） */
+      .url-moved-banner{margin:14px auto 18px;padding:18px 16px 16px;border:2px solid rgba(217,171,60,.9);border-radius:16px;background:linear-gradient(180deg,rgba(90,28,18,.92),rgba(38,16,14,.96));box-shadow:0 10px 28px rgba(0,0,0,.45);text-align:center}
+      .url-moved-banner[hidden]{display:none}
+      .url-moved-title{margin:0 0 8px;color:#ffd968;font-size:1.25rem;font-weight:900;line-height:1.35}
+      .url-moved-text{margin:0 0 14px;color:#fff3d6;font-size:.98rem;line-height:1.6}
+      .url-moved-text b{color:#ffd968}
+      .url-moved-btn{display:block;max-width:420px;margin:0 auto;padding:14px 18px;border:1.5px solid rgba(255,217,104,.95);border-radius:14px;background:linear-gradient(180deg,#d94f2e,#a9321c);color:#fff;font-size:1.08rem;font-weight:900;text-decoration:none;box-shadow:0 8px 20px rgba(169,50,28,.4);-webkit-tap-highlight-color:transparent}
+      .url-moved-btn:active{transform:translateY(1px);filter:brightness(1.12)}
+      .url-moved-note{margin:12px 0 0;color:rgba(255,243,214,.88);font-size:.9rem;line-height:1.5}
     </style>
   </head>
   <body data-active-tab="shrine">
@@ -1716,6 +1726,20 @@
         </div>
         <button type="button" id="menuReload" class="menu-reload">🔄 更新する</button>
       </nav>
+
+
+      <!-- URL移転告知：GitHub Pages版のみ。CF版（mukakin.pages.dev）では表示しない -->
+      <div class="url-moved-banner" id="urlMovedBanner" hidden>
+        <p class="url-moved-title">神社のURLが変わりました</p>
+        <p class="url-moved-text">新しい神社は <b>mukakin.pages.dev/</b> です。<br>ブックマークの変更をお願いします。</p>
+        <a class="url-moved-btn" href="https://mukakin.pages.dev/">新しい神社へ移動する</a>
+        <p class="url-moved-note">※パスワードはギルチャに載ってます</p>
+      </div>
+      <script>
+        if (location.hostname === "raikoh816.github.io") {
+          document.getElementById("urlMovedBanner").hidden = false;
+        }
+      </script>
 
       <!-- 看板 -->
       <header class="signboard">
