@@ -1682,7 +1682,8 @@
       }
       /* 仮想部隊枠も横並び（平井さん 2027-01-01）: 前衛1〜4を1行、控えも同じ並び。
          各セルはラベル→アイコン→戦力→星→リセット／外すの縦積みで枠内に収める */
-      .mp-slots{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+      .mp-slots-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+      .mp-slots{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-width:340px}
       .mp-slot{flex-direction:column;align-items:center;gap:3px;min-height:0;padding:6px 3px;text-align:center}
       .mp-slot-pos{color:var(--gold-bright);font-size:.7rem;font-weight:900;line-height:1.25;white-space:nowrap}
       .mp-slot img,.mp-slot-empty-icon{width:min(44px,100%);height:auto;aspect-ratio:40/54;align-self:center}
